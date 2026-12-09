@@ -1,95 +1,90 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import GithubSlugger from "github-slugger";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
+import { Markdown } from "@/components/help/Markdown";
 
 import { getHelpDocBySlug, getHelpStaticSlugs } from "./service";
 
-// Dead-link check for content/help. Every link in a help page must resolve to
-// another help page, a file under public/, or a heading anchor that exists on
-// the target page. External links (http, mailto, tel) are not fetched.
+// Dead-link check for content/help. Each page is rendered through the same
+// Markdown component the site uses, so the hrefs and heading ids checked here
+// are exactly the ones a browser sees. Every link must resolve to a published
+// help page, a file under public/, or a heading id on the target page.
+// External links are not fetched, and app routes outside /help are not checked.
 
 const PUBLIC_ROOT = path.join(process.cwd(), "public");
+const ORIGIN = "https://help.invalid";
 
-// Fenced blocks and inline code are not rendered as links, so blank them out
-// before matching anything.
-function stripCode(markdown: string): string {
-  return markdown
-    .replace(/^(```|~~~)[\s\S]*?^\1/gm, "")
-    .replace(/`[^`\n]*`/g, "");
+function render(markdown: string): HTMLElement {
+  const container = document.createElement("div");
+  container.innerHTML = renderToStaticMarkup(createElement(Markdown, { markdown }));
+  return container;
 }
 
-function extractLinks(markdown: string): string[] {
-  const links: string[] = [];
-  // Inline links and images: [text](target "optional title")
-  for (const m of markdown.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
-    links.push(m[1]!);
-  }
-  // Reference definitions: [label]: target
-  for (const m of markdown.matchAll(/^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/gm)) {
-    links.push(m[1]!);
-  }
-  return links;
+function pagePath(slug: string[]): string {
+  return ["", "help", ...slug].join("/");
 }
 
-// Mirrors rehype-slug, which runs github-slugger over each heading's text
-// content in document order, so we have to strip inline markup first.
-function extractAnchors(markdown: string): Set<string> {
-  const slugger = new GithubSlugger();
-  const anchors = new Set<string>();
-  for (const m of markdown.matchAll(/^#{1,6}\s+(.+?)\s*#*\s*$/gm)) {
-    const text = m[1]!
-      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/[*_~]/g, "");
-    anchors.add(slugger.slug(text));
-  }
-  return anchors;
-}
-
-function isExternal(href: string): boolean {
-  return /^(https?:|mailto:|tel:)/i.test(href);
+function isPublicFile(pathname: string): boolean {
+  const filePath = path.join(PUBLIC_ROOT, pathname);
+  return fs.existsSync(filePath) && fs.statSync(filePath).isFile();
 }
 
 describe("help content links", () => {
   it("has no dead internal links", async () => {
+    // Outside production, getHelpStaticSlugs includes drafts. They are still
+    // checked as link sources, but production drops them (and dynamicParams is
+    // off), so a link to one is a 404 there.
     const slugs = [[], ...(await getHelpStaticSlugs())];
     const docs = await Promise.all(slugs.map((s) => getHelpDocBySlug(s)));
 
-    const anchorsByPath = new Map<string, Set<string>>();
-    for (const doc of docs) {
-      const key = ["", "help", ...doc.slug].join("/");
-      anchorsByPath.set(key, extractAnchors(stripCode(doc.markdown)));
+    const pages = docs.map((doc) => ({
+      path: pagePath(doc.slug),
+      draft: doc.meta.draft === true,
+      html: render(doc.markdown),
+    }));
+
+    const idsByPath = new Map<string, Set<string>>();
+    for (const page of pages) {
+      if (page.draft) continue;
+      const ids = [...page.html.querySelectorAll("[id]")].map((el) => el.id);
+      idsByPath.set(page.path, new Set(ids));
     }
 
     const problems: string[] = [];
 
-    for (const doc of docs) {
-      const source = ["", "help", ...doc.slug].join("/");
-      for (const href of extractLinks(stripCode(doc.markdown))) {
-        if (isExternal(href)) continue;
+    for (const page of pages) {
+      const refs = [
+        ...[...page.html.querySelectorAll("a[href]")].map((el) => el.getAttribute("href")!),
+        ...[...page.html.querySelectorAll("img[src]")].map((el) => el.getAttribute("src")!),
+      ];
 
-        const [rawPath = "", fragment] = href.split("#", 2);
-        const targetPath =
-          rawPath === "" ? source : decodeURI(rawPath).replace(/\/$/, "");
-
-        if (!targetPath.startsWith("/")) {
-          problems.push(`${source}: relative link "${href}" (use /help/...)`);
+      for (const href of refs) {
+        let pathname: string;
+        let fragment: string;
+        try {
+          const url = new URL(href, ORIGIN + page.path);
+          if (url.origin !== ORIGIN) continue;
+          pathname = decodeURIComponent(url.pathname).replace(/(.)\/$/, "$1");
+          fragment = decodeURIComponent(url.hash.slice(1));
+        } catch {
+          problems.push(`${page.path}: malformed link "${href}"`);
           continue;
         }
 
-        const anchors = anchorsByPath.get(targetPath);
-        if (!anchors) {
-          const asset = path.join(PUBLIC_ROOT, targetPath);
-          if (fs.existsSync(asset) && fs.statSync(asset).isFile()) continue;
-          // Non-help app routes can't be resolved from content alone.
-          if (!targetPath.startsWith("/help")) continue;
-          problems.push(`${source}: dead link "${href}"`);
+        const ids = idsByPath.get(pathname);
+        if (!ids) {
+          if (isPublicFile(pathname)) continue;
+          if (pathname !== "/help" && !pathname.startsWith("/help/")) continue;
+          problems.push(`${page.path}: dead link "${href}"`);
           continue;
         }
 
-        if (fragment && !anchors.has(decodeURIComponent(fragment))) {
-          problems.push(`${source}: missing anchor "${href}"`);
+        if (fragment && !ids.has(fragment)) {
+          problems.push(`${page.path}: missing anchor "${href}"`);
         }
       }
     }
