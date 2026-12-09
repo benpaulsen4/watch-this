@@ -24,3 +24,11 @@ if (
   }
   globalThis.PointerEvent = PointerEventPolyfill as typeof PointerEvent;
 }
+
+// jsdom lacks Element.getAnimations, which react-aria's SelectionIndicator calls.
+if (
+  typeof Element !== "undefined" &&
+  typeof Element.prototype.getAnimations === "undefined"
+) {
+  Element.prototype.getAnimations = () => [];
+}
