@@ -8,7 +8,7 @@ lastUpdated: 2026-02-04
 ## Getting Started
 
 - [What is WatchThis?](/help/getting-started/what-is-watchthis)
-- [Create an Account with Passkeys (No Passwords)](/help/getting-started/create-an-account-with-passkeys%20%28No%20Passwords%29)
+- [Create an Account with Passkeys (No Passwords)](/help/getting-started/create-an-account-with-passkeys)
 - [Sign In on a New Device](/help/getting-started/sign-in-on-a-new-device)
 - [Set Your Region and Streaming Providers](/help/getting-started/set-your-region-and-streaming-providers)
 
@@ -61,7 +61,7 @@ lastUpdated: 2026-02-04
 - [Troubleshooting: Passkey Prompts Not Showing](/help/faq/passkey-prompts-not-showing)
 - [Troubleshooting: Region/Provider Results Look Wrong](/help/faq/region-provider-results-look-wrong)
 - [Why did a Show Dissapear from My Schedule?](/help/faq/why-did-a-show-dissapear-from-my-schedule)
-- [How are Recommendations Generated?](/help/faq/how-are-recommendations-generated)
+- [How are Recommendations Generated?](/help/lists/understand-list-recommendations)
 - [Why Don't I Have a Series Finale?](/help/faq/why-dont-i-have-a-series-finale)
 - [Why Do My Series Finale Numbers Look Off?](/help/faq/why-do-my-series-finale-numbers-look-off)
 

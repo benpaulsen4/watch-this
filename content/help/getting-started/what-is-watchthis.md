@@ -55,6 +55,6 @@ Read: [Share a List with Collaborators](/help/collaboration/share-a-list-with-co
 
 ## Next Steps
 
-- If you’re new: [Create an Account with Passkeys (No Passwords)](/help/getting-started/create-an-account-with-passkeys%20%28No%20Passwords%29)
+- If you’re new: [Create an Account with Passkeys (No Passwords)](/help/getting-started/create-an-account-with-passkeys)
 - For streaming results: [Set Your Region and Streaming Providers](/help/getting-started/set-your-region-and-streaming-providers)
 

@@ -11,7 +11,7 @@ Quick answers and troubleshooting guides.
 - [Troubleshooting: Passkey Prompts Not Showing](/help/faq/passkey-prompts-not-showing)
 - [Troubleshooting: Region/Provider Results Look Wrong](/help/faq/region-provider-results-look-wrong)
 - [Why did a Show Dissapear from My Schedule?](/help/faq/why-did-a-show-dissapear-from-my-schedule)
-- [How are Recommendations Generated?](/help/faq/how-are-recommendations-generated)
+- [How are Recommendations Generated?](/help/lists/understand-list-recommendations)
 - [Why Don't I Have a Series Finale?](/help/faq/why-dont-i-have-a-series-finale)
 - [Why Do My Series Finale Numbers Look Off?](/help/faq/why-do-my-series-finale-numbers-look-off)
 
