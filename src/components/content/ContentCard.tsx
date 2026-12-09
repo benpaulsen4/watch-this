@@ -4,11 +4,13 @@ import { useMutation } from "@tanstack/react-query";
 import { Play, Star } from "lucide-react";
 import Image from "next/image";
 import { forwardRef, useEffect, useRef, useState } from "react";
+import { mergeProps, useLongPress, usePress } from "react-aria";
 
 import { api, errorMessage } from "@/lib/api/client";
 import * as contentStatusApi from "@/lib/content-status/contract";
 import type { WatchStatusEnum } from "@/lib/db/schema";
 import * as episodesApi from "@/lib/episodes/contract";
+import { morph } from "@/lib/morph";
 import { getImageUrl } from "@/lib/tmdb/client";
 import { cn, formatVoteAverage } from "@/lib/utils";
 
@@ -52,12 +54,13 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     const [watchStatus, setWatchStatus] = useState(content.watchStatus);
     const [isQuickCompleting, setIsQuickCompleting] = useState(false);
     const [showTickAnimation, setShowTickAnimation] = useState(false);
+    const [isOverlayLeaving, setIsOverlayLeaving] = useState(false);
+    const [isPosterLoaded, setIsPosterLoaded] = useState(false);
     const [quickCompleteMessage, setQuickCompleteMessage] =
       useState<string>("");
 
-    const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const posterRef = useRef<HTMLDivElement>(null);
     const messageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-    const clickCountRef = useRef(0);
 
     const completeMovieMutation = useMutation({
       mutationFn: () =>
@@ -98,8 +101,12 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         clearTimeout(messageTimeoutRef.current);
       }
       messageTimeoutRef.current = setTimeout(() => {
-        setShowTickAnimation(false);
-        setQuickCompleteMessage("");
+        setIsOverlayLeaving(true);
+        messageTimeoutRef.current = setTimeout(() => {
+          setShowTickAnimation(false);
+          setIsOverlayLeaving(false);
+          setQuickCompleteMessage("");
+        }, 150);
       }, delayMs);
     };
 
@@ -107,6 +114,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       if (isQuickCompleting) return;
       setIsQuickCompleting(true);
       setShowTickAnimation(true);
+      setIsOverlayLeaving(false);
       try {
         if (content.contentType === "movie") {
           await completeMovieMutation.mutateAsync();
@@ -125,36 +133,28 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       }
     };
 
-    const handleCardClick = () => {
-      clickCountRef.current += 1;
-
-      if (clickTimeoutRef.current) {
-        clearTimeout(clickTimeoutRef.current);
-      }
-
-      clickTimeoutRef.current = setTimeout(() => {
-        if (clickCountRef.current === 1) {
-          // Single click - open modal or call onContentClick
-          if (onContentClick) {
-            onContentClick(content);
-          } else {
-            setIsModalOpen(true);
-          }
-        } else if (clickCountRef.current >= 2) {
-          // Double click - quick complete
-          handleQuickComplete();
+    const { pressProps } = usePress({
+      onPress: () => {
+        if (onContentClick) {
+          onContentClick(content);
+        } else {
+          morph(posterRef.current, "open", () => setIsModalOpen(true));
         }
+      },
+    });
 
-        clickCountRef.current = 0;
-      }, 300); // 300ms delay to detect double clicks
-    };
+    const { longPressProps } = useLongPress({
+      onLongPress: () => {
+        void handleQuickComplete();
+      },
+      accessibilityDescription:
+        content.contentType === "movie"
+          ? "Long press to mark as watched"
+          : "Long press to mark the next episode watched",
+    });
 
-    // Cleanup timeouts on unmount
     useEffect(() => {
       return () => {
-        if (clickTimeoutRef.current) {
-          clearTimeout(clickTimeoutRef.current);
-        }
         if (messageTimeoutRef.current) {
           clearTimeout(messageTimeoutRef.current);
         }
@@ -162,7 +162,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     }, []);
 
     const onClose = () => {
-      setIsModalOpen(false);
+      morph(posterRef.current, "close", () => setIsModalOpen(false));
       if (isInclusionChanging) {
         onListInclusionChanged?.();
       }
@@ -178,31 +178,46 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           variant="entertainment"
           hover="lift"
           size="sm"
-          className={cn("group cursor-pointer overflow-hidden", className)}
-          onClick={handleCardClick}
+          className={cn(
+            "group cursor-pointer overflow-hidden select-none [-webkit-touch-callout:none]",
+            className,
+          )}
           aria-label={`${content.title}, ${
             content.contentType === "movie" ? "movie" : "TV show"
           }`}
-          {...props}
+          {...mergeProps(props, pressProps, longPressProps, {
+            onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+          })}
         >
           <div className="relative">
-            {posterUrl ? (
-              <Image
-                src={posterUrl}
-                alt={content.title}
-                width={200}
-                height={300}
-                className="w-full h-64 object-cover rounded-lg"
-              />
-            ) : (
-              <div className="flex h-64 w-full items-center justify-center rounded-lg bg-gray-700">
-                <Play className="h-12 w-12 text-gray-400" />
-              </div>
-            )}
+            <div ref={posterRef} className="h-64 w-full rounded-lg">
+              {posterUrl ? (
+                <Image
+                  src={posterUrl}
+                  alt={content.title}
+                  width={200}
+                  height={300}
+                  onLoad={() => setIsPosterLoaded(true)}
+                  className={cn(
+                    "w-full h-64 object-cover rounded-lg transition-opacity duration-200",
+                    isPosterLoaded ? "opacity-100" : "opacity-0",
+                  )}
+                />
+              ) : (
+                <div className="flex h-64 w-full items-center justify-center rounded-lg bg-gray-700">
+                  <Play className="h-12 w-12 text-gray-400" />
+                </div>
+              )}
+            </div>
 
             {/* Quick complete animation overlay */}
             {showTickAnimation && (
-              <div className="absolute inset-0 bg-green-500/80 rounded-lg flex items-center justify-center backdrop-blur-sm transition-all duration-300 ease-in-out">
+              <div
+                className={cn(
+                  "absolute inset-0 bg-green-500/80 rounded-lg flex items-center justify-center backdrop-blur-sm",
+                  isOverlayLeaving ? "animate-fade-out" : "animate-fade-in",
+                )}
+              >
                 <div className="text-center">
                   <div className="relative">
                     <svg

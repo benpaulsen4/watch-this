@@ -185,10 +185,18 @@ export function ContentDetailsModal({
                     alt={content.title}
                     width={200}
                     height={300}
-                    className="rounded-lg shadow-lg w-32 h-48 sm:w-48 sm:h-72 object-cover"
+                    className={cn(
+                      "rounded-lg shadow-lg w-32 h-48 sm:w-48 sm:h-72 object-cover",
+                      isOpen && "content-poster",
+                    )}
                   />
                 ) : (
-                  <div className="w-32 h-48 sm:w-48 sm:h-72 bg-gray-700 rounded-lg flex items-center justify-center">
+                  <div
+                    className={cn(
+                      "w-32 h-48 sm:w-48 sm:h-72 bg-gray-700 rounded-lg flex items-center justify-center",
+                      isOpen && "content-poster",
+                    )}
+                  >
                     <Play className="h-8 w-8 sm:h-12 sm:w-12 text-gray-400" />
                   </div>
                 )}
