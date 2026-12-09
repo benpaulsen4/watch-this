@@ -10,6 +10,7 @@ import {
   Heading,
   Modal,
   ModalOverlay,
+  SelectionIndicator,
   Tab,
   TabList,
   TabPanel,
@@ -169,6 +170,12 @@ export function ContentDetailsModal({
     setSelectedTab("overview");
   }
 
+  const tabClass =
+    "relative px-4 py-2 text-sm font-medium text-gray-300 transition-colors flex-shrink-0 hover:text-gray-100 data-[selected]:text-red-400";
+  const tabIndicator = (
+    <SelectionIndicator className="absolute inset-x-0 bottom-0 h-0.5 bg-red-500 transition-[translate,width] duration-200 ease-[var(--ease-enter)] motion-reduce:transition-none" />
+  );
+
   return (
     <ModalOverlay
       isOpen={isOpen}
@@ -324,78 +331,36 @@ export function ContentDetailsModal({
                   className="mb-6"
                 >
                   <TabList className="flex border-b border-gray-700 mb-4 overflow-x-auto whitespace-nowrap -mx-3 px-3">
-                    <Tab
-                      id="overview"
-                      className={({ isSelected }) =>
-                        cn(
-                          "px-4 py-2 text-sm text-gray-300 font-medium transition-colors border-b-2 border-transparent flex-shrink-0",
-                          isSelected
-                            ? "text-red-400 border-red-500"
-                            : "hover:text-gray-100 hover:border-gray-500",
-                        )
-                      }
-                    >
+                    <Tab id="overview" className={tabClass}>
                       Overview
+                      {tabIndicator}
                     </Tab>
                     {content.contentType === "tv" && (
-                      <Tab
-                        id="episodes"
-                        className={({ isSelected }) =>
-                          cn(
-                            "px-4 py-2 text-sm text-gray-300 font-medium transition-colors border-b-2 border-transparent flex-shrink-0",
-                            isSelected
-                              ? "text-red-400 border-red-500"
-                              : "hover:text-gray-100 hover:border-gray-500",
-                          )
-                        }
-                      >
+                      <Tab id="episodes" className={tabClass}>
                         Episodes
+                        {tabIndicator}
                       </Tab>
                     )}
-                    <Tab
-                      id="cast"
-                      className={({ isSelected }) =>
-                        cn(
-                          "px-4 py-2 text-sm text-gray-300 font-medium transition-colors border-b-2 border-transparent flex-shrink-0",
-                          isSelected
-                            ? "text-red-400 border-red-500"
-                            : "hover:text-gray-100 hover:border-gray-500",
-                        )
-                      }
-                    >
+                    <Tab id="cast" className={tabClass}>
                       Cast
+                      {tabIndicator}
                     </Tab>
-                    <Tab
-                      id="lists"
-                      className={({ isSelected }) =>
-                        cn(
-                          "px-4 py-2 text-sm text-gray-300 font-medium transition-colors border-b-2 border-transparent flex-shrink-0",
-                          isSelected
-                            ? "text-red-400 border-red-500"
-                            : "hover:text-gray-100 hover:border-gray-500",
-                        )
-                      }
-                    >
+                    <Tab id="lists" className={tabClass}>
                       Lists
+                      {tabIndicator}
                     </Tab>
                     {content.contentType === "tv" && !!watchStatus && (
-                      <Tab
-                        id="schedule"
-                        className={({ isSelected }) =>
-                          cn(
-                            "px-4 py-2 text-sm text-gray-300 font-medium transition-colors border-b-2 border-transparent flex-shrink-0",
-                            isSelected
-                              ? "text-red-400 border-red-500"
-                              : "hover:text-gray-100 hover:border-gray-500",
-                          )
-                        }
-                      >
+                      <Tab id="schedule" className={tabClass}>
                         Schedule
+                        {tabIndicator}
                       </Tab>
                     )}
                   </TabList>
 
-                  <TabPanel id="overview" className="focus:outline-none">
+                  <TabPanel
+                    id="overview"
+                    className="focus:outline-none animate-fade-in"
+                  >
                     {/* Overview */}
                     {content.overview && (
                       <div className="mb-6">
@@ -558,7 +523,10 @@ export function ContentDetailsModal({
                     </div>
                   </TabPanel>
 
-                  <TabPanel id="cast" className="focus:outline-none">
+                  <TabPanel
+                    id="cast"
+                    className="focus:outline-none animate-fade-in"
+                  >
                     <CastTab
                       contentType={content.contentType}
                       contentId={content.tmdbId}
@@ -566,7 +534,10 @@ export function ContentDetailsModal({
                   </TabPanel>
 
                   {content.contentType === "tv" && (
-                    <TabPanel id="episodes" className="focus:outline-none">
+                    <TabPanel
+                      id="episodes"
+                      className="focus:outline-none animate-fade-in"
+                    >
                       {!detailedContent ? (
                         <LoadingSpinner text="Loading show details..." />
                       ) : (
@@ -583,7 +554,10 @@ export function ContentDetailsModal({
                   )}
 
                   {content.contentType === "tv" && !!watchStatus && (
-                    <TabPanel id="schedule" className="focus:outline-none">
+                    <TabPanel
+                      id="schedule"
+                      className="focus:outline-none animate-fade-in"
+                    >
                       <ScheduleManager
                         tmdbId={content.tmdbId}
                         watchStatus={watchStatus}
@@ -591,7 +565,10 @@ export function ContentDetailsModal({
                     </TabPanel>
                   )}
 
-                  <TabPanel id="lists" className="focus:outline-none">
+                  <TabPanel
+                    id="lists"
+                    className="focus:outline-none animate-fade-in"
+                  >
                     <ListSelector
                       contentType={content.contentType}
                       contentId={content.tmdbId}
