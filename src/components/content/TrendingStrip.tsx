@@ -30,10 +30,12 @@ export default async function TrendingStrip({
           with type "all", so a movie and a show can arrive with the same id.
           Keys drive reconciliation, so a collision makes the two cards share
           component state. */}
-      {trendingContent.map((item) => (
+      {trendingContent.map((item, index) => (
         <ContentCard
           key={`${item.contentType}-${item.tmdbId}`}
           content={item}
+          className="card-in"
+          style={{ "--i": index } as React.CSSProperties}
         />
       ))}
     </>
