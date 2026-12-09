@@ -567,12 +567,24 @@ export async function updateTVShowStatus(
   const timeZone = options?.timeZone ?? (await getUserTimeZone(userId));
 
   let newStatus: WatchStatusEnum | null = null;
-  const progressState = await getTVShowProgressState(
-    userId,
-    tmdbId,
-    timeZone,
-    options?.showDetails,
-  );
+  // Best-effort like the collaborator sync and the activity entry: every
+  // caller has already committed the episode rows by the time it gets here, so
+  // a TMDB outage, timeout or rate limit (a long show fans out one request per
+  // season) must not turn a saved episode into a 503/429. Without TMDB there is
+  // no way to tell watching from completed, so the status row is left as it is
+  // and the next successful recalculation catches it up.
+  let progressState: TVShowProgressState;
+  try {
+    progressState = await getTVShowProgressState(
+      userId,
+      tmdbId,
+      timeZone,
+      options?.showDetails,
+    );
+  } catch (error) {
+    console.error("Error loading TV show progress from TMDB:", error);
+    return null;
+  }
   const existingStatus = contentStatus[0] ?? null;
   const shouldMarkCompleted = progressState.shouldMarkCompleted;
 
@@ -741,7 +753,8 @@ export async function completeEpisodeUpdate(
   );
 
   // Update show status. This can still come back null -- updateTVShowStatus
-  // returns null when the show has no status row to promote.
+  // returns null when the show has no status row to promote, or when TMDB is
+  // unavailable to recalculate it.
   const newStatus = await updateTVShowStatus(
     userId,
     tmdbId,
