@@ -16,6 +16,7 @@ import {
   Tabs,
 } from "react-aria-components";
 
+import { useBackToClose } from "@/hooks/useBackToClose";
 import { api } from "@/lib/api/client";
 import * as contentStatusApi from "@/lib/content-status/contract";
 import type { TMDBContent } from "@/lib/content-status/types";
@@ -59,6 +60,7 @@ export function ContentDetailsModal({
     content.watchStatus ?? null,
   );
   const [selectedTab, setSelectedTab] = useState<string>("overview");
+  useBackToClose(isOpen, onClose);
 
   // Use streaming preferences from context
   const { streamingPreferences } = useStreamingPreferences();

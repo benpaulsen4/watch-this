@@ -1,0 +1,75 @@
+import { renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { useBackToClose } from "./useBackToClose";
+
+describe("useBackToClose", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("pushes a history entry when opened, keeping existing state", () => {
+    window.history.replaceState({ existing: true }, "");
+    const before = window.history.length;
+
+    renderHook(() => useBackToClose(true, vi.fn()));
+
+    expect(window.history.length).toBe(before + 1);
+    expect(window.history.state).toMatchObject({ existing: true });
+    expect(window.history.state.wtModal).toEqual(expect.any(String));
+  });
+
+  it("does nothing while closed", () => {
+    const before = window.history.length;
+    renderHook(() => useBackToClose(false, vi.fn()));
+    expect(window.history.length).toBe(before);
+  });
+
+  it("calls onClose when the user goes back", async () => {
+    const onClose = vi.fn();
+    renderHook(() => useBackToClose(true, onClose));
+
+    window.history.back();
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it("removes its entry once when closed from the UI", () => {
+    const back = vi.spyOn(window.history, "back");
+    const onClose = vi.fn();
+    const { rerender } = renderHook(
+      ({ open }) => useBackToClose(open, onClose),
+      { initialProps: { open: true } },
+    );
+
+    rerender({ open: false });
+
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("does not go back when another entry was pushed after it", () => {
+    const back = vi.spyOn(window.history, "back");
+    const { rerender } = renderHook(
+      ({ open }) => useBackToClose(open, vi.fn()),
+      { initialProps: { open: true } },
+    );
+
+    window.history.pushState({ navigatedAway: true }, "");
+    rerender({ open: false });
+
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("closes only the top modal when two are stacked", async () => {
+    const closeLower = vi.fn();
+    const closeUpper = vi.fn();
+    renderHook(() => useBackToClose(true, closeLower));
+    renderHook(() => useBackToClose(true, closeUpper));
+
+    window.history.back();
+
+    await waitFor(() => expect(closeUpper).toHaveBeenCalledTimes(1));
+    expect(closeLower).not.toHaveBeenCalled();
+  });
+});

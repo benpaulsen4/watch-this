@@ -10,6 +10,7 @@ import {
   ModalOverlay,
 } from "react-aria-components";
 
+import { useBackToClose } from "@/hooks/useBackToClose";
 import { cn } from "@/lib/utils";
 
 const modalVariants = cva(
@@ -62,6 +63,7 @@ export function Modal({
   isDismissable = true,
   className,
 }: ModalProps) {
+  useBackToClose(isOpen, onClose);
   const hasHeader = !!title || !!subtitle;
   const hasFooter = !!footer;
 
