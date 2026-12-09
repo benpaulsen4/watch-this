@@ -23,7 +23,7 @@ export type DropdownOption = {
 };
 
 const popoverClasses =
-  "w-[var(--trigger-width)] rounded-lg border border-gray-700 bg-gray-900 text-gray-100 shadow-xl shadow-black/30 overflow-hidden";
+  "w-[var(--trigger-width)] rounded-lg border border-gray-700 bg-gray-900 text-gray-100 shadow-xl shadow-black/30 overflow-hidden data-entering:animate-popover-in data-exiting:animate-fade-out";
 
 export interface DropdownProps
   extends

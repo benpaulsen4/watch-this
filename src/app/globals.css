@@ -1,4 +1,19 @@
 @import "tailwindcss";
+
+@theme {
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --animate-fade-in: wt-fade 150ms var(--ease-enter);
+  --animate-fade-out: wt-fade-out 100ms var(--ease-exit) forwards;
+  --animate-panel-in: wt-panel-in 200ms var(--ease-enter);
+  --animate-panel-out: wt-panel-out 150ms var(--ease-exit) forwards;
+  --animate-popover-in: wt-popover-in 150ms var(--ease-enter);
+}
+
+:root {
+  --duration-quick: 150ms;
+  --duration-morph: 250ms;
+}
 /* Custom animation for drawing check mark */
 
 body {
@@ -94,5 +109,90 @@ body {
   100% {
     filter: hue-rotate(0deg);
     transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wt-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes wt-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wt-panel-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes wt-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Grid cards rise in; callers set --i to the card's index. */
+.card-in {
+  animation: wt-rise 250ms var(--ease-enter) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 30ms);
+}
+
+/* Card → details modal poster morph (src/lib/morph.ts). */
+.content-poster {
+  view-transition-name: content-poster;
+}
+
+::view-transition-group(content-poster) {
+  animation-duration: var(--duration-morph);
+  animation-timing-function: var(--ease-enter);
+}
+
+::view-transition-old(content-poster),
+::view-transition-new(content-poster) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Only the poster morphs; the rest of the page stays live so modal enter/exit plays underneath. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --animate-panel-in: wt-fade 150ms var(--ease-enter);
+    --animate-panel-out: wt-fade-out 100ms var(--ease-exit) forwards;
+    --animate-popover-in: wt-fade 150ms var(--ease-enter);
+  }
+
+  .card-in {
+    animation-name: wt-fade;
   }
 }

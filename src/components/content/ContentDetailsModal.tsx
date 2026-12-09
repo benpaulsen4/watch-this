@@ -142,9 +142,9 @@ export function ContentDetailsModal({
     <ModalOverlay
       isOpen={isOpen}
       onOpenChange={onClose}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 data-entering:animate-fade-in data-exiting:animate-fade-out"
     >
-      <Modal className="bg-gray-900 rounded-xl max-w-4xl w-full max-h-[90vh] shadow-2xl relative">
+      <Modal className="bg-gray-900 rounded-xl max-w-4xl w-full max-h-[90vh] shadow-2xl relative data-entering:animate-panel-in data-exiting:animate-panel-out">
         {/* Close Button */}
         <AriaButton
           onPress={onClose}

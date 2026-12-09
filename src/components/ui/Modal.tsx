@@ -76,9 +76,14 @@ export function Modal({
         if (!open) onClose();
       }}
       isDismissable={isDismissable}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 data-entering:animate-fade-in data-exiting:animate-fade-out"
     >
-      <AriaModal className={cn(modalVariants({ variant, size, className }))}>
+      <AriaModal
+        className={cn(
+          modalVariants({ variant, size, className }),
+          "data-entering:animate-panel-in data-exiting:animate-panel-out",
+        )}
+      >
         {!hideCloseButton && (
           <AriaButton
             onPress={onClose}
