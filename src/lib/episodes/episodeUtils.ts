@@ -567,12 +567,8 @@ export async function updateTVShowStatus(
   const timeZone = options?.timeZone ?? (await getUserTimeZone(userId));
 
   let newStatus: WatchStatusEnum | null = null;
-  // Best-effort like the collaborator sync and the activity entry: every
-  // caller has already committed the episode rows by the time it gets here, so
-  // a TMDB outage, timeout or rate limit (a long show fans out one request per
-  // season) must not turn a saved episode into a 503/429. Without TMDB there is
-  // no way to tell watching from completed, so an existing status row is left
-  // as it is until a later episode change recalculates it.
+  // Best-effort: the episode rows are already saved, so a TMDB failure must
+  // not fail the request.
   let progressState: TVShowProgressState;
   try {
     progressState = await getTVShowProgressState(
@@ -587,10 +583,7 @@ export async function updateTVShowStatus(
       error,
     );
     if (contentStatus.length > 0) return null;
-    // No row yet, and the guard above means this was a mark-watched: start
-    // tracking the show as `watching`, the one state that is always safe to
-    // assume. Skipping the insert would leave a show the user just started
-    // missing from their lists until they happened to change another episode.
+    // A new show being marked watched: `watching` is always a safe guess.
     progressState = { nextEpisodeDate: null, shouldMarkCompleted: false };
   }
   const existingStatus = contentStatus[0] ?? null;
@@ -762,7 +755,7 @@ export async function completeEpisodeUpdate(
 
   // Update show status. This can still come back null -- updateTVShowStatus
   // returns null when the show has no status row to promote, or when TMDB is
-  // unavailable to recalculate it.
+  // down.
   const newStatus = await updateTVShowStatus(
     userId,
     tmdbId,

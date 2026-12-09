@@ -679,9 +679,6 @@ describe("episodeUtils.updateTVShowStatus when TMDB fails", () => {
     vi.restoreAllMocks();
   });
 
-  // The episode row is already committed by the time the status is
-  // recalculated, so a TMDB outage or rate limit here must not turn a saved
-  // episode into a 503/429 for the caller.
   it("leaves the show status alone when the season fetch fails", async () => {
     (db as any).__setMockResults([
       [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
@@ -720,8 +717,6 @@ describe("episodeUtils.updateTVShowStatus when TMDB fails", () => {
 
     const result = await updateTVShowStatus("u1", 100, 1, 1, true);
 
-    // Watching is the one status that is safe to assume without TMDB; a
-    // later recalculation can still promote it to completed.
     expect(result).toBe(WatchStatus.WATCHING);
     const insertCalls = (db as any).__getInsertCalls();
     expect(insertCalls).toHaveLength(1);
@@ -764,8 +759,7 @@ describe("episode writes when TMDB fails", () => {
     expect(result.newStatus).toBeNull();
   });
 
-  // batchUpdateEpisodes (like markNextEpisodeWatched) preloads the show, so
-  // the season fan-out is the only TMDB call left that can fail.
+  // The show is preloaded, so only the season fetches can fail.
   it("still returns a batch's saved episodes when a season fetch fails", async () => {
     const upserted = [
       { id: "ep-1", seasonNumber: 1, episodeNumber: 1, watched: true },
