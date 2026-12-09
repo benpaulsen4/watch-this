@@ -86,6 +86,22 @@ describe("ContentDetailsModal", () => {
           json: async () => ({ status: "completed" }),
         } as Response;
       }
+      if (url.startsWith("/api/status/episodes/next") && init?.method === "POST") {
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({
+            newStatus: "watching",
+            episode: {},
+            episodeDetails: {
+              seasonNumber: 2,
+              episodeNumber: 3,
+              name: "Third",
+              airDate: "2023-02-01",
+            },
+          }),
+        } as Response;
+      }
       // Default empty
       return { ok: true, json: async () => ({}) } as Response;
     }) as any;
@@ -169,5 +185,66 @@ describe("ContentDetailsModal", () => {
     );
   });
 
-  // Note: Close button has no accessible label; skip click-close test.
+  it("marks the next episode watched from the modal for TV", async () => {
+    const user = userEvent.setup();
+    const tv: TMDBContent = {
+      tmdbId: 4,
+      contentType: "tv",
+      title: "Next Show",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2023-01-01",
+      voteAverage: 8.1,
+      voteCount: 100,
+      genreIds: [],
+      popularity: 0,
+      adult: null,
+      watchStatus: "planning",
+      statusUpdatedAt: null,
+    };
+    const onChanged = vi.fn();
+    renderWithQuery(
+      <ContentDetailsModal
+        content={tv}
+        isOpen={true}
+        onClose={() => {}}
+        onShowStatusChanged={onChanged}
+      />,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Mark Next" }));
+
+    expect(await screen.findByText("S2E3 watched")).toBeInTheDocument();
+    expect(onChanged).toHaveBeenCalledWith("watching");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/status/episodes/next",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("does not offer Mark Next for movies", async () => {
+    const movie: TMDBContent = {
+      tmdbId: 5,
+      contentType: "movie",
+      title: "A Movie",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2023-01-01",
+      voteAverage: 8.1,
+      voteCount: 100,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: "planning",
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(
+      <ContentDetailsModal content={movie} isOpen={true} onClose={() => {}} />,
+    );
+
+    await screen.findByRole("tab", { name: /Overview/i });
+    expect(screen.queryByRole("button", { name: "Mark Next" })).toBeNull();
+  });
 });

@@ -1,10 +1,10 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar, Clock, Play, Star, Tv, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Button as AriaButton,
   Heading,
@@ -17,10 +17,11 @@ import {
 } from "react-aria-components";
 
 import { useBackToClose } from "@/hooks/useBackToClose";
-import { api } from "@/lib/api/client";
+import { api, errorMessage } from "@/lib/api/client";
 import * as contentStatusApi from "@/lib/content-status/contract";
 import type { TMDBContent } from "@/lib/content-status/types";
 import type { WatchStatusEnum } from "@/lib/db/schema";
+import * as episodesApi from "@/lib/episodes/contract";
 import type {
   TMDBMovieDetails,
   TMDBTVShowDetails,
@@ -32,6 +33,7 @@ import { cn, formatVoteAverage } from "@/lib/utils";
 
 import { useStreamingPreferences } from "../providers/AuthProvider";
 import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { CastTab } from "./CastTab";
 import { EpisodeTracker } from "./EpisodeTracker";
@@ -134,6 +136,33 @@ export function ContentDetailsModal({
       onShowStatusChanged?.(variables);
     },
   });
+
+  const queryClient = useQueryClient();
+  const [markNextMessage, setMarkNextMessage] = useState("");
+
+  const markNextMutation = useMutation({
+    mutationFn: () =>
+      api(episodesApi.markNextEpisodeWatched, {
+        body: { tmdbId: content.tmdbId },
+      }),
+    onSuccess: (result) => {
+      if (result.newStatus) {
+        setWatchStatus(result.newStatus);
+        onShowStatusChanged?.(result.newStatus);
+      }
+      const { seasonNumber, episodeNumber } = result.episodeDetails;
+      setMarkNextMessage(`S${seasonNumber}E${episodeNumber} watched`);
+      queryClient.invalidateQueries({ queryKey: ["episodes", content.tmdbId] });
+    },
+    onError: (error) =>
+      setMarkNextMessage(errorMessage(error, "Failed to mark next episode")),
+  });
+
+  useEffect(() => {
+    if (!markNextMessage) return;
+    const timeout = setTimeout(() => setMarkNextMessage(""), 3000);
+    return () => clearTimeout(timeout);
+  }, [markNextMessage]);
 
   // Reset tab on close
   if (!isOpen && selectedTab !== "overview") {
@@ -263,7 +292,7 @@ export function ContentDetailsModal({
                 </div>
 
                 {/* Watch Status */}
-                <div className="mb-3">
+                <div className="mb-3 flex flex-wrap items-center gap-3">
                   <StatusSegmentedSelector
                     value={watchStatus}
                     contentType={content.contentType}
@@ -271,6 +300,21 @@ export function ContentDetailsModal({
                       updateStatusMutation.mutate(newStatus)
                     }
                   />
+                  {content.contentType === "tv" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      loading={markNextMutation.isPending}
+                      onClick={() => markNextMutation.mutate()}
+                    >
+                      Mark Next
+                    </Button>
+                  )}
+                  {markNextMessage && (
+                    <span role="status" className="text-sm text-gray-300">
+                      {markNextMessage}
+                    </span>
+                  )}
                 </div>
 
                 {/* Tabs */}
