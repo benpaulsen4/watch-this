@@ -571,8 +571,8 @@ export async function updateTVShowStatus(
   // caller has already committed the episode rows by the time it gets here, so
   // a TMDB outage, timeout or rate limit (a long show fans out one request per
   // season) must not turn a saved episode into a 503/429. Without TMDB there is
-  // no way to tell watching from completed, so the status row is left as it is
-  // and the next successful recalculation catches it up.
+  // no way to tell watching from completed, so an existing status row is left
+  // as it is until a later episode change recalculates it.
   let progressState: TVShowProgressState;
   try {
     progressState = await getTVShowProgressState(
@@ -582,8 +582,16 @@ export async function updateTVShowStatus(
       options?.showDetails,
     );
   } catch (error) {
-    console.error("Error loading TV show progress from TMDB:", error);
-    return null;
+    console.error(
+      "Error recalculating TV show status; leaving it unchanged:",
+      error,
+    );
+    if (contentStatus.length > 0) return null;
+    // No row yet, and the guard above means this was a mark-watched: start
+    // tracking the show as `watching`, the one state that is always safe to
+    // assume. Skipping the insert would leave a show the user just started
+    // missing from their lists until they happened to change another episode.
+    progressState = { nextEpisodeDate: null, shouldMarkCompleted: false };
   }
   const existingStatus = contentStatus[0] ?? null;
   const shouldMarkCompleted = progressState.shouldMarkCompleted;
