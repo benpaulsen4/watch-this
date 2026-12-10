@@ -49,4 +49,4 @@ After registration, the new device appears in your device list on the original d
 ## Related Articles
 
 - [Manage Passkeys](/help/profile/manage-passkeys)
-- [Create an Account with Passkeys (No Passwords)](/help/getting-started/create-an-account-with-passkeys%20%28No%20Passwords%29)
+- [Create an Account with Passkeys (No Passwords)](/help/getting-started/create-an-account-with-passkeys)
