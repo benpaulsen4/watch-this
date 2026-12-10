@@ -308,19 +308,19 @@ export function ContentDetailsModal({
                     }
                   />
                   {content.contentType === "tv" && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      loading={markNextMutation.isPending}
-                      onClick={() => markNextMutation.mutate()}
-                    >
-                      Mark Next
-                    </Button>
-                  )}
-                  {markNextMessage && (
-                    <span role="status" className="text-sm text-gray-300">
-                      {markNextMessage}
-                    </span>
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={markNextMutation.isPending}
+                        onClick={() => markNextMutation.mutate()}
+                      >
+                        Mark Next
+                      </Button>
+                      <span role="status" className="text-sm text-gray-300">
+                        {markNextMessage}
+                      </span>
+                    </>
                   )}
                 </div>
 

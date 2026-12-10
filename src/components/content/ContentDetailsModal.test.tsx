@@ -223,6 +223,55 @@ describe("ContentDetailsModal", () => {
     );
   });
 
+  it("keeps the Mark Next live region mounted and shows a failure in it", async () => {
+    const user = userEvent.setup();
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).startsWith("/api/status/episodes/next")) {
+        return {
+          ok: false,
+          status: 400,
+          json: async () => ({
+            error: "No next episode available. You're all caught up!",
+            code: "noNextEpisode",
+          }),
+        } as Response;
+      }
+      return original(input, init);
+    });
+    const tv: TMDBContent = {
+      tmdbId: 6,
+      contentType: "tv",
+      title: "Caught Up Show",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2023-01-01",
+      voteAverage: 8.1,
+      voteCount: 100,
+      genreIds: [],
+      popularity: 0,
+      adult: null,
+      watchStatus: "watching",
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(
+      <ContentDetailsModal content={tv} isOpen={true} onClose={() => {}} />,
+    );
+
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("");
+
+    await user.click(await screen.findByRole("button", { name: "Mark Next" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "No next episode available. You're all caught up!",
+      ),
+    );
+    expect(screen.getByRole("status")).toBe(status);
+  });
+
   it("does not offer Mark Next for movies", async () => {
     const movie: TMDBContent = {
       tmdbId: 5,
