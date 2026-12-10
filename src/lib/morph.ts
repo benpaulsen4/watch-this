@@ -1,6 +1,10 @@
 import { flushSync } from "react-dom";
 
-const NAME = "content-poster";
+const PARTS = [
+  ["", "content-card"],
+  ["[data-morph=poster]", "content-poster"],
+  ["[data-morph=title]", "content-title"],
+] as const;
 
 function canMorph(el: HTMLElement | null): el is HTMLElement {
   if (!el || typeof document.startViewTransition !== "function") return false;
@@ -16,26 +20,41 @@ function canMorph(el: HTMLElement | null): el is HTMLElement {
   );
 }
 
-/** Morphs the card poster into the details modal's `.content-poster`, or back. Falls back to a plain update. */
+/**
+ * Morphs a card into the details modal (its `.content-card`, `.content-poster`
+ * and `.content-title`), or back. Falls back to a plain update.
+ */
 export function morph(
-  cardPoster: HTMLElement | null,
+  card: HTMLElement | null,
   direction: "open" | "close",
   update: () => void,
 ) {
-  if (!canMorph(cardPoster)) {
+  if (!canMorph(card)) {
     update();
     return;
   }
 
-  const setName = (name: string) =>
-    cardPoster.style.setProperty("view-transition-name", name);
+  const parts = PARTS.flatMap(([selector, name]) => {
+    const el = selector ? card.querySelector<HTMLElement>(selector) : card;
+    return el ? [[el, name] as const] : [];
+  });
+  const setNames = (on: boolean) => {
+    for (const [el, name] of parts) {
+      el.style.setProperty("view-transition-name", on ? name : "");
+    }
+  };
 
-  // Exactly one element may carry the name in each snapshot.
-  if (direction === "open") setName(NAME);
+  const root = document.documentElement;
+  // Exactly one element may carry each name in each snapshot.
+  if (direction === "open") setNames(true);
+  root.classList.add("morphing");
   const transition = document.startViewTransition(() => {
     flushSync(update);
-    setName(direction === "open" ? "" : NAME);
+    setNames(direction === "close");
   });
-  const clear = () => setName("");
-  transition.finished.then(clear, clear);
+  const done = () => {
+    setNames(false);
+    root.classList.remove("morphing");
+  };
+  transition.finished.then(done, done);
 }

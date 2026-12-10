@@ -138,7 +138,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         if (onContentClick) {
           onContentClick(content);
         } else {
-          morph(posterRef.current, "open", () => setIsModalOpen(true));
+          morph(cardElement(), "open", () => setIsModalOpen(true));
         }
       },
     });
@@ -163,11 +163,14 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     }, []);
 
     const onClose = () => {
-      morph(posterRef.current, "close", () => setIsModalOpen(false));
+      morph(cardElement(), "close", () => setIsModalOpen(false));
       if (isInclusionChanging) {
         onListInclusionChanged?.();
       }
     };
+
+    const cardElement = () =>
+      posterRef.current?.closest<HTMLElement>("[data-morph=card]") ?? null;
 
     const posterUrl = getImageUrl(content.posterPath, "w342");
     const year = new Date(content.releaseDate).getFullYear();
@@ -183,6 +186,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
             "group cursor-pointer overflow-hidden select-none [-webkit-touch-callout:none]",
             className,
           )}
+          data-morph="card"
           aria-label={`${content.title}, ${
             content.contentType === "movie" ? "movie" : "TV show"
           }`}
@@ -191,7 +195,17 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           })}
         >
           <div className="relative">
-            <div ref={posterRef} className="h-64 w-full rounded-lg bg-gray-700">
+            <div
+              ref={posterRef}
+              data-morph="poster"
+              className={cn(
+                "relative h-64 w-full rounded-lg bg-gray-700",
+                posterUrl && !isPosterLoaded && "animate-pulse",
+              )}
+            >
+              {posterUrl && !isPosterLoaded && (
+                <Play className="absolute inset-0 m-auto h-12 w-12 text-gray-400" />
+              )}
               {posterUrl ? (
                 <Image
                   src={posterUrl}
@@ -200,7 +214,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
                   height={300}
                   onLoad={() => setIsPosterLoaded(true)}
                   className={cn(
-                    "w-full h-64 object-cover rounded-lg transition-opacity duration-200",
+                    "relative w-full h-64 object-cover rounded-lg transition-opacity duration-200",
                     isPosterLoaded ? "opacity-100" : "opacity-0",
                   )}
                 />
@@ -271,7 +285,10 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           </div>
 
           <div className="mt-4">
-            <h3 className="font-semibold text-gray-100 truncate group-hover:text-red-400 transition-colors">
+            <h3
+              data-morph="title"
+              className="font-semibold text-gray-100 truncate group-hover:text-red-400 transition-colors"
+            >
               {content.title}
             </h3>
 

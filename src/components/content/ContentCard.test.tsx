@@ -121,6 +121,32 @@ describe("ContentCard", () => {
     expect(screen.getByText("83%")).toBeInTheDocument();
   });
 
+  it("keeps the poster slot loading until the image arrives", () => {
+    const movie: TMDBContent = {
+      tmdbId: 77,
+      contentType: "movie",
+      title: "Slow Poster",
+      overview: "Overview",
+      posterPath: "/slow.jpg",
+      backdropPath: null,
+      releaseDate: "2024-01-01",
+      voteAverage: 7,
+      voteCount: 10,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: null,
+      statusUpdatedAt: null,
+    };
+    const { container } = renderWithQuery(<ContentCard content={movie} />);
+    const slot = container.querySelector("[data-morph=poster]")!;
+    expect(slot).toHaveClass("animate-pulse");
+
+    fireEvent.load(screen.getByAltText("Slow Poster"));
+
+    expect(slot).not.toHaveClass("animate-pulse");
+  });
+
   it("single click calls onContentClick when provided", async () => {
     const user = userEvent.setup();
     const movie: TMDBContent = {

@@ -217,6 +217,35 @@ describe("ContentDetailsModal", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it("closes when the backdrop is clicked", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const movie: TMDBContent = {
+      tmdbId: 7,
+      contentType: "movie",
+      title: "Backdrop Movie",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2023-01-01",
+      voteAverage: 8.1,
+      voteCount: 100,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: "planning",
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(
+      <ContentDetailsModal content={movie} isOpen={true} onClose={onClose} />,
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: "Backdrop Movie" });
+    const overlay = dialog.closest("[data-details-panel]")!.parentElement!;
+    await user.click(overlay);
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("marks the next episode watched from the modal for TV", async () => {
     const user = userEvent.setup();
     const tv: TMDBContent = {

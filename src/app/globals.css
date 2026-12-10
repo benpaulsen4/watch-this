@@ -154,29 +154,92 @@ body {
   }
 }
 
-/* Grid cards rise in; callers set --i to the card's index. */
-.card-in {
+@keyframes wt-rise-sm {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Staggered entrances; callers set --i. Skeletons carry the movement so real cards only settle in place. */
+.skeleton-in {
   animation: wt-rise 250ms var(--ease-enter) backwards;
   animation-delay: calc(min(var(--i, 0), 6) * 30ms);
 }
 
-/* Card → details modal poster morph (src/lib/morph.ts). */
+.card-in {
+  animation: wt-fade 200ms var(--ease-enter) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 30ms);
+}
+
+/* Details modal content follows the morph in. */
+.stagger-in {
+  animation: wt-rise-sm 200ms var(--ease-enter) backwards;
+  animation-delay: calc(120ms + var(--i, 0) * 30ms);
+}
+
+/* Card → details modal morph (src/lib/morph.ts): the card grows into the panel while poster and title fly. */
+.content-card {
+  view-transition-name: content-card;
+}
+
 .content-poster {
   view-transition-name: content-poster;
 }
 
-::view-transition-group(content-poster) {
+.content-title {
+  view-transition-name: content-title;
+}
+
+::view-transition-group(content-card),
+::view-transition-group(content-poster),
+::view-transition-group(content-title) {
   animation-duration: var(--duration-morph);
   animation-timing-function: var(--ease-enter);
 }
 
+::view-transition-group(content-card) {
+  overflow: clip;
+  border-radius: 0.75rem;
+  background: var(--color-gray-900);
+}
+
+::view-transition-old(content-card),
+::view-transition-new(content-card),
 ::view-transition-old(content-poster),
 ::view-transition-new(content-poster) {
   height: 100%;
   object-fit: cover;
+  object-position: top;
 }
 
-/* Only the poster morphs; the rest of the page stays live so modal enter/exit plays underneath. */
+::view-transition-old(content-card),
+::view-transition-old(content-title) {
+  animation-duration: 100ms;
+}
+
+/* Text keeps its own size and crossfades instead of stretching. */
+::view-transition-old(content-title),
+::view-transition-new(content-title) {
+  width: auto;
+  height: auto;
+  object-fit: none;
+}
+
+/* The snapshot replaces the live panel's own enter/exit while morphing. */
+html.morphing [data-details-panel] {
+  animation: none;
+}
+
+html.morphing [data-details-panel][data-exiting] {
+  visibility: hidden;
+}
+
+/* Only the named parts morph; the rest of the page stays live so the overlay fade plays underneath. */
 ::view-transition-old(root) {
   display: none;
 }
@@ -192,7 +255,8 @@ body {
     --animate-popover-in: wt-fade var(--duration-quick) var(--ease-enter);
   }
 
-  .card-in {
+  .skeleton-in,
+  .stagger-in {
     animation-name: wt-fade;
   }
 }

@@ -61,6 +61,8 @@ export interface ContentDetailsModalProps {
   currentListId?: string;
 }
 
+const staggerIndex = (i: number) => ({ "--i": i }) as React.CSSProperties;
+
 export function ContentDetailsModal({
   content,
   isOpen,
@@ -190,10 +192,17 @@ export function ContentDetailsModal({
     <ModalOverlay
       isOpen={isOpen}
       onOpenChange={onClose}
+      isDismissable
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 data-entering:animate-fade-in data-exiting:animate-fade-out"
     >
-      <Modal className="bg-gray-900 rounded-xl max-w-4xl w-full max-h-[90vh] shadow-2xl relative data-entering:animate-panel-in data-exiting:animate-panel-out">
-        <Dialog className="relative outline-none">
+      <Modal
+        data-details-panel
+        className={cn(
+          "bg-gray-900 rounded-xl max-w-4xl w-full h-[min(85dvh,720px)] shadow-2xl relative data-entering:animate-panel-in data-exiting:animate-panel-out",
+          isOpen && "content-card",
+        )}
+      >
+        <Dialog className="relative h-full outline-none">
           {/* Close Button */}
           <AriaButton
             aria-label="Close"
@@ -202,7 +211,7 @@ export function ContentDetailsModal({
           >
             <X className="h-5 w-5" />
           </AriaButton>
-          <div className="relative overflow-y-auto max-h-[90vh] rounded-xl">
+          <div className="relative h-full overflow-y-auto rounded-xl">
             {/* Backdrop Image */}
             {backdropUrl && (
               <div className="relative h-64 w-full">
@@ -254,13 +263,19 @@ export function ContentDetailsModal({
                 <div className="flex-1 min-w-0">
                   <Heading
                     slot="title"
-                    className="text-2xl sm:text-3xl font-bold text-gray-100 mb-2"
+                    className={cn(
+                      "text-2xl sm:text-3xl font-bold text-gray-100 mb-2",
+                      isOpen && "content-title",
+                    )}
                   >
                     {content.title}
                   </Heading>
 
                   {/* Badges */}
-                  <div className="flex items-center gap-2 mb-4 flex-wrap">
+                  <div
+                    className="stagger-in flex items-center gap-2 mb-4 flex-wrap"
+                    style={staggerIndex(0)}
+                  >
                     <Badge variant="year" size="sm">
                       {year || "TBA"}
                     </Badge>
@@ -275,7 +290,10 @@ export function ContentDetailsModal({
                   </div>
 
                   {/* Rating and Stats */}
-                  <div className="flex items-center gap-2 sm:gap-4 mb-4 flex-wrap text-sm sm:text-base">
+                  <div
+                    className="stagger-in flex items-center gap-2 sm:gap-4 mb-4 flex-wrap text-sm sm:text-base"
+                    style={staggerIndex(1)}
+                  >
                     <div className="flex items-center gap-1">
                       <Star className="h-4 w-4 text-yellow-400 fill-current" />
                       <span className="text-gray-100 font-medium">
@@ -338,7 +356,7 @@ export function ContentDetailsModal({
                   </div>
 
                   {/* Watch Status */}
-                  <div className="mb-3">
+                  <div className="stagger-in mb-3" style={staggerIndex(2)}>
                     <StatusSegmentedSelector
                       value={watchStatus}
                       contentType={content.contentType}
@@ -352,7 +370,8 @@ export function ContentDetailsModal({
                   <Tabs
                     selectedKey={selectedTab}
                     onSelectionChange={(key) => setSelectedTab(key as string)}
-                    className="mb-6"
+                    className="stagger-in mb-6"
+                    style={staggerIndex(3)}
                   >
                     <TabList className="flex border-b border-gray-700 mb-4 overflow-x-auto whitespace-nowrap -mx-3 px-3">
                       <Tab id="overview" className={tabClass}>
