@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import React from "react";
 import {
   Button as AriaButton,
+  Dialog,
   Heading,
   Modal as AriaModal,
   ModalOverlay,
@@ -86,39 +87,42 @@ export function Modal({
           "data-entering:animate-panel-in data-exiting:animate-panel-out",
         )}
       >
-        {!hideCloseButton && (
-          <AriaButton
-            onPress={onClose}
-            className="absolute top-4 right-4 z-10 bg-gray-800/60 hover:bg-gray-800 text-white rounded-full p-2 transition-colors"
-          >
-            <X className="h-5 w-5" />
-          </AriaButton>
-        )}
-
-        <div className="flex flex-col">
-          {hasHeader && (
-            <div className="px-6 py-4 border-b border-gray-800 bg-gray-900/60">
-              {title && (
-                <Heading className="text-xl font-semibold text-gray-100">
-                  {title}
-                </Heading>
-              )}
-              {subtitle && (
-                <p className="text-sm text-gray-400 mt-1">{subtitle}</p>
-              )}
-            </div>
+        <Dialog aria-label={title ? undefined : "Dialog"} className="relative outline-none">
+          {!hideCloseButton && (
+            <AriaButton
+              aria-label="Close"
+              onPress={onClose}
+              className="absolute top-4 right-4 z-10 bg-gray-800/60 hover:bg-gray-800 text-white rounded-full p-2 transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </AriaButton>
           )}
 
-          <div className={cn("p-6 overflow-y-auto", contentMaxHeightClass)}>
-            {children}
+          <div className="flex flex-col">
+            {hasHeader && (
+              <div className="px-6 py-4 border-b border-gray-800 bg-gray-900/60">
+                {title && (
+                  <Heading slot="title" className="text-xl font-semibold text-gray-100">
+                    {title}
+                  </Heading>
+                )}
+                {subtitle && (
+                  <p className="text-sm text-gray-400 mt-1">{subtitle}</p>
+                )}
+              </div>
+            )}
+
+            <div className={cn("p-6 overflow-y-auto", contentMaxHeightClass)}>
+              {children}
+            </div>
+
+            {hasFooter && (
+              <div className="px-6 py-4 border-t border-gray-800 bg-gray-900/60">
+                {footer}
+              </div>
+            )}
           </div>
-
-          {hasFooter && (
-            <div className="px-6 py-4 border-t border-gray-800 bg-gray-900/60">
-              {footer}
-            </div>
-          )}
-        </div>
+        </Dialog>
       </AriaModal>
     </ModalOverlay>
   );

@@ -185,6 +185,38 @@ describe("ContentDetailsModal", () => {
     );
   });
 
+  it("is a dialog named by the title, closed by Escape or the Close button", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const movie: TMDBContent = {
+      tmdbId: 6,
+      contentType: "movie",
+      title: "Dialog Movie",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2023-01-01",
+      voteAverage: 8.1,
+      voteCount: 100,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: "planning",
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(
+      <ContentDetailsModal content={movie} isOpen={true} onClose={onClose} />,
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Dialog Movie" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   it("marks the next episode watched from the modal for TV", async () => {
     const user = userEvent.setup();
     const tv: TMDBContent = {
