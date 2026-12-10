@@ -14,28 +14,20 @@ export function useBackToClose(isOpen: boolean, onClose: () => void) {
   useEffect(() => {
     if (!isOpen) return;
 
-    const href = window.location.href;
     // Spread the existing state: Next.js reloads on entries without its router state.
     window.history.pushState({ ...window.history.state, wtModal: id }, "");
     let closedByBack = false;
 
-    // Capture listeners run before Next's, which would discard an in-flight router.refresh() as a traversal.
-    const onPopState = (event: PopStateEvent) => {
+    const onPopState = () => {
       if (window.history.state?.wtModal === id) return;
       closedByBack = true;
-      if (window.location.href === href) event.stopImmediatePropagation();
       onCloseRef.current();
     };
-    window.addEventListener("popstate", onPopState, true);
+    window.addEventListener("popstate", onPopState);
 
     return () => {
-      window.removeEventListener("popstate", onPopState, true);
+      window.removeEventListener("popstate", onPopState);
       if (!closedByBack && window.history.state?.wtModal === id) {
-        window.addEventListener(
-          "popstate",
-          (event) => event.stopImmediatePropagation(),
-          { capture: true, once: true },
-        );
         window.history.back();
       }
     };
