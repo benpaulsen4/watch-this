@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -81,6 +81,18 @@ describe("ListCard", () => {
     await user.keyboard("{Enter}");
 
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps each collage slot loading until its poster arrives", () => {
+    render(<ListCard list={makeList({ posterPaths: ["/a.jpg"] })} />);
+    const poster = screen.getByAltText("/a.jpg");
+    expect(poster.parentElement).toHaveClass("animate-pulse");
+    expect(poster).toHaveClass("opacity-0");
+
+    fireEvent.load(poster);
+
+    expect(poster.parentElement).not.toHaveClass("animate-pulse");
+    expect(poster).toHaveClass("opacity-100");
   });
 
   it("shows correct type labels for movies and tv", () => {
