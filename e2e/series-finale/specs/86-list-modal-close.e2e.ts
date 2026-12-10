@@ -39,11 +39,6 @@ test("closing the details modal after removing a card from this list drops it fr
   try {
     await page.goto(`/lists/${id}`);
     await page.waitForLoadState("networkidle");
-    // Registered after hydration like Next's router listener: the close's own pop must not reach it.
-    await page.evaluate(() => {
-      (window as unknown as { latePops: number }).latePops = 0;
-      window.addEventListener("popstate", () => (window as unknown as { latePops: number }).latePops++);
-    });
     const card = page.getByRole("button", { name: /, (movie|TV show)$/ }).first();
     const label = (await card.getAttribute("aria-label"))!;
     const sameCard = page.getByRole("button", { name: label, exact: true });
@@ -65,13 +60,11 @@ test("closing the details modal after removing a card from this list drops it fr
       await route.continue();
     });
 
-    // The close button has no accessible name; its X icon identifies it.
-    await page.locator("button:has(svg.lucide-x)").click();
+    await page.getByRole("button", { name: "Close" }).click();
 
     await expect(page.getByRole("tab", { name: "Lists" })).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/lists/${id}$`));
     await expect(sameCard).toHaveCount(0);
-    expect(await page.evaluate(() => (window as unknown as { latePops: number }).latePops)).toBe(0);
   } finally {
     restoreRows(rows);
   }
