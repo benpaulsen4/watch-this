@@ -38,9 +38,9 @@ function renderWithQuery(ui: React.ReactElement, client?: QueryClient) {
   );
 }
 
-function longPress(el: HTMLElement) {
+function longPress(el: HTMLElement, pointerType = "touch") {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  const init = { pointerType: "touch", pointerId: 1, button: 0, width: 1, height: 1 };
+  const init = { pointerType, pointerId: 1, button: 0, width: 1, height: 1 };
   fireEvent.pointerDown(el, init);
   act(() => {
     vi.advanceTimersByTime(600);
@@ -274,6 +274,62 @@ describe("ContentCard", () => {
       () => expect(screen.queryByText(/Movie marked as watched!/i)).toBeNull(),
       { timeout: 3500 },
     );
+  });
+
+  it("does not quick-complete on a long mouse press", async () => {
+    const movie: TMDBContent = {
+      tmdbId: 34,
+      contentType: "movie",
+      title: "Held Movie",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2024-01-01",
+      voteAverage: 7.0,
+      voteCount: 300,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: "planning",
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(<ContentCard content={movie} />);
+
+    longPress(screen.getByRole("button", { name: /Held Movie, movie/i }), "mouse");
+
+    await act(async () => {});
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/status")),
+    ).toBe(false);
+    expect(screen.queryByText(/Movie marked as watched!/i)).toBeNull();
+  });
+
+  it("opens the modal on a mouse click", async () => {
+    const user = userEvent.setup();
+    const movie: TMDBContent = {
+      tmdbId: 35,
+      contentType: "movie",
+      title: "Clicked Movie",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2024-01-01",
+      voteAverage: 7.0,
+      voteCount: 300,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: "planning",
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(<ContentCard content={movie} />);
+
+    await user.pointer({
+      keys: "[MouseLeft]",
+      target: screen.getByRole("button", { name: /Clicked Movie, movie/i }),
+    });
+
+    expect(await screen.findByRole("tab", { name: /Overview/i })).toBeInTheDocument();
   });
 
   it("opens the modal on tap without waiting for a second tap", async () => {

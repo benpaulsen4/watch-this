@@ -144,7 +144,8 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     });
 
     const { longPressProps } = useLongPress({
-      onLongPress: () => {
+      onLongPress: (e) => {
+        if (e.pointerType !== "touch") return;
         void handleQuickComplete();
       },
       accessibilityDescription:
