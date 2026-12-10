@@ -1,10 +1,14 @@
-import { renderHook, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import type { Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useBackToClose } from "./useBackToClose";
 
 describe("useBackToClose", () => {
-  afterEach(() => {
+  // Unmounting goes back asynchronously; let that pop land before the next test pushes.
+  afterEach(async () => {
+    cleanup();
+    await new Promise((resolve) => setTimeout(resolve, 20));
     vi.restoreAllMocks();
   });
 
@@ -59,6 +63,66 @@ describe("useBackToClose", () => {
     rerender({ open: false });
 
     expect(back).not.toHaveBeenCalled();
+  });
+
+  describe("hiding its own pops from later listeners", () => {
+    let routerPop: Mock<(event: PopStateEvent) => void>;
+
+    // Stands in for Next's app router, which listens on window without capture.
+    beforeEach(() => {
+      routerPop = vi.fn<(event: PopStateEvent) => void>();
+      window.addEventListener("popstate", routerPop);
+    });
+
+    afterEach(() => {
+      window.removeEventListener("popstate", routerPop);
+    });
+
+    it("hides the back() it makes on a UI close", async () => {
+      const { rerender } = renderHook(
+        ({ open }) => useBackToClose(open, vi.fn()),
+        { initialProps: { open: true } },
+      );
+      const modalState = window.history.state;
+
+      rerender({ open: false });
+
+      await waitFor(() => expect(window.history.state).not.toEqual(modalState));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(routerPop).not.toHaveBeenCalled();
+    });
+
+    it("hides the back gesture that closes the modal", async () => {
+      const onClose = vi.fn();
+      renderHook(() => useBackToClose(true, onClose));
+
+      window.history.back();
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(routerPop).not.toHaveBeenCalled();
+    });
+
+    it("closes but passes on a traversal past its page to another URL", async () => {
+      window.history.pushState({}, "", "/earlier");
+      window.history.pushState({}, "", "/page");
+      const onClose = vi.fn();
+      renderHook(() => useBackToClose(true, onClose));
+
+      window.history.go(-2);
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(routerPop).toHaveBeenCalledTimes(1);
+    });
+
+    it("passes on pops it does not own", async () => {
+      const { unmount } = renderHook(() => useBackToClose(true, vi.fn()));
+      window.history.pushState({ navigatedAway: true }, "");
+      unmount();
+
+      window.history.back();
+
+      await waitFor(() => expect(routerPop).toHaveBeenCalledTimes(1));
+    });
   });
 
   it("closes only the top modal when two are stacked", async () => {
