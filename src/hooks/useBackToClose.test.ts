@@ -68,14 +68,14 @@ describe("useBackToClose", () => {
   describe("hiding its own pops from later listeners", () => {
     let routerPop: Mock<(event: PopStateEvent) => void>;
 
-    // Stands in for Next's app router, which listens on window without capture.
+    // Stands in for Next's app router; capture makes jsdom order it by registration, as Chromium does on window.
     beforeEach(() => {
       routerPop = vi.fn<(event: PopStateEvent) => void>();
-      window.addEventListener("popstate", routerPop);
+      window.addEventListener("popstate", routerPop, true);
     });
 
     afterEach(() => {
-      window.removeEventListener("popstate", routerPop);
+      window.removeEventListener("popstate", routerPop, true);
     });
 
     it("hides the back() it makes on a UI close", async () => {

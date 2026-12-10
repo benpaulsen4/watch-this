@@ -1,5 +1,8 @@
 "use client";
 
+// Evaluated with the root layout, so its popstate listener is registered before Next's.
+import "@/hooks/useBackToClose";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { useState } from "react";
 
