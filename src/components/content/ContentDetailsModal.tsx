@@ -198,7 +198,7 @@ export function ContentDetailsModal({
       <Modal
         data-details-panel
         className={cn(
-          "bg-gray-900 rounded-xl max-w-4xl w-full h-[min(85dvh,720px)] shadow-2xl relative data-entering:animate-panel-in data-exiting:animate-panel-out",
+          "bg-gray-900 rounded-xl max-w-4xl w-full h-[90dvh] sm:h-[min(90dvh,864px)] shadow-2xl relative data-entering:animate-panel-in data-exiting:animate-panel-out",
           isOpen && "content-card",
         )}
       >
