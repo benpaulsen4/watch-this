@@ -6,6 +6,8 @@ const PARTS = [
   ["[data-morph=title]", "content-title"],
 ] as const;
 
+let latest = 0;
+
 function canMorph(el: HTMLElement | null): el is HTMLElement {
   if (!el || typeof document.startViewTransition !== "function") return false;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -45,6 +47,7 @@ export function morph(
   };
 
   const root = document.documentElement;
+  const token = ++latest;
   // Exactly one element may carry each name in each snapshot.
   if (direction === "open") setNames(true);
   root.classList.add("morphing");
@@ -54,7 +57,8 @@ export function morph(
   });
   const done = () => {
     setNames(false);
-    root.classList.remove("morphing");
+    // A newer morph skips this one but still needs the flag.
+    if (token === latest) root.classList.remove("morphing");
   };
   transition.finished.then(done, done);
 }

@@ -72,4 +72,22 @@ describe("useBackToClose", () => {
     await waitFor(() => expect(closeUpper).toHaveBeenCalledTimes(1));
     expect(closeLower).not.toHaveBeenCalled();
   });
+
+  it("restores its entry when the close is declined", async () => {
+    window.history.replaceState({}, "");
+    const onClose = vi.fn();
+    renderHook(() => useBackToClose(true, onClose));
+    const landed: unknown[] = [];
+    const record = () => landed.push(window.history.state?.wtModal);
+    window.addEventListener("popstate", record);
+
+    window.history.back();
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    window.removeEventListener("popstate", record);
+    expect(landed).toEqual([undefined]);
+    await waitFor(() =>
+      expect(window.history.state?.wtModal).toEqual(expect.any(String)),
+    );
+  });
 });

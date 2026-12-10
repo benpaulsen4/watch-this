@@ -302,7 +302,7 @@ describe("ContentCard", () => {
     );
   });
 
-  it("does not quick-complete on a long mouse press", async () => {
+  it("opens the modal instead of quick-completing on a long mouse press", async () => {
     const movie: TMDBContent = {
       tmdbId: 34,
       contentType: "movie",
@@ -328,6 +328,7 @@ describe("ContentCard", () => {
       fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/status")),
     ).toBe(false);
     expect(screen.queryByText(/Movie marked as watched!/i)).toBeNull();
+    expect(screen.getByRole("tab", { name: /Overview/i })).toBeInTheDocument();
   });
 
   it("opens the modal on a mouse click", async () => {

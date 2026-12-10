@@ -144,8 +144,8 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     });
 
     const { longPressProps } = useLongPress({
-      onLongPress: (e) => {
-        if (e.pointerType !== "touch") return;
+      pointerType: "touch",
+      onLongPress: () => {
         void handleQuickComplete();
       },
       accessibilityDescription:
@@ -190,9 +190,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           aria-label={`${content.title}, ${
             content.contentType === "movie" ? "movie" : "TV show"
           }`}
-          {...mergeProps(props, pressProps, longPressProps, {
-            onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-          })}
+          {...mergeProps(props, pressProps, longPressProps)}
         >
           <div className="relative">
             <div

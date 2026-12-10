@@ -131,4 +131,29 @@ describe("morph", () => {
 
     expect(names(el)).toBe(",,");
   });
+
+  it("keeps the morphing flag while a newer morph is still running", async () => {
+    stubViewTransitions();
+    const start = document.startViewTransition as unknown as ReturnType<typeof vi.fn>;
+    let finishSecond!: () => void;
+    start.mockImplementationOnce((cb: () => void) => {
+      cb();
+      return { finished: Promise.resolve() } as ViewTransition;
+    });
+    start.mockImplementationOnce((cb: () => void) => {
+      cb();
+      return {
+        finished: new Promise<void>((resolve) => (finishSecond = resolve)),
+      } as ViewTransition;
+    });
+
+    morph(card(), "open", vi.fn());
+    morph(card(), "close", vi.fn());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(document.documentElement.classList.contains("morphing")).toBe(true);
+    finishSecond();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.documentElement.classList.contains("morphing")).toBe(false);
+  });
 });
