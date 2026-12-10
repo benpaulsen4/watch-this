@@ -3,23 +3,23 @@
 @theme {
   --ease-enter: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --animate-fade-in: wt-fade 150ms var(--ease-enter);
+  --animate-fade-in: wt-fade var(--duration-quick) var(--ease-enter);
   --animate-fade-out: wt-fade-out 100ms var(--ease-exit) forwards;
   --animate-panel-in: wt-panel-in 200ms var(--ease-enter);
-  --animate-panel-out: wt-panel-out 150ms var(--ease-exit) forwards;
-  --animate-popover-in: wt-popover-in 150ms var(--ease-enter);
+  --animate-panel-out: wt-panel-out var(--duration-quick) var(--ease-exit) forwards;
+  --animate-popover-in: wt-popover-in var(--duration-quick) var(--ease-enter);
 }
 
 :root {
   --duration-quick: 150ms;
   --duration-morph: 250ms;
 }
-/* Custom animation for drawing check mark */
 
 body {
   font-family: var(--font-geist-sans);
 }
 
+/* Custom animation for drawing check mark */
 @keyframes draw {
   from {
     stroke-dashoffset: 24;
@@ -187,9 +187,9 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --animate-panel-in: wt-fade 150ms var(--ease-enter);
+    --animate-panel-in: wt-fade var(--duration-quick) var(--ease-enter);
     --animate-panel-out: wt-fade-out 100ms var(--ease-exit) forwards;
-    --animate-popover-in: wt-fade 150ms var(--ease-enter);
+    --animate-popover-in: wt-fade var(--duration-quick) var(--ease-enter);
   }
 
   .card-in {

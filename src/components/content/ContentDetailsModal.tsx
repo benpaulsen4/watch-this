@@ -173,7 +173,7 @@ export function ContentDetailsModal({
   const tabClass =
     "relative px-4 py-2 text-sm font-medium text-gray-300 transition-colors flex-shrink-0 hover:text-gray-100 data-[selected]:text-red-400";
   const tabIndicator = (
-    <SelectionIndicator className="absolute inset-x-0 bottom-0 h-0.5 bg-red-500 transition-[translate,width] duration-200 ease-[var(--ease-enter)] motion-reduce:transition-none" />
+    <SelectionIndicator className="absolute left-0 bottom-0 w-full h-0.5 bg-red-500 transition-[translate,width] duration-200 ease-[var(--ease-enter)] motion-reduce:transition-none" />
   );
 
   return (

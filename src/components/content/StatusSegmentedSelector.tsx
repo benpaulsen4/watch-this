@@ -119,13 +119,13 @@ export function StatusSegmentedSelector(props: StatusSegmentedSelectorProps) {
             }`}
             className={cn(
               "group relative flex items-center justify-center gap-1.5 rounded-md font-medium",
-              "text-gray-300 transition-colors hover:text-white data-[selected]:text-white",
+              "text-gray-300 transition-colors hover:bg-gray-700 hover:text-white data-[selected]:text-white",
               "outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-red-500 data-[focus-visible]:ring-offset-2 data-[focus-visible]:ring-offset-gray-800",
               "data-[disabled]:cursor-not-allowed",
               sizeClasses[size].button,
             )}
           >
-            <SelectionIndicator className="absolute inset-0 rounded-md bg-red-600 shadow-sm transition-[translate,width,height] duration-200 ease-[var(--ease-enter)] motion-reduce:transition-none data-[entering]:animate-fade-in data-[exiting]:animate-fade-out" />
+            <SelectionIndicator className="absolute left-0 top-0 size-full rounded-md bg-red-600 shadow-sm transition-[translate,width,height] duration-200 ease-[var(--ease-enter)] motion-reduce:transition-none data-[exiting]:animate-fade-out" />
             <span
               aria-hidden="true"
               className={cn(

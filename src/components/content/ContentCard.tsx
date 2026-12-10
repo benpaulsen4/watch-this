@@ -191,7 +191,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           })}
         >
           <div className="relative">
-            <div ref={posterRef} className="h-64 w-full rounded-lg">
+            <div ref={posterRef} className="h-64 w-full rounded-lg bg-gray-700">
               {posterUrl ? (
                 <Image
                   src={posterUrl}
