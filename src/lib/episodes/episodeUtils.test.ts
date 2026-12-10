@@ -189,6 +189,7 @@ import { db, WatchStatus } from "../db";
 import { tmdbClient } from "../tmdb/client";
 import {
   batchUpdateEpisodes,
+  completeEpisodeUpdate,
   getAirDateKey,
   hasAired,
   syncEpisodeStatusesToCollaborators,
@@ -669,6 +670,138 @@ describe("episodeUtils.updateTVShowStatus", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("episodeUtils.updateTVShowStatus when TMDB fails", () => {
+  beforeEach(() => {
+    (db as any).__resetState();
+    vi.restoreAllMocks();
+  });
+
+  it("leaves the show status alone when the season fetch fails", async () => {
+    (db as any).__setMockResults([
+      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      TIMEZONE_ROW,
+      [{ seasonNumber: 1, episodeNumber: 1 }],
+    ]);
+
+    (tmdbClient.getTVShowDetails as any).mockResolvedValue({
+      last_episode_to_air: { season_number: 3, episode_number: 2 },
+      next_episode_to_air: null,
+    });
+    (tmdbClient.getTVSeasonDetails as any).mockRejectedValue(
+      new Error("TMDB rate limited"),
+    );
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    const result = await updateTVShowStatus("u1", 100, 1, 1, true);
+
+    expect(result).toBeNull();
+    expect((db as any).__getUpdateCalls()).toHaveLength(0);
+    expect((db as any).__getInsertCalls()).toHaveLength(0);
+    expect((db as any).__getDeleteCalls()).toHaveLength(0);
+    expect(syncStatusToCollaborators as any).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalled();
+  });
+
+  it("starts tracking an untracked show as watching when the show fetch fails", async () => {
+    (db as any).__setMockResults([[], TIMEZONE_ROW, undefined]);
+
+    (tmdbClient.getTVShowDetails as any).mockRejectedValue(
+      new Error("TMDB unavailable"),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const result = await updateTVShowStatus("u1", 100, 1, 1, true);
+
+    expect(result).toBe(WatchStatus.WATCHING);
+    const insertCalls = (db as any).__getInsertCalls();
+    expect(insertCalls).toHaveLength(1);
+    expect(insertCalls[0].payload).toMatchObject({
+      status: WatchStatus.WATCHING,
+      nextEpisodeDate: null,
+    });
+    expect((db as any).__getDeleteCalls()).toHaveLength(0);
+  });
+});
+
+describe("episode writes when TMDB fails", () => {
+  beforeEach(() => {
+    (db as any).__resetState();
+    vi.restoreAllMocks();
+  });
+
+  it("still returns the saved episode", async () => {
+    const saved = { id: "ep-1", seasonNumber: 1, episodeNumber: 1, watched: true };
+    (db as any).__setMockResults([
+      // existing episode lookup
+      [],
+      // episode insert .returning()
+      [saved],
+      // collaborator sync: no sync-enabled lists
+      [],
+      // updateTVShowStatus: content status lookup
+      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      TIMEZONE_ROW,
+    ]);
+
+    (tmdbClient.getTVShowDetails as any).mockRejectedValue(
+      new Error("TMDB unavailable"),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const result = await completeEpisodeUpdate("u1", 100, 1, 1, true);
+
+    expect(result.episode).toEqual(saved);
+    expect(result.newStatus).toBeNull();
+  });
+
+  // The show is preloaded, so only the season fetches can fail.
+  it("still returns a batch's saved episodes when a season fetch fails", async () => {
+    const upserted = [
+      { id: "ep-1", seasonNumber: 1, episodeNumber: 1, watched: true },
+      { id: "ep-2", seasonNumber: 1, episodeNumber: 2, watched: true },
+    ];
+    (db as any).__setMockResults([
+      TIMEZONE_ROW,
+      // bulk upsert .returning()
+      upserted,
+      // collaborator sync: no sync-enabled lists
+      [],
+      // activity insert
+      undefined,
+      // updateTVShowStatus: content status lookup
+      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      // progress state: watched episodes
+      [
+        { seasonNumber: 1, episodeNumber: 1 },
+        { seasonNumber: 1, episodeNumber: 2 },
+      ],
+    ]);
+
+    (tmdbClient.getTVShowDetails as any).mockResolvedValue({
+      name: "Test Show",
+      poster_path: null,
+      last_episode_to_air: { season_number: 14, episode_number: 10 },
+      next_episode_to_air: null,
+    });
+    (tmdbClient.getTVSeasonDetails as any).mockRejectedValue(
+      new Error("TMDB rate limited"),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const result = await batchUpdateEpisodes("u1", 100, [
+      { seasonNumber: 1, episodeNumber: 1, watched: true },
+      { seasonNumber: 1, episodeNumber: 2, watched: true },
+    ]);
+
+    expect(result.episodes).toEqual(upserted);
+    expect(result.newStatus).toBeNull();
+    expect((tmdbClient.getTVShowDetails as any).mock.calls).toHaveLength(1);
+    expect((db as any).__getUpdateCalls()).toHaveLength(0);
   });
 });
 

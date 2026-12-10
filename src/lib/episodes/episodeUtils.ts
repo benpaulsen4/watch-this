@@ -567,12 +567,25 @@ export async function updateTVShowStatus(
   const timeZone = options?.timeZone ?? (await getUserTimeZone(userId));
 
   let newStatus: WatchStatusEnum | null = null;
-  const progressState = await getTVShowProgressState(
-    userId,
-    tmdbId,
-    timeZone,
-    options?.showDetails,
-  );
+  // Best-effort: the episode rows are already saved, so a TMDB failure must
+  // not fail the request.
+  let progressState: TVShowProgressState;
+  try {
+    progressState = await getTVShowProgressState(
+      userId,
+      tmdbId,
+      timeZone,
+      options?.showDetails,
+    );
+  } catch (error) {
+    console.error(
+      "Error recalculating TV show status; leaving it unchanged:",
+      error,
+    );
+    if (contentStatus.length > 0) return null;
+    // A new show being marked watched: `watching` is always a safe guess.
+    progressState = { nextEpisodeDate: null, shouldMarkCompleted: false };
+  }
   const existingStatus = contentStatus[0] ?? null;
   const shouldMarkCompleted = progressState.shouldMarkCompleted;
 
@@ -741,7 +754,8 @@ export async function completeEpisodeUpdate(
   );
 
   // Update show status. This can still come back null -- updateTVShowStatus
-  // returns null when the show has no status row to promote.
+  // returns null when the show has no status row to promote, or when TMDB is
+  // down.
   const newStatus = await updateTVShowStatus(
     userId,
     tmdbId,
