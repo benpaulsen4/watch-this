@@ -7,7 +7,7 @@ import {
   Users,
 } from "lucide-react";
 import Image from "next/image";
-import { forwardRef } from "react";
+import { forwardRef, useState } from "react";
 
 import type { ListListsResponse } from "@/lib/lists/types";
 import { getImageUrl } from "@/lib/tmdb/client";
@@ -19,14 +19,43 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 export interface ListCardProps {
   list: ListListsResponse;
   onClick?: () => void;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+function CollagePoster({ path }: { path: string }) {
+  const [isLoaded, setIsLoaded] = useState(false);
+  return (
+    <div
+      className={cn(
+        "h-54 w-36 shrink-0 rounded-lg bg-gray-700 drop-shadow-[-10px_0px_8px_rgba(0,0,0,0.4)]",
+        !isLoaded && "animate-pulse",
+      )}
+    >
+      <Image
+        src={getImageUrl(path, "w342")!}
+        alt={path}
+        width={200}
+        height={300}
+        onLoad={() => setIsLoaded(true)}
+        className={cn(
+          "h-54 w-36 object-cover rounded-lg transition-opacity duration-200",
+          isLoaded ? "opacity-100" : "opacity-0",
+        )}
+      />
+    </div>
+  );
 }
 
 export const ListCard = forwardRef<HTMLDivElement, ListCardProps>(
-  ({ list, onClick }, ref) => {
+  ({ list, onClick, className, style }, ref) => {
     return (
       <Card
         onClick={onClick}
         ref={ref}
+        hover={onClick ? "lift" : "none"}
+        className={cn(onClick && "group cursor-pointer", className)}
+        style={style}
         // Without this the name a screen reader announces is every badge and
         // count in the card concatenated together.
         aria-label={onClick ? `Open list ${list.name}` : undefined}
@@ -58,16 +87,7 @@ export const ListCard = forwardRef<HTMLDivElement, ListCardProps>(
           >
             {list.posterPaths?.map(
               (path) =>
-                path && (
-                  <Image
-                    key={path}
-                    src={getImageUrl(path, "w342")!}
-                    alt={path}
-                    width={200}
-                    height={300}
-                    className="h-54 w-36 object-cover rounded-lg drop-shadow-[-10px_0px_8px_rgba(0,0,0,0.4)]"
-                  />
-                ),
+                path && <CollagePoster key={path} path={path} />,
             )}
             {!list.posterPaths?.length && (
               <div className="flex flex-col gap-4 items-center justify-center h-54">

@@ -102,20 +102,36 @@ describe("StatusSegmentedSelector", () => {
       />
     );
 
-    // Check role is group instead of radiogroup
-    expect(screen.getByRole("group")).toBeInTheDocument();
+    expect(screen.getByRole("toolbar")).toBeInTheDocument();
 
-    // Check items are checkboxes
-    const watching = screen.getByRole("checkbox", { name: /^watching/i });
+    const watching = screen.getByRole("button", { name: /^watching/i });
+    expect(watching).toHaveAttribute("aria-pressed", "false");
 
-    // Select new item
     await user.click(watching);
     expect(onChange).toHaveBeenCalledWith(["planning", "watching"]);
 
-    // Deselect existing item
-    const planning = screen.getByRole("checkbox", { name: /^planning/i });
+    const planning = screen.getByRole("button", { name: /^planning/i });
+    expect(planning).toHaveAttribute("aria-pressed", "true");
     await user.click(planning);
-    expect(onChange).toHaveBeenCalledWith([]); // since mock doesn't update prop, we expect what logic would produce from props
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it("cannot be emptied in single mode", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <StatusSegmentedSelector
+        value="planning"
+        contentType="movie"
+        onValueChange={onChange}
+      />
+    );
+    await user.click(screen.getByRole("radio", { name: /^planning/i }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("radio", { name: /^planning/i })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   it("includes 'None' option when configured", () => {
@@ -144,7 +160,7 @@ describe("StatusSegmentedSelector", () => {
       />
     );
 
-    const noneOption = screen.getByRole("checkbox", { name: /none/i });
+    const noneOption = screen.getByRole("button", { name: /none/i });
     await user.click(noneOption);
 
     expect(onChange).toHaveBeenCalledWith(["planning", "none"]);

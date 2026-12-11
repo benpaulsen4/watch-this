@@ -62,7 +62,7 @@ export default async function DashboardPage() {
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
             <Suspense
               fallback={Array.from({ length: 6 }).map((_, i) => (
-                <ContentCardSkeleton key={i} />
+                <ContentCardSkeleton key={i} index={i} />
               ))}
             >
               <TrendingStrip items={6} userId={user.id} />

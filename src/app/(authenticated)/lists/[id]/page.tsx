@@ -68,7 +68,7 @@ export default async function ListDetailsPage({
               {Array.from({
                 length: Math.max(1, Math.min(list.itemCount || 12, 12)),
               }).map((_, i) => (
-                <ContentCardSkeleton key={i} />
+                <ContentCardSkeleton key={i} index={i} />
               ))}
             </div>
           }
@@ -89,7 +89,7 @@ export default async function ListDetailsPage({
                 </h2>
                 <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
                   {Array.from({ length: 6 }).map((_, i) => (
-                    <ContentCardSkeleton key={i} />
+                    <ContentCardSkeleton key={i} index={i} />
                   ))}
                 </div>
               </div>

@@ -60,7 +60,7 @@ export default async function ListItems({
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-      {items.map((item) => {
+      {items.map((item, index) => {
         const { listItemId, createdAt, ...contentData } = item;
         return (
           <ListItemWrapper
@@ -69,6 +69,8 @@ export default async function ListItems({
             addedDate={createdAt}
             showAddedDate={true}
             currentListId={listId}
+            className="card-in"
+            style={{ "--i": index } as React.CSSProperties}
           />
         );
       })}

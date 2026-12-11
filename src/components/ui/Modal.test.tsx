@@ -24,9 +24,20 @@ describe("Modal", () => {
         Content
       </Modal>,
     );
-    const buttons = screen.getAllByRole("button");
-    // Click the visible close button (second one)
-    await user.click(buttons[1]!);
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("is a dialog named by its title that Escape closes", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Modal isOpen onClose={onClose} title="Settings">
+        Content
+      </Modal>,
+    );
+    expect(screen.getByRole("dialog", { name: "Settings" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalled();
   });
 

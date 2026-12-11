@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Mock } from "vitest";
 import { afterEach,beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,6 +36,18 @@ function renderWithQuery(ui: React.ReactElement, client?: QueryClient) {
   return render(
     <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
   );
+}
+
+function longPress(el: HTMLElement, pointerType = "touch") {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const init = { pointerType, pointerId: 1, button: 0, width: 1, height: 1 };
+  fireEvent.pointerDown(el, init);
+  act(() => {
+    vi.advanceTimersByTime(600);
+  });
+  fireEvent.pointerUp(el, init);
+  fireEvent.click(el, { detail: 1 });
+  vi.useRealTimers();
 }
 
 describe("ContentCard", () => {
@@ -107,6 +119,32 @@ describe("ContentCard", () => {
     const genreLabels = screen.getAllByText(/Movie/i);
     expect(genreLabels.length).toBeGreaterThan(0);
     expect(screen.getByText("83%")).toBeInTheDocument();
+  });
+
+  it("keeps the poster slot loading until the image arrives", () => {
+    const movie: TMDBContent = {
+      tmdbId: 77,
+      contentType: "movie",
+      title: "Slow Poster",
+      overview: "Overview",
+      posterPath: "/slow.jpg",
+      backdropPath: null,
+      releaseDate: "2024-01-01",
+      voteAverage: 7,
+      voteCount: 10,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: null,
+      statusUpdatedAt: null,
+    };
+    const { container } = renderWithQuery(<ContentCard content={movie} />);
+    const slot = container.querySelector("[data-morph=poster]")!;
+    expect(slot).toHaveClass("animate-pulse");
+
+    fireEvent.load(screen.getByAltText("Slow Poster"));
+
+    expect(slot).not.toHaveClass("animate-pulse");
   });
 
   it("single click calls onContentClick when provided", async () => {
@@ -198,7 +236,6 @@ describe("ContentCard", () => {
     const setTimeoutSpy = vi.spyOn(global, "setTimeout");
     const clearTimeoutSpy = vi.spyOn(global, "clearTimeout");
 
-    const user = userEvent.setup();
     const movie: TMDBContent = {
       tmdbId: 55,
       contentType: "movie",
@@ -217,7 +254,7 @@ describe("ContentCard", () => {
     };
 
     const { unmount } = renderWithQuery(<ContentCard content={movie} />);
-    await user.dblClick(screen.getByText(/Timer Movie/i));
+    longPress(screen.getByRole("button", { name: /Timer Movie, movie/i }));
     await screen.findByText(/Movie marked as watched!/i);
 
     // The 2s delay identifies the overlay dismissal timer among everything else
@@ -233,8 +270,7 @@ describe("ContentCard", () => {
     expect(clearTimeoutSpy.mock.calls.map(([id]) => id)).toContain(handle);
   });
 
-  it("double click triggers quick-complete overlay and updates status", async () => {
-    const user = userEvent.setup();
+  it("long-press quick-completes without opening the modal", async () => {
     const movie: TMDBContent = {
       tmdbId: 33,
       contentType: "movie",
@@ -252,18 +288,101 @@ describe("ContentCard", () => {
       statusUpdatedAt: null,
     };
     renderWithQuery(<ContentCard content={movie} />);
-    const cardTitle = screen.getByText(/Complete Movie/i);
-    await user.dblClick(cardTitle);
-    // Overlay message appears
+
+    longPress(screen.getByRole("button", { name: /Complete Movie, movie/i }));
+
     expect(
       await screen.findByText(/Movie marked as watched!/i),
     ).toBeInTheDocument();
-    // Status badge should reflect Completed
     expect(screen.getByText(/Completed/i)).toBeInTheDocument();
-    // Overlay disappears after timeout
+    expect(screen.queryByRole("tab", { name: /Overview/i })).toBeNull();
     await waitFor(
       () => expect(screen.queryByText(/Movie marked as watched!/i)).toBeNull(),
       { timeout: 3500 },
     );
+  });
+
+  it("opens the modal instead of quick-completing on a long mouse press", async () => {
+    const movie: TMDBContent = {
+      tmdbId: 34,
+      contentType: "movie",
+      title: "Held Movie",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2024-01-01",
+      voteAverage: 7.0,
+      voteCount: 300,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: "planning",
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(<ContentCard content={movie} />);
+
+    longPress(screen.getByRole("button", { name: /Held Movie, movie/i }), "mouse");
+
+    await act(async () => {});
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/status")),
+    ).toBe(false);
+    expect(screen.queryByText(/Movie marked as watched!/i)).toBeNull();
+    expect(screen.getByRole("tab", { name: /Overview/i })).toBeInTheDocument();
+  });
+
+  it("opens the modal on a mouse click", async () => {
+    const user = userEvent.setup();
+    const movie: TMDBContent = {
+      tmdbId: 35,
+      contentType: "movie",
+      title: "Clicked Movie",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2024-01-01",
+      voteAverage: 7.0,
+      voteCount: 300,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: "planning",
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(<ContentCard content={movie} />);
+
+    await user.pointer({
+      keys: "[MouseLeft]",
+      target: screen.getByRole("button", { name: /Clicked Movie, movie/i }),
+    });
+
+    expect(await screen.findByRole("tab", { name: /Overview/i })).toBeInTheDocument();
+  });
+
+  it("opens the modal on tap without waiting for a second tap", async () => {
+    const setTimeoutSpy = vi.spyOn(global, "setTimeout");
+    const user = userEvent.setup();
+    const tv: TMDBContent = {
+      tmdbId: 66,
+      contentType: "tv",
+      title: "Instant Show",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: "2023-01-01",
+      voteAverage: 7.1,
+      voteCount: 200,
+      genreIds: [],
+      popularity: 0,
+      adult: null,
+      watchStatus: "watching",
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(<ContentCard content={tv} />);
+
+    await user.click(screen.getByRole("button", { name: /Instant Show, TV show/i }));
+
+    expect(screen.getByRole("tab", { name: /Overview/i })).toBeInTheDocument();
+    expect(setTimeoutSpy.mock.calls.some(([, delay]) => delay === 300)).toBe(false);
   });
 });

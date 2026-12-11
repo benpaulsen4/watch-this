@@ -28,7 +28,7 @@ export default async function SearchPage() {
     <SearchClient genres={sortedGenres}>
       <Suspense
         fallback={Array.from({ length: 20 }).map((_, i) => (
-          <ContentCardSkeleton key={i} />
+          <ContentCardSkeleton key={i} index={i} />
         ))}
       >
         <TrendingStrip items={20} userId={user.id} />

@@ -88,11 +88,13 @@ export default function ListsClient({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {lists.map((list) => {
+            {lists.map((list, index) => {
               return (
                 <ListCard
                   key={list.id}
                   list={list}
+                  className="card-in"
+                  style={{ "--i": index } as React.CSSProperties}
                   onClick={() => router.push(`/lists/${list.id}`)}
                 />
               );

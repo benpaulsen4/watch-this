@@ -1,10 +1,25 @@
 @import "tailwindcss";
-/* Custom animation for drawing check mark */
+
+@theme {
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --animate-fade-in: wt-fade var(--duration-quick) var(--ease-enter);
+  --animate-fade-out: wt-fade-out 100ms var(--ease-exit) forwards;
+  --animate-panel-in: wt-panel-in 200ms var(--ease-enter);
+  --animate-panel-out: wt-panel-out var(--duration-quick) var(--ease-exit) forwards;
+  --animate-popover-in: wt-popover-in var(--duration-quick) var(--ease-enter);
+}
+
+:root {
+  --duration-quick: 150ms;
+  --duration-morph: 250ms;
+}
 
 body {
   font-family: var(--font-geist-sans);
 }
 
+/* Custom animation for drawing check mark */
 @keyframes draw {
   from {
     stroke-dashoffset: 24;
@@ -94,5 +109,154 @@ body {
   100% {
     filter: hue-rotate(0deg);
     transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wt-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes wt-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wt-panel-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes wt-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wt-rise-sm {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Staggered entrances; callers set --i. Skeletons carry the movement so real cards only settle in place. */
+.skeleton-in {
+  animation: wt-rise 250ms var(--ease-enter) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 30ms);
+}
+
+.card-in {
+  animation: wt-fade 200ms var(--ease-enter) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 30ms);
+}
+
+/* Details modal content follows the morph in. */
+.stagger-in {
+  animation: wt-rise-sm 200ms var(--ease-enter) backwards;
+  animation-delay: calc(120ms + var(--i, 0) * 30ms);
+}
+
+/* Card → details modal morph (src/lib/morph.ts): the card grows into the panel while poster and title fly. */
+.content-card {
+  view-transition-name: content-card;
+}
+
+.content-poster {
+  view-transition-name: content-poster;
+}
+
+.content-title {
+  view-transition-name: content-title;
+}
+
+::view-transition-group(content-card),
+::view-transition-group(content-poster),
+::view-transition-group(content-title) {
+  animation-duration: var(--duration-morph);
+  animation-timing-function: var(--ease-enter);
+}
+
+::view-transition-group(content-card) {
+  overflow: clip;
+  border-radius: 0.75rem;
+  background: var(--color-gray-900);
+}
+
+::view-transition-old(content-card),
+::view-transition-new(content-card),
+::view-transition-old(content-poster),
+::view-transition-new(content-poster) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+::view-transition-old(content-card),
+::view-transition-old(content-title) {
+  animation-duration: 100ms;
+}
+
+/* Text keeps its own size and crossfades instead of stretching. */
+::view-transition-old(content-title),
+::view-transition-new(content-title) {
+  width: auto;
+  height: auto;
+  object-fit: none;
+}
+
+/* The snapshot replaces the live panel's own enter/exit while morphing. */
+html.morphing [data-details-panel] {
+  animation: none;
+}
+
+html.morphing [data-details-panel][data-exiting] {
+  visibility: hidden;
+}
+
+/* Only the named parts morph; the rest of the page stays live so the overlay fade plays underneath. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --animate-panel-in: wt-fade var(--duration-quick) var(--ease-enter);
+    --animate-panel-out: wt-fade-out 100ms var(--ease-exit) forwards;
+    --animate-popover-in: wt-fade var(--duration-quick) var(--ease-enter);
+  }
+
+  .skeleton-in,
+  .stagger-in {
+    animation-name: wt-fade;
   }
 }
