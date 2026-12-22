@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render as rtlRender, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useLayoutEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/client";
@@ -392,6 +392,29 @@ describe("AuthProvider", () => {
 
       expect(who()).toBe("alice");
       expect(router.refresh).not.toHaveBeenCalled();
+    });
+
+    // The layout effect fails the query in the same task as the commit that
+    // shows the user, before React gets to any passive effect.
+    it("reacts to a 401 that lands as soon as the user is rendered", async () => {
+      const sessionChecks = stubFetch(sessionGone);
+      const client = new QueryClient();
+      function FailOnSignIn() {
+        const { user } = useAuth();
+        useLayoutEffect(() => {
+          if (user) void failQuery(client, "lists", expired());
+        }, [user]);
+        return <UserProbe />;
+      }
+      render(
+        <AuthProvider>
+          <FailOnSignIn />
+        </AuthProvider>,
+        client,
+      );
+
+      await waitFor(() => expect(sessionChecks()).toBe(1));
+      await waitFor(() => expect(who()).toBe("signed-out"));
     });
 
     it("checks once when many requests fail together", async () => {

@@ -6,6 +6,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -172,7 +173,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // because a dead session fails every request on the page at once.
   const router = useProgressRouter();
   const heldUserId = useRef<string | null>(null);
-  useEffect(() => {
+  // A layout effect, so a 401 landing between the commit that shows the user
+  // and React's passive effects is not taken for an anonymous visitor's.
+  useLayoutEffect(() => {
     heldUserId.current = userId;
   }, [userId]);
   const checkingSession = useRef(false);
