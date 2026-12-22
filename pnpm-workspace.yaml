@@ -89,9 +89,9 @@ allowBuilds:
 # fast-glob with tinyglobby; eslint-config-next declares ^8.46.0, so that
 # is held by the LOCKFILE only.
 #
-# minimatch ^11.0.1 under @typescript-eslint/typescript-estree only --
-# load-bearing. GHSA-g3hv-75wg-m249 (moderate, >=7.0.0 <11.0.1, globparts
-# amplification) has no 10.x backport, and typescript-estree declares
+# minimatch ^11.0.8 under @typescript-eslint/typescript-estree only --
+# load-bearing. GHSA-c859-jr93-m5j4 (moderate, >=7.4.0 <=11.0.7, escape()
+# mismatches) has no 10.x backport, and typescript-estree declares
 # ^10.2.2 through 8.72 at least. 11.0 kept the exports and API and only
 # dropped Node 18 (the tree already needs 20+). eslint's own minimatch@3 is
 # outside the range and stays unpinned -- see SUPPLY-13 above for why a
@@ -100,13 +100,20 @@ allowBuilds:
 #
 # next ^16.4.1, zod ^4.6.6 and vitest ^4.1.12 are raised in package.json
 # rather than overridden: they close GHSA advisories in next (critical,
-# <=16.4.0), zod (high, <4.6.6) and @vitest/mocker (<4.1.12). vite 7.3.7,
-# past the vite advisories (<=7.3.6), is held by the LOCKFILE only: vitest
-# declares vite ^6 || ^7 || ^8, which still admits the vulnerable range. `pnpm audit` should report nothing; anything it
-# does report is new.
+# <=16.4.0), zod (high, <4.6.6) and @vitest/mocker (<4.1.12). jsdom ^29.1.1
+# is raised for the same reason: jsdom 26 declares parse5 ^7, and
+# GHSA-wp8c-jm64-5g84 (high, <8.1.1) has no 7.x fix. jsdom 30 needs Node 22,
+# so 29 is the ceiling while CI runs Node 20.
+#
+# Held by the LOCKFILE only, because the declared ranges still admit the
+# vulnerable versions: vite 7.3.8 (GHSA-p4f5-76q4-ffq7), cross-spawn 7.1.2
+# (GHSA-w3gc-668g-rf8f), semver 6.3.2 and 7.8.6 (GHSA-rfgr-cjwv-66j6) and
+# parse5 8.1.1 (GHSA-wp8c-jm64-5g84).
+#
+# `pnpm audit` should report nothing; anything it does report is new.
 overrides:
   "@types/react": 19.2.2
   "@types/react-dom": 19.2.2
   "@esbuild-kit/core-utils>esbuild": ^0.25.12
   postcss: ^8.5.18
-  "@typescript-eslint/typescript-estree>minimatch": ^11.0.1
+  "@typescript-eslint/typescript-estree>minimatch": ^11.0.8
