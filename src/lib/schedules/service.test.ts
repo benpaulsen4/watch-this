@@ -1,6 +1,10 @@
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../db", () => {
+vi.mock("../db", async () => {
+  // Real tables, so the captured conditions render with their column names.
+  const schema =
+    await vi.importActual<typeof import("../db/schema")>("../db/schema");
   const resultsQueue: any[] = [];
   const setResults = (arr: any[]) => {
     resultsQueue.length = 0;
@@ -8,12 +12,16 @@ vi.mock("../db", () => {
   };
 
   const insertCalls: Array<{ table: any; payload: any }> = [];
+  const whereCalls: any[] = [];
 
   const chain: any = {
     from: () => chain,
     innerJoin: () => chain,
     leftJoin: () => chain,
-    where: () => chain,
+    where: (condition: any) => {
+      whereCalls.push(condition);
+      return chain;
+    },
     orderBy: () => chain,
     limit: () => Promise.resolve(resultsQueue.shift()),
     returning: () => Promise.resolve(resultsQueue.shift()),
@@ -36,26 +44,13 @@ vi.mock("../db", () => {
   };
   (db as any).__setMockResults = setResults;
   (db as any).__getInsertCalls = () => insertCalls.slice();
+  (db as any).__getWhereCalls = () => whereCalls.slice();
   (db as any).__resetInserts = () => {
     insertCalls.length = 0;
+    whereCalls.length = 0;
   };
 
-  const showSchedules = {} as any;
-  const userContentStatus = {} as any;
-  const lists = {} as any;
-  const listItems = {} as any;
-  const listCollaborators = {} as any;
-  const ContentType = { MOVIE: "movie", TV: "tv" } as const;
-
-  return {
-    db,
-    showSchedules,
-    userContentStatus,
-    lists,
-    listItems,
-    listCollaborators,
-    ContentType,
-  };
+  return { ...schema, db };
 });
 
 vi.mock("../tmdb/client", () => {
@@ -399,4 +394,43 @@ describe("schedules service", () => {
 
     expect((db as any).delete.mock.calls.length).toBeGreaterThanOrEqual(3);
   });
+
+  // Someone who can only view receives synced changes but never causes them.
+  it.each<[string, any[], () => Promise<unknown>]>([
+    [
+      "createSchedule",
+      [
+        [{ status: "watching" }],
+        [],
+        [{ id: "sch-1", userId, tmdbId: 10, dayOfWeek: 3, createdAt: now }],
+        [],
+      ],
+      () => createSchedule(userId, { tmdbId: 10, dayOfWeek: 3 }),
+    ],
+    [
+      "deleteSchedules",
+      [[{ id: "x", userId, tmdbId: 10, dayOfWeek: 3, createdAt: now }], []],
+      () => deleteSchedules(userId, 10, 3),
+    ],
+  ])(
+    "%s syncs only lists the user owns or can edit",
+    async (_name, results, run) => {
+      (db as any).__setMockResults(results);
+      await run();
+
+      const condition = (db as any).__getWhereCalls().at(-1);
+      const query = new PgDialect().sqlToQuery(condition);
+      expect(query.sql).toBe(
+        '("lists"."sync_watch_status" = $1 and "list_items"."tmdb_id" = $2 and "list_items"."content_type" = $3 and ("lists"."owner_id" = $4 or ("list_collaborators"."user_id" = $5 and "list_collaborators"."permission_level" = $6)))'
+      );
+      expect(query.params).toEqual([
+        true,
+        10,
+        "tv",
+        userId,
+        userId,
+        "collaborator",
+      ]);
+    }
+  );
 });

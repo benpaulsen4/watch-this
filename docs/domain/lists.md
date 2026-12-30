@@ -198,6 +198,8 @@ See: [getListRecommendations](../../src/lib/lists/recommendations.ts).
 
 If `lists.sync_watch_status` is enabled for a shared list, updates to content status and TV progress can be propagated to other members of the list. This includes syncing TV schedules (`show_schedules`) created/removed by one member to the other members of the shared list (subject to some guardrails, like not creating schedules for users who have already completed/dropped the show).
 
+Only the owner and members who can edit cause a sync. Members who can only view receive synced changes, but their own updates stay their own.
+
 ```mermaid
 sequenceDiagram
   participant U as User A
