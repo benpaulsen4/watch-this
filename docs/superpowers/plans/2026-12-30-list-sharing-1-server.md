@@ -33,7 +33,7 @@ server work moves into its own. They merge together from the bottom.
 - Comments explain why, briefly, and must not go stale.
 - Run commands from the root of your own worktree. Never use bare `git stash`.
 
-All code below comes from a prototype built on 2026-12-30 and replayed on top of `b0e2ce7`: 2,042 tests, typecheck and lint passed there, and the check in Task 7 passed against a real Postgres 17. A production build was not run. If something fails, the tree has probably moved on, so investigate instead of weakening a test or a type.
+All code below comes from a prototype built on 2026-12-30 and replayed on top of `b0e2ce7`: 2,042 tests, typecheck and lint passed there, and the check in Task 7 passed against a real Postgres 17. A production build was not run. The invite tests were tightened after the review of Task 1, so they check each query's conditions and not only its result. If something fails, the tree has probably moved on, so investigate instead of weakening a test or a type.
 
 ## Order and parallel work
 
@@ -959,7 +959,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 Change `src/lib/lists/service.test.ts`:
 
 ```diff
-@@ -687,4 +687,35 @@ describe("lists service", () => {
+@@ -700,4 +700,35 @@ describe("lists service", () => {
    });
  
 +  it("deleteListCollaborator lets a member leave", async () => {
@@ -1034,13 +1034,13 @@ Expected: FAIL. "lets a member leave" gets `"forbidden"`, and both wording cases
 Change `src/lib/lists/service.ts`:
 
 ```diff
-@@ -878,4 +878,5 @@ export async function updateListCollaborator(
+@@ -882,4 +882,5 @@ export async function updateListCollaborator(
  }
  
 +/** The owner can remove anyone; a member can remove themselves, which is leaving. */
  export async function deleteListCollaborator(
    userId: string,
-@@ -889,5 +890,6 @@ export async function deleteListCollaborator(
+@@ -893,5 +894,6 @@ export async function deleteListCollaborator(
      .limit(1);
    if (!existingList) return "notFound";
 -  if (existingList.ownerId !== userId) return "forbidden";
@@ -1048,7 +1048,7 @@ Change `src/lib/lists/service.ts`:
 +  if (existingList.ownerId !== userId && !isLeaving) return "forbidden";
  
    const [existingCollaborator] = await db
-@@ -922,5 +924,8 @@ export async function deleteListCollaborator(
+@@ -926,5 +928,8 @@ export async function deleteListCollaborator(
          collaboratorUsername: userInfo?.username || "",
          collaboratorUserId,
 +        ...(isLeaving && { self: true }),
@@ -1057,7 +1057,7 @@ Change `src/lib/lists/service.ts`:
 +      isCollaborative: isLeaving,
        createdAt: new Date(),
      });
-@@ -929,4 +934,6 @@ export async function deleteListCollaborator(
+@@ -933,4 +938,6 @@ export async function deleteListCollaborator(
    }
  
 +  if (isLeaving) return { message: `You left ${existingList.name}` };
@@ -1149,15 +1149,21 @@ Create `src/lib/lists/invites.test.ts`:
 
 ```ts
 // @vitest-environment node
+import { getTableName, type SQL, type Table } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { results, inserts, getListAccess } = vi.hoisted(() => ({
+const { results, inserts, conditions, getListAccess } = vi.hoisted(() => ({
   results: [] as unknown[][],
   inserts: [] as { table: unknown; values: Record<string, unknown> }[],
+  conditions: [] as unknown[],
   getListAccess: vi.fn(),
 }));
 
-vi.mock("../db", () => {
+vi.mock("../db", async () => {
+  // Real tables, so the captured conditions render with their column names.
+  const schema =
+    await vi.importActual<typeof import("../db/schema")>("../db/schema");
   let table: unknown;
   // Every query ends by awaiting the chain, which takes the next result.
   const chain: Record<string, unknown> = {
@@ -1165,12 +1171,15 @@ vi.mock("../db", () => {
       inserts.push({ table, values });
       return chain;
     },
+    where: (condition: unknown) => {
+      conditions.push(condition);
+      return chain;
+    },
     then: (resolve: (rows: unknown[]) => unknown) =>
       Promise.resolve(results.shift() ?? []).then(resolve),
   };
   for (const method of [
     "from",
-    "where",
     "leftJoin",
     "groupBy",
     "orderBy",
@@ -1186,11 +1195,7 @@ vi.mock("../db", () => {
       return chain;
     },
   };
-  return {
-    db,
-    listInvites: { name: "listInvites" },
-    listInviteUses: { name: "listInviteUses" },
-  };
+  return { ...schema, db };
 });
 
 vi.mock("./access", () => ({ getListAccess }));
@@ -1211,11 +1216,15 @@ const row = {
 };
 
 const insertedInto = (name: string) =>
-  inserts.filter(({ table }) => (table as { name?: string }).name === name);
+  inserts.filter(({ table }) => getTableName(table as Table) === name);
+
+const renderCondition = (index: number) =>
+  new PgDialect().sqlToQuery(conditions[index] as SQL);
 
 beforeEach(() => {
   results.length = 0;
   inserts.length = 0;
+  conditions.length = 0;
   getListAccess.mockResolvedValue("owner");
 });
 
@@ -1255,7 +1264,7 @@ describe("managing invites", () => {
     const before = Date.now();
     await createInvite("owner", "l1", { permissionLevel: "viewer", maxUses: 3 });
 
-    const { values } = insertedInto("listInvites")[0]!;
+    const { values } = insertedInto("list_invites")[0]!;
     expect(values).toMatchObject({
       listId: "l1",
       permissionLevel: "viewer",
@@ -1272,6 +1281,29 @@ describe("managing invites", () => {
       message: "Invite link revoked",
     });
     await expect(revokeInvite("owner", "l1", "i1")).resolves.toBe("notFound");
+  });
+
+  it("revokes a link only through the list it belongs to", async () => {
+    await revokeInvite("owner", "l1", "i1");
+    expect(renderCondition(0)).toMatchObject({
+      sql: '("list_invites"."id" = $1 and "list_invites"."list_id" = $2)',
+      params: ["i1", "l1"],
+    });
+  });
+
+  it("shows this list's live links, and clears only its expired ones", async () => {
+    results.push([], [], [row]);
+    await listInvites("owner", "l1");
+    await createInvite("owner", "l1", { permissionLevel: "viewer", maxUses: 1 });
+
+    const [live, cleared] = [renderCondition(0), renderCondition(1)];
+    expect(live.sql).toBe(
+      '("list_invites"."list_id" = $1 and "list_invites"."expires_at" > $2)',
+    );
+    expect(cleared.sql).toBe(
+      '("list_invites"."list_id" = $1 and "list_invites"."expires_at" <= $2)',
+    );
+    expect([live.params[0], cleared.params[0]]).toEqual(["l1", "l1"]);
   });
 });
 ```
@@ -1685,8 +1717,8 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 Change `src/lib/lists/invites.test.ts`:
 
 ```diff
-@@ -23,7 +23,11 @@ vi.mock("../db", () => {
-     "where",
+@@ -32,7 +32,11 @@ vi.mock("../db", async () => {
+     "from",
      "leftJoin",
 +    "innerJoin",
      "groupBy",
@@ -1697,24 +1729,13 @@ Change `src/lib/lists/invites.test.ts`:
 +    "onConflictDoNothing",
    ]) {
      chain[method] = () => chain;
-@@ -36,4 +40,5 @@ vi.mock("../db", () => {
+@@ -45,4 +49,5 @@ vi.mock("../db", async () => {
        return chain;
      },
 +    transaction: (run: (tx: unknown) => unknown) => run(db),
    };
-   return {
-@@ -41,4 +46,10 @@ vi.mock("../db", () => {
-     listInvites: { name: "listInvites" },
-     listInviteUses: { name: "listInviteUses" },
-+    listCollaborators: { name: "listCollaborators" },
-+    listItems: {},
-+    lists: {},
-+    users: {},
-+    activityFeed: { name: "activityFeed" },
-+    ActivityType: { COLLABORATOR_ADDED: "collaborator_added" },
-   };
- });
-@@ -48,6 +59,19 @@ vi.mock("../seo/site", () => ({
+   return { ...schema, db };
+@@ -53,6 +58,19 @@ vi.mock("../seo/site", () => ({
    getSiteUrl: (path: string) => `https://watch.test${path}`,
  }));
 +vi.mock("../tmdb/cache-utils", () => ({
@@ -1735,7 +1756,7 @@ Change `src/lib/lists/invites.test.ts`:
 +} from "./invites";
  
  const row = {
-@@ -60,4 +84,14 @@ const row = {
+@@ -65,4 +83,14 @@ const row = {
    createdAt: new Date(),
  };
 +const joinable = {
@@ -1750,7 +1771,7 @@ Change `src/lib/lists/invites.test.ts`:
 +const expired = { ...joinable, expiresAt: new Date(Date.now() - 1) };
  
  const insertedInto = (name: string) =>
-@@ -125,2 +159,102 @@ describe("managing invites", () => {
+@@ -157,2 +185,116 @@ describe("managing invites", () => {
    });
  });
 +
@@ -1759,22 +1780,36 @@ Change `src/lib/lists/invites.test.ts`:
 +    results.push([joinable], [], [{ userId: "u2" }], [{ id: "c1" }]);
 +    await expect(acceptInvite("u1", "tok")).resolves.toEqual({ listId: "l1" });
 +
-+    expect(insertedInto("listCollaborators")[0]!.values).toEqual({
++    expect(insertedInto("list_collaborators")[0]!.values).toEqual({
 +      listId: "l1",
 +      userId: "u1",
 +      permissionLevel: "collaborator",
 +    });
-+    expect(insertedInto("listInviteUses")[0]!.values).toEqual({
++    expect(insertedInto("list_invite_uses")[0]!.values).toEqual({
 +      inviteId: "i1",
 +      userId: "u1",
 +    });
-+    expect(insertedInto("activityFeed")[0]!.values).toMatchObject({
++    expect(insertedInto("activity_feed")[0]!.values).toMatchObject({
 +      userId: "u1",
 +      activityType: "collaborator_added",
 +      listId: "l1",
 +      isCollaborative: true,
 +      metadata: { listName: "Movies", via: "invite" },
 +    });
++  });
++
++  it("looks up the link, then this person's membership, then its uses", async () => {
++    results.push([joinable], [], [], [{ id: "c1" }]);
++    await acceptInvite("u1", "tok");
++
++    expect([0, 1, 2].map(renderCondition)).toMatchObject([
++      { sql: '"list_invites"."token" = $1', params: ["tok"] },
++      {
++        sql: '("list_collaborators"."list_id" = $1 and "list_collaborators"."user_id" = $2)',
++        params: ["l1", "u1"],
++      },
++      { sql: '"list_invite_uses"."invite_id" = $1', params: ["i1"] },
++    ]);
 +  });
 +
 +  it.each<[string, string, unknown[][]]>([
@@ -1789,8 +1824,8 @@ Change `src/lib/lists/invites.test.ts`:
 +  ])("takes %s to the list without using a place", async (_n, user, rows) => {
 +    results.push(...rows);
 +    await expect(acceptInvite(user, "tok")).resolves.toEqual({ listId: "l1" });
-+    expect(insertedInto("listInviteUses")).toEqual([]);
-+    expect(insertedInto("activityFeed")).toEqual([]);
++    expect(insertedInto("list_invite_uses")).toEqual([]);
++    expect(insertedInto("activity_feed")).toEqual([]);
 +  });
 +
 +  it.each<[string, unknown[][]]>([
@@ -2271,6 +2306,13 @@ Change `docs/domain/lists.md`:
 +- **Invite link**: lets up to a set number of people (1 to 25) join a list with a chosen permission level. Links last 7 days.
  - **Sync watch status**: if enabled, a user’s status/schedule/episode updates can propagate to other members of the shared list (see [Sync Watch Status](#sync-watch-status)).
  
+@@ -54,5 +55,5 @@ List UI and API responses are hydrated from the TMDB cache (`tmdb_cache`) and en
+ ## Access Control
+ 
+-Every `/api/lists/*` route requires a session through `authedRoute`. The table below is what the person may then do with a list, in the terms of [getListAccess](../../src/lib/lists/access.ts). `getListItems` and `listListCollaborators` use it; the other service functions still check ownership or membership themselves.
++Every `/api/lists/*` route requires a session through `authedRoute`. The table below is what the person may then do with a list, in the terms of [getListAccess](../../src/lib/lists/access.ts). `getListItems`, `listListCollaborators` and the [invite functions](../../src/lib/lists/invites.ts) use it; the other service functions still check ownership or membership themselves.
+ 
+ | Access | Who | Read items | Change items | Manage |
 @@ -94,5 +95,9 @@ All endpoints below require authentication (`authedRoute`).
  | `/api/lists/:id/collaborators`         | `POST`   | Add collaborator by username (owner-only)    |
  | `/api/lists/:id/collaborators/:userId` | `PUT`    | Update collaborator permission (owner-only)  |
