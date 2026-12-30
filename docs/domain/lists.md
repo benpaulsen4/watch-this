@@ -54,7 +54,7 @@ List UI and API responses are hydrated from the TMDB cache (`tmdb_cache`) and en
 
 ## Access Control
 
-Every `/api/lists/*` route requires a session through `authedRoute`. The table below is what the person may then do with a list, in the terms of [getListAccess](../../src/lib/lists/access.ts). `getListItems`, `listListCollaborators` and the owner's [invite functions](../../src/lib/lists/invites.ts) use it; the other service functions still check ownership or membership themselves.
+Every `/api/lists/*` route requires a session through `authedRoute`. The table below is what the person may then do with a list, in the terms of [getListAccess](../../src/lib/lists/access.ts). `getListItems`, `listListCollaborators` and the owner's [invite functions](../../src/lib/lists/invites.ts) use it. The functions that update or delete a list, or add, change or remove a member, check ownership themselves and use it only when they refuse, to choose between `forbidden` and `notFound`. The other service functions still check ownership or membership themselves.
 
 | Access | Who | Read items | Change items | Manage |
 | --- | --- | --- | --- | --- |

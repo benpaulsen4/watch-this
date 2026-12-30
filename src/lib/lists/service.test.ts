@@ -334,12 +334,59 @@ describe("lists service", () => {
     expect(activity.payload.listId).toBe("list-2");
   });
 
-  it("deleteList returns forbidden for non-owner", async () => {
-    (db as any).__setMockResults([
-      [{ ownerId: "other", name: "N", listType: "mixed" }],
-    ]);
-    const result = await deleteList(userId, "list-3");
-    expect(result).toBe("forbidden");
+  describe.each<[string, () => Promise<unknown>]>([
+    ["updateList", () => updateList(userId, "list-3", { name: "X" })],
+    ["deleteList", () => deleteList(userId, "list-3")],
+    [
+      "createListCollaborator",
+      () =>
+        createListCollaborator(userId, "list-3", {
+          username: "bob",
+          permissionLevel: "viewer",
+        }),
+    ],
+    [
+      "updateListCollaborator",
+      () =>
+        updateListCollaborator(userId, "list-3", "u3", {
+          permissionLevel: "viewer",
+        }),
+    ],
+    [
+      "deleteListCollaborator",
+      () => deleteListCollaborator(userId, "list-3", "u3"),
+    ],
+  ])("%s refuses someone who is not the owner", (_name, run) => {
+    // A private list must look the same as a missing one to a stranger.
+    it.each<[string, boolean, object[], string]>([
+      ["a stranger on a private list", false, [], "notFound"],
+      [
+        "a member who can edit",
+        false,
+        [{ permissionLevel: "collaborator" }],
+        "forbidden",
+      ],
+      [
+        "a member who can view",
+        false,
+        [{ permissionLevel: "viewer" }],
+        "forbidden",
+      ],
+      ["a visitor to a public list", true, [], "forbidden"],
+    ])("%s", async (_who, isPublic, membership, expected) => {
+      const list = { ownerId: "owner-2", name: "List", listType: "mixed" };
+      (db as any).__setMockResults([
+        [list],
+        [{ ownerId: "owner-2", isPublic }],
+        membership,
+      ]);
+      (db as any).update.mockClear();
+
+      await expect(run()).resolves.toBe(expected);
+      expect((db as any).update).not.toHaveBeenCalled();
+      expect((db as any).delete).not.toHaveBeenCalled();
+      expect((db as any).insert).not.toHaveBeenCalled();
+    });
   });
 
   it("deleteList returns success for owner", async () => {
@@ -792,12 +839,6 @@ describe("lists service", () => {
     expect(res).toEqual({ message: "You left List" });
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
-  });
-
-  it("deleteListCollaborator stops a member removing someone else", async () => {
-    (db as any).__setMockResults([[{ ownerId: "owner-2", name: "List" }]]);
-    const res = await deleteListCollaborator(userId, "list-9", "u3");
-    expect(res).toBe("forbidden");
   });
 
   it("deleteListCollaborator does not let the owner leave", async () => {

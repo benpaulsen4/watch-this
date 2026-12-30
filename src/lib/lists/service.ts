@@ -413,7 +413,8 @@ export async function updateList(
     .limit(1);
 
   if (!existing) return "notFound";
-  if (existing.ownerId !== userId) return "forbidden";
+  if (existing.ownerId !== userId)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   const updateData: Partial<NewList> = {
     updatedAt: new Date(),
@@ -503,7 +504,8 @@ export async function deleteList(
     .where(eq(lists.id, listId))
     .limit(1);
   if (!existing) return "notFound";
-  if (existing.ownerId !== userId) return "forbidden";
+  if (existing.ownerId !== userId)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   // DATA-07(b): the delete and its audit entry must commit together. Previously
   // the activity insert sat in a swallowing try/catch after an already-committed
@@ -759,7 +761,8 @@ export async function createListCollaborator(
     .where(eq(lists.id, listId))
     .limit(1);
   if (!existingList) return "notFound";
-  if (existingList.ownerId !== userId) return "forbidden";
+  if (existingList.ownerId !== userId)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   const [targetUser] = await db
     .select({
@@ -839,7 +842,8 @@ export async function updateListCollaborator(
     .where(eq(lists.id, listId))
     .limit(1);
   if (!existingList) return "notFound";
-  if (existingList.ownerId !== userId) return "forbidden";
+  if (existingList.ownerId !== userId)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   const [existingCollaborator] = await db
     .select({ id: listCollaborators.id })
@@ -896,7 +900,8 @@ export async function deleteListCollaborator(
     .limit(1);
   if (!existingList) return "notFound";
   const isLeaving = collaboratorUserId === userId;
-  if (existingList.ownerId !== userId && !isLeaving) return "forbidden";
+  if (existingList.ownerId !== userId && !isLeaving)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   const [existingCollaborator] = await db
     .select({ id: listCollaborators.id })
