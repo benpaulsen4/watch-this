@@ -780,7 +780,7 @@ Most of `ContentDetailsModal.tsx` only moves or changes indentation: its frame b
 - Consumes: nothing from other tasks.
 - Produces:
   - `openParamFor({ contentType, tmdbId }): string` and `OPEN_PARAM`
-  - `ContentCard` prop `openOnLoad?: boolean`; `readOnly` now opens `PublicContentDetails`
+  - `ContentCard` prop `openFromUrl?: boolean`, which opens the title that `?open=` names; `readOnly` now opens `PublicContentDetails`
   - `ContentDetailsFrame` with `stats`, `fitContent` and children
 
 - [ ] **Step 1: Write the failing tests**
@@ -788,7 +788,24 @@ Most of `ContentDetailsModal.tsx` only moves or changes indentation: its frame b
 Change `src/components/content/ContentCard.test.tsx`:
 
 ```diff
-@@ -160,4 +160,21 @@ describe("ContentCard", () => {
+@@ -1,4 +1,4 @@
+ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
++import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+ import type { Mock } from "vitest";
+@@ -90,7 +90,10 @@ describe("ContentCard", () => {
+     }) as any;
+     vi.spyOn(global, "fetch").mockImplementation(fetchMock);
++    // A closing dialog goes back a moment later, which would move the next test.
++    vi.spyOn(window.history, "back").mockImplementation(() => undefined);
+   });
+ 
+   afterEach(() => {
++    cleanup(); // While history.back is still mocked.
+     vi.restoreAllMocks();
+   });
+@@ -160,4 +163,44 @@ describe("ContentCard", () => {
    });
  
 +  it("opens details that need no account when read-only", async () => {
@@ -800,11 +817,34 @@ Change `src/components/content/ContentCard.test.tsx`:
 +    expect(fetchMock).not.toHaveBeenCalled();
 +  });
 +
-+  it("opens on load and drops only `open` from the address", async () => {
-+    window.history.replaceState(null, "", "/lists/l1?open=movie-9&sortOrder=x");
-+    renderWithQuery(<ContentCard content={unreleased} openOnLoad />);
++  it("ignores the address unless asked to read it", async () => {
++    const search = `?open=movie-${unreleased.tmdbId}`;
++    window.history.replaceState(null, "", `/lists/l1${search}`);
++    renderWithQuery(<ContentCard content={unreleased} />);
++    await new Promise((resolve) => setTimeout(resolve, 10));
 +
-+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
++    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
++    expect(window.location.search).toBe(search);
++  });
++
++  it("opens the title named in the address, and drops only `open` from it", async () => {
++    const { tmdbId } = unreleased;
++    const other = { ...unreleased, contentType: "tv" as const, title: "Other" };
++    window.history.replaceState(
++      null,
++      "",
++      `/lists/l1?open=movie-${tmdbId}&sortOrder=x`,
++    );
++    renderWithQuery(
++      <>
++        <ContentCard content={other} openFromUrl />
++        <ContentCard content={unreleased} openFromUrl />
++      </>,
++    );
++
++    expect(
++      await screen.findByRole("dialog", { name: "Someday" }),
++    ).toBeInTheDocument();
 +    expect(window.location.search).toBe("?sortOrder=x");
 +  });
 +
@@ -891,7 +931,7 @@ Change `src/components/content/ContentCard.tsx`:
 @@ -14,5 +14,7 @@ import { cn, formatReleaseYear, formatVoteAverage } from "@/lib/utils";
  
  import { ContentDetailsModal } from "./ContentDetailsModal";
-+import { OPEN_PARAM } from "./openParam";
++import { OPEN_PARAM, openParamFor } from "./openParam";
  import { PosterImage } from "./PosterImage";
 +import { PublicContentDetails } from "./PublicContentDetails";
  import { StatusBadge } from "./StatusBadge";
@@ -899,31 +939,37 @@ Change `src/components/content/ContentCard.tsx`:
 @@ -32,4 +34,6 @@ export interface ContentCardProps extends Omit<
    /** For signed-out visitors: opens the details, but shows and changes no status. */
    readOnly?: boolean;
-+  /** Opens the details once, on load, and takes `?open=` out of the address. */
-+  openOnLoad?: boolean;
++  /** Opens the details if `?open=` in the address names this title. */
++  openFromUrl?: boolean;
  }
  
 @@ -44,4 +48,5 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
        showWatchStatus = true,
        readOnly = false,
-+      openOnLoad = false,
++      openFromUrl = false,
        className,
        onListInclusionChanged,
-@@ -164,4 +169,13 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
+@@ -164,4 +169,19 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
      }, []);
  
++    const openKey = openParamFor(content);
 +    useEffect(() => {
-+      if (!openOnLoad) return;
-+      // Before opening, because the dialog adds a history entry with this address.
-+      const url = new URL(window.location.href);
-+      url.searchParams.delete(OPEN_PARAM);
-+      window.history.replaceState(window.history.state, "", url);
-+      setIsModalOpen(true);
-+    }, [openOnLoad]);
++      if (!openFromUrl) return;
++      // Read here, not on the server, because going back can restore a cached
++      // page. The timeout lets Next patch replaceState, to follow the change.
++      const timer = setTimeout(() => {
++        const url = new URL(window.location.href);
++        if (url.searchParams.get(OPEN_PARAM) !== openKey) return;
++        url.searchParams.delete(OPEN_PARAM);
++        window.history.replaceState(null, "", url);
++        setIsModalOpen(true);
++      });
++      return () => clearTimeout(timer);
++    }, [openFromUrl, openKey]);
 +
      const onClose = () => {
        morph(cardElement(), "close", () => setIsModalOpen(false));
-@@ -301,12 +315,20 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
+@@ -301,12 +321,20 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
          </div>
  
 -        <ContentDetailsModal
@@ -2430,11 +2476,7 @@ vi.mock("@/components/lists/ListFilters", () => ({
   ),
 }));
 vi.mock("@/components/lists/ListItems", () => ({
-  default: ({ access, open }: { access: string; open?: string }) => (
-    <p>
-      Items for {access}, open {open ?? "none"}
-    </p>
-  ),
+  default: ({ access }: { access: string }) => <p>Items for {access}</p>,
 }));
 vi.mock("@/components/lists/ListRecommendations", () => ({
   default: () => <p>Recommendations</p>,
@@ -2455,9 +2497,9 @@ const memberList = {
 };
 
 const params = Promise.resolve({ id: "l1" });
-const show = async (query: { open?: string } = {}) =>
+const show = async () =>
   render(
-    await ListDetailsPage({ params, searchParams: Promise.resolve(query) }),
+    await ListDetailsPage({ params, searchParams: Promise.resolve({}) }),
   );
 const as = (user: { id: string } | null, list: unknown) => {
   vi.mocked(getSessionUser).mockResolvedValue(user as never);
@@ -2476,13 +2518,13 @@ beforeEach(() => {
 describe("ListDetailsPage", () => {
   it("shows a public list to someone signed out", async () => {
     as(null, { ...publicList, access: "anonymous" });
-    await show({ open: "tv-1" });
+    await show();
 
     expect(getList).toHaveBeenCalledWith(null, "l1");
     expect(screen.getByText("harper")).toBeInTheDocument();
     expect(screen.getByText("Sort only")).toBeInTheDocument();
     expect(
-      screen.getByText("Items for anonymous, open tv-1"),
+      screen.getByText("Items for anonymous")
     ).toBeInTheDocument();
     expect(screen.queryByText("Recommendations")).not.toBeInTheDocument();
   });
@@ -2612,22 +2654,18 @@ Change `src/components/lists/ListHeader.test.tsx`:
 Change `src/components/lists/ListItems.test.tsx`:
 
 ```diff
-@@ -22,6 +22,12 @@ vi.mock("@/lib/lists/service", () => ({
+@@ -22,6 +22,8 @@ vi.mock("@/lib/lists/service", () => ({
  
  vi.mock("./ListItemWrapper", () => ({
 -  ListItemWrapper: ({ content }: any) => (
 -    <div data-testid="list-item">{content.title}</div>
-+  ListItemWrapper: ({ content, readOnly, openOnLoad }: any) => (
-+    <div
-+      data-testid="list-item"
-+      data-read-only={readOnly}
-+      data-open={openOnLoad}
-+    >
++  ListItemWrapper: ({ content, readOnly }: any) => (
++    <div data-testid="list-item" data-read-only={readOnly}>
 +      {content.title}
 +    </div>
    ),
  }));
-@@ -38,15 +44,87 @@ describe("ListItems", () => {
+@@ -38,15 +40,72 @@ describe("ListItems", () => {
    });
  
 -  it("returns null if user not found", async () => {
@@ -2670,8 +2708,8 @@ Change `src/components/lists/ListItems.test.tsx`:
 +    expect(
 +      screen.getByRole("link", { name: "Create Your Own List" }),
 +    ).toBeInTheDocument();
-+  });
-+
+   });
+ 
 +  it("gives a signed-in visitor normal cards and no panel", async () => {
 +    (getListItems as any).mockResolvedValue({ items });
 +
@@ -2684,21 +2722,6 @@ Change `src/components/lists/ListItems.test.tsx`:
 +    expect(screen.queryByRole("link")).not.toBeInTheDocument();
 +  });
 +
-+  it.each([
-+    ["tv-101", ["false", "true"]],
-+    ["movie-101", ["false", "false"]],
-+    [undefined, ["false", "false"]],
-+  ])("with ?open=%s opens only that title", async (open, expected) => {
-+    (getListItems as any).mockResolvedValue({ items });
-+
-+    render(await ListItems({ listId: "list-1", access: "owner", open }));
-+
-+    const opened = screen
-+      .getAllByTestId("list-item")
-+      .map((card) => card.getAttribute("data-open"));
-+    expect(opened).toEqual(expected);
-   });
- 
 +  it.each(["viewer", "visitor", "anonymous"] as const)(
 +    "offers %s nothing to add to an empty list",
 +    async (access) => {
@@ -2719,14 +2742,14 @@ Change `src/components/lists/ListItems.test.tsx`:
 +    const result = await ListItems({ listId: "list-1", access: "owner" });
      render(result);
  
-@@ -57,5 +135,5 @@ describe("ListItems", () => {
+@@ -57,5 +116,5 @@ describe("ListItems", () => {
      (getListItems as any).mockResolvedValue({ items: [] });
  
 -    const result = await ListItems({ listId: "list-1" });
 +    const result = await ListItems({ listId: "list-1", access: "owner" });
      render(result);
  
-@@ -64,37 +142,9 @@ describe("ListItems", () => {
+@@ -64,37 +123,9 @@ describe("ListItems", () => {
    });
  
 -  it("renders items when found", async () => {
@@ -2791,11 +2814,7 @@ Change `src/app/(authenticated)/(shell)/lists/[id]/page.tsx`:
 +import { getSessionUser } from "@/lib/auth/session-user";
  import { WatchStatusEnum } from "@/lib/db/schema";
  import { isMemberList } from "@/lib/lists/access";
-@@ -21,7 +24,47 @@ interface ListDetailsPageProps {
-     watchStatus?: string | string[];
-     sortOrder?: string;
-+    open?: string | string[];
-   }>;
+@@ -24,4 +27,43 @@ interface ListDetailsPageProps {
  }
  
 +/** Shared by the page and its metadata, so one render reads the list once. */
@@ -2839,19 +2858,11 @@ Change `src/app/(authenticated)/(shell)/lists/[id]/page.tsx`:
 +
  export default async function ListDetailsPage({
    params,
-@@ -29,12 +72,17 @@ export default async function ListDetailsPage({
- }: ListDetailsPageProps) {
-   const { id } = await params;
--  const { watchStatus: watchStatusParam, sortOrder: sortOrderParam } =
--    await searchParams;
--
--  const user = await requireUser(`/lists/${id}`);
-+  const {
-+    watchStatus: watchStatusParam,
-+    sortOrder: sortOrderParam,
-+    open,
-+  } = await searchParams;
+@@ -32,9 +74,11 @@ export default async function ListDetailsPage({
+     await searchParams;
  
+-  const user = await requireUser(`/lists/${id}`);
+-
 -  const list = await getList(user.id, id);
 +  const list = await loadList(id);
  
@@ -2863,7 +2874,7 @@ Change `src/app/(authenticated)/(shell)/lists/[id]/page.tsx`:
 +  }
  
    // Parse filters
-@@ -62,8 +110,15 @@ export default async function ListDetailsPage({
+@@ -62,8 +106,15 @@ export default async function ListDetailsPage({
          <ListHeader initialList={list} />
        ) : (
 -        <PublicListHeader list={list} />
@@ -2881,11 +2892,10 @@ Change `src/app/(authenticated)/(shell)/lists/[id]/page.tsx`:
 +      />
  
        <Suspense
-@@ -77,4 +132,6 @@ export default async function ListDetailsPage({
+@@ -77,4 +128,5 @@ export default async function ListDetailsPage({
          <ListItems
            listId={id}
 +          access={list.access}
-+          open={typeof open === "string" ? open : undefined}
            watchStatus={watchStatus}
            sortOrder={sortOrder}
 ```
@@ -2995,14 +3005,12 @@ Change `src/components/lists/ListHeader.tsx`:
 Change `src/components/lists/ListItems.tsx`:
 
 ```diff
-@@ -1,15 +1,21 @@
+@@ -1,3 +1,3 @@
 -import { Plus } from "lucide-react";
 +import { Film, Plus } from "lucide-react";
  import Link from "next/link";
  
-+import { openParamFor } from "@/components/content/openParam";
- import { PosterGrid } from "@/components/content/PosterGrid";
- import { Button } from "@/components/ui/Button";
+@@ -6,10 +6,13 @@ import { Button } from "@/components/ui/Button";
  import { getSessionUser } from "@/lib/auth/session-user";
  import { WatchStatusEnum } from "@/lib/db/schema";
 +import type { ListAccess } from "@/lib/lists/access";
@@ -3014,18 +3022,15 @@ Change `src/components/lists/ListItems.tsx`:
  interface ListItemsProps {
    listId: string;
 +  access: ListAccess;
-+  /** The title to open on load, as `openParamFor` names it. */
-+  open?: string;
    watchStatus?: (WatchStatusEnum | "none")[];
    sortOrder?: "ascending" | "descending";
-@@ -18,4 +24,6 @@ interface ListItemsProps {
+@@ -18,4 +21,5 @@ interface ListItemsProps {
  export default async function ListItems({
    listId,
 +  access,
-+  open,
    watchStatus,
    sortOrder,
-@@ -23,7 +31,10 @@ export default async function ListItems({
+@@ -23,7 +27,10 @@ export default async function ListItems({
    const user = await getSessionUser();
  
 -  if (!user) return null;
@@ -3039,7 +3044,7 @@ Change `src/components/lists/ListItems.tsx`:
 +  );
  
    if (response === "notFound") {
-@@ -35,43 +46,61 @@ export default async function ListItems({
+@@ -35,43 +42,61 @@ export default async function ListItems({
    const { items } = response;
  
 -  if (items.length === 0) {
@@ -3079,7 +3084,7 @@ Change `src/components/lists/ListItems.tsx`:
 +                showAddedDate={true}
 +                currentListId={listId}
 +                readOnly={access === "anonymous"}
-+                openOnLoad={openParamFor(item) === open}
++                openFromUrl
 +                className="card-in"
 +                style={{ "--i": index } as React.CSSProperties}
 +              />
@@ -3179,7 +3184,7 @@ Change `docs/domain/lists.md`:
 +- **Signed out**: read-only cards, and title details that make no requests ([PublicContentDetails](../../src/components/content/PublicContentDetails.tsx)), because the routes behind the full dialog need a session.
 +- **Visitor**: the normal cards and dialog, since tracking a title does not change the list.
 +- **No access**: signed out goes to `/auth`, signed in gets a 404. Private and missing lists look the same.
-+- `?open=<contentType>-<tmdbId>` opens that title on load and is then removed from the address. It brings someone back to a title after signing in.
++- `?open=<contentType>-<tmdbId>` opens that title and is then removed from the address ([ContentCard](../../src/components/content/ContentCard.tsx)). It brings someone back to a title after signing in.
 +- Lists are never indexed. The page sends `noindex`, and `/lists` stays out of `robots.txt` because a crawler that may not load a page never sees its `noindex`. A private list's name never appears in the metadata.
 +
  ## Settings & Invariants
@@ -3229,7 +3234,7 @@ At 390, 820 and 1280px, with screenshots:
 | Signed out, public list | The only API request is `/api/auth/session` |
 | Signed out, open a title | Dialog opens, no new API request |
 | Track this | `/auth?redirect=` with the list and `?open=tv-…` |
-| june, `?open=tv-…` | That dialog opens, `open` leaves the address, closing stays on the list |
+| june, `?open=tv-…` | That dialog opens, `open` leaves the address, closing stays on the list. Sorting, then going back, does not open it again |
 | june | Own status badge and filter, no navigation item marked, no Share or Settings |
 | sam | Share and Settings, no Add Content |
 | Private, missing and malformed ids | Signed out: `/auth`. Signed in: 404. Titles name no list |
