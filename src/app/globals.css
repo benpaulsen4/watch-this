@@ -26,6 +26,15 @@ html {
   }
 }
 
+@layer base {
+  button:not(:disabled, [aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+}
+
 body {
   font-family: var(--font-geist-sans);
 }
