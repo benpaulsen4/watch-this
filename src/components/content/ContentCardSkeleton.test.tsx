@@ -8,7 +8,6 @@ describe("ContentCardSkeleton", () => {
     render(<ContentCardSkeleton />);
     const card = screen.getByLabelText("Loading content");
     expect(card).toBeInTheDocument();
-    // Contains placeholder artwork (Play icon container)
-    expect(card.querySelector(".h-64.w-full")).toBeTruthy();
+    expect(card.querySelector(".aspect-2\\/3 svg")).toBeTruthy();
   });
 });

@@ -12,10 +12,8 @@ import type { WatchStatusEnum } from "@/lib/db/schema";
 import * as episodesApi from "@/lib/episodes/contract";
 import { morph } from "@/lib/morph";
 import { getImageUrl } from "@/lib/tmdb/client";
-import { cn, formatVoteAverage } from "@/lib/utils";
+import { cn, formatReleaseYear, formatVoteAverage } from "@/lib/utils";
 
-import { Badge } from "../ui/Badge";
-import { Card } from "../ui/Card";
 import { ContentDetailsModal } from "./ContentDetailsModal";
 import { StatusBadge } from "./StatusBadge";
 
@@ -32,6 +30,8 @@ export interface ContentCardProps extends Omit<
   currentListId?: string;
   // Watch status props
   showWatchStatus?: boolean;
+  /** For signed-out visitors: opens the details, but shows and changes no status. */
+  readOnly?: boolean;
 }
 
 const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
@@ -43,6 +43,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       showAddedDate = false,
       currentListId,
       showWatchStatus = true,
+      readOnly = false,
       className,
       onListInclusionChanged,
       ...props
@@ -145,6 +146,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
 
     const { longPressProps } = useLongPress({
       pointerType: "touch",
+      isDisabled: readOnly,
       onLongPress: () => {
         void handleQuickComplete();
       },
@@ -173,17 +175,15 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       posterRef.current?.closest<HTMLElement>("[data-morph=card]") ?? null;
 
     const posterUrl = getImageUrl(content.posterPath, "w342");
-    const year = new Date(content.releaseDate).getFullYear();
 
     return (
       <>
-        <Card
+        <div
           ref={ref}
-          variant="entertainment"
-          hover="lift"
-          size="sm"
+          role="button"
+          tabIndex={0}
           className={cn(
-            "group cursor-pointer overflow-hidden select-none [-webkit-touch-callout:none]",
+            "group min-w-0 cursor-pointer select-none rounded-xl transition-transform [-webkit-touch-callout:none] hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950",
             className,
           )}
           data-morph="card"
@@ -192,12 +192,12 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           }`}
           {...mergeProps(props, pressProps, longPressProps)}
         >
-          <div className="relative">
+          <div className="relative aspect-2/3 overflow-hidden rounded-xl ring-1 ring-gray-800">
             <div
               ref={posterRef}
               data-morph="poster"
               className={cn(
-                "relative h-64 w-full rounded-lg bg-gray-700",
+                "relative h-full w-full bg-gray-700",
                 posterUrl && !isPosterLoaded && "animate-pulse",
               )}
             >
@@ -208,16 +208,16 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
                 <Image
                   src={posterUrl}
                   alt={content.title}
-                  width={200}
-                  height={300}
+                  fill
+                  sizes="(min-width: 1280px) 190px, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
                   onLoad={() => setIsPosterLoaded(true)}
                   className={cn(
-                    "relative w-full h-64 object-cover rounded-lg transition-opacity duration-200",
+                    "object-cover transition-opacity duration-200",
                     isPosterLoaded ? "opacity-100" : "opacity-0",
                   )}
                 />
               ) : (
-                <div className="flex h-64 w-full items-center justify-center rounded-lg bg-gray-700">
+                <div className="flex h-full w-full items-center justify-center">
                   <Play className="h-12 w-12 text-gray-400" />
                 </div>
               )}
@@ -227,7 +227,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
             {showTickAnimation && (
               <div
                 className={cn(
-                  "absolute inset-0 bg-green-500/80 rounded-lg flex items-center justify-center backdrop-blur-sm",
+                  "absolute inset-0 bg-green-500/80 flex items-center justify-center backdrop-blur-sm",
                   isOverlayLeaving ? "animate-fade-out" : "animate-fade-in",
                 )}
               >
@@ -263,15 +263,17 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
             )}
 
             {/* Rating badge */}
-            <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/70 rounded-lg px-2 py-1">
-              <Star className="h-3 w-3 text-yellow-400 fill-current" />
-              <span className="text-xs text-white font-medium">
-                {formatVoteAverage(content.voteAverage)}
-              </span>
-            </div>
+            {content.voteAverage > 0 && (
+              <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/70 rounded-lg px-2 py-1">
+                <Star className="h-3 w-3 text-yellow-400 fill-current" />
+                <span className="text-xs text-white font-medium">
+                  {formatVoteAverage(content.voteAverage)}
+                </span>
+              </div>
+            )}
 
             {/* Watch status badge */}
-            {showWatchStatus && watchStatus && (
+            {showWatchStatus && !readOnly && watchStatus && (
               <div className="absolute bottom-2 right-2">
                 <StatusBadge
                   status={watchStatus}
@@ -282,7 +284,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
             )}
           </div>
 
-          <div className="mt-4">
+          <div className="mt-3">
             <h3
               data-morph="title"
               className="font-semibold text-gray-100 truncate group-hover:text-red-400 transition-colors"
@@ -290,22 +292,18 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
               {content.title}
             </h3>
 
-            <div className="flex items-center gap-2 mt-2">
-              <Badge variant="year" size="sm">
-                {year || "TBA"}
-              </Badge>
-              <Badge variant="genre" size="sm">
-                {content.contentType === "movie" ? "Movie" : "TV Show"}
-              </Badge>
-            </div>
+            <p className="text-sm text-gray-400">
+              {content.contentType === "movie" ? "Movie" : "TV Show"} ·{" "}
+              {formatReleaseYear(content.releaseDate)}
+            </p>
 
             {showAddedDate && addedDate && (
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-gray-400">
                 Added {new Date(addedDate).toLocaleDateString()}
               </span>
             )}
           </div>
-        </Card>
+        </div>
 
         <ContentDetailsModal
           content={content}
