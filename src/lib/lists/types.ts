@@ -140,6 +140,8 @@ export type InvitePreview =
       posterPaths: string[];
     };
 
+export type OpenInvite = Extract<InvitePreview, { state: "open" }>;
+
 export interface CreateInviteInput {
   permissionLevel: PermissionLevelEnum;
   maxUses: number;
