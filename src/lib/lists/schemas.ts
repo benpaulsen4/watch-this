@@ -123,3 +123,25 @@ export const updateListCollaboratorSchemas = {
 };
 
 export const deleteListCollaboratorSchemas = { params: collaboratorParams };
+
+export const listInvitesSchemas = { params: listParams };
+
+const MAX_USES_INVALID = "An invite link can be used by 1 to 25 people";
+
+export const createInviteSchemas = {
+  params: listParams,
+  body: z.object({
+    permissionLevel: z.enum(PermissionLevel, "Invalid permission level"),
+    maxUses: z
+      .int(MAX_USES_INVALID)
+      .min(1, MAX_USES_INVALID)
+      .max(25, MAX_USES_INVALID),
+  }),
+};
+
+export const revokeInviteSchemas = {
+  params: z.object({
+    id: z.uuid("Invalid list ID"),
+    inviteId: z.uuid("Invalid invite ID"),
+  }),
+};

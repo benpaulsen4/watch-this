@@ -1,5 +1,6 @@
 import { defineContract, schemas, type } from "../api/contract";
 import type {
+  createInviteSchemas,
   createListCollaboratorSchemas,
   createListItemSchemas,
   createListSchemas,
@@ -9,7 +10,9 @@ import type {
   getListItemsSchemas,
   getListSchemas,
   listContentListsSchemas,
+  listInvitesSchemas,
   listListCollaboratorsSchemas,
+  revokeInviteSchemas,
   updateListCollaboratorSchemas,
   updateListSchemas,
 } from "./schemas";
@@ -19,6 +22,7 @@ import type {
   GetListItemsResponse,
   GetListResponse,
   ListCollaboratorsResponse,
+  ListInvite,
   ListItemRow,
   ListListsResponse,
   UpdateCollaboratorsResponse,
@@ -191,5 +195,41 @@ export const deleteListCollaborator = defineContract({
       status: 403,
       message: "Only the list owner can remove collaborators",
     },
+  },
+});
+
+const INVITES_FORBIDDEN = {
+  status: 403,
+  message: "Only the list owner can manage invite links",
+};
+
+export const listInvites = defineContract({
+  method: "GET",
+  path: "/api/lists/[id]/invites",
+  label: "Get invite links",
+  schemas: schemas<typeof listInvitesSchemas>(),
+  response: type<{ invites: ListInvite[] }>(),
+  errors: { notFound: LIST_NOT_FOUND, forbidden: INVITES_FORBIDDEN },
+});
+
+export const createInvite = defineContract({
+  method: "POST",
+  path: "/api/lists/[id]/invites",
+  label: "Create invite link",
+  status: 201,
+  schemas: schemas<typeof createInviteSchemas>(),
+  response: type<{ invite: ListInvite }>(),
+  errors: { notFound: LIST_NOT_FOUND, forbidden: INVITES_FORBIDDEN },
+});
+
+export const revokeInvite = defineContract({
+  method: "DELETE",
+  path: "/api/lists/[id]/invites/[inviteId]",
+  label: "Revoke invite link",
+  schemas: schemas<typeof revokeInviteSchemas>(),
+  response: type<DeleteResponse>(),
+  errors: {
+    notFound: { status: 404, message: "Invite link not found" },
+    forbidden: INVITES_FORBIDDEN,
   },
 });

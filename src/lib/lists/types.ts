@@ -100,6 +100,20 @@ export interface UpdateCollaboratorInput {
   permissionLevel: PermissionLevelEnum;
 }
 
+export interface ListInvite {
+  id: string;
+  url: string;
+  permissionLevel: PermissionLevelEnum;
+  maxUses: number;
+  uses: number;
+  expiresAt: string;
+}
+
+export interface CreateInviteInput {
+  permissionLevel: PermissionLevelEnum;
+  maxUses: number;
+}
+
 export interface ListCollaboratorsResponse {
   collaborators: Collaborator[];
 }
