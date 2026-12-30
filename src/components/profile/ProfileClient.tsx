@@ -44,8 +44,6 @@ const TABS: Array<{
   { key: "data", label: "Data", more: "Management", icon: Settings },
 ];
 
-// Outside the component because useFragmentNavigation memoises on this array's
-// identity: a new array each render would re-subscribe its popstate listener.
 const PROFILE_TABS = TABS.map(({ key }) => key);
 
 export function ProfileClient({ initialUser }: { initialUser: User }) {

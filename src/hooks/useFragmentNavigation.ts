@@ -1,14 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
-// A NUL, which no tab name can contain, so joining on it cannot collide with a
-// tab whose own name holds the separator.
-//
-// Write it as an escape, never as a literal control character. This file used to
-// carry two raw NUL bytes here, which made git classify it as binary: it showed
-// no diffs in review, and `git grep` skipped it entirely.
-const SEPARATOR = "\0";
+import { useReducer, useSyncExternalStore } from "react";
 
 interface UseFragmentNavigationOptions<T extends string> {
   defaultTab: T;
@@ -20,69 +12,35 @@ interface UseFragmentNavigationReturn<T extends string> {
   setActiveTab: (tab: T) => void;
 }
 
+function subscribeToPopstate(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+}
+
+/** The open tab, kept in the URL's fragment. */
 export function useFragmentNavigation<T extends string>({
   defaultTab,
   validTabs,
 }: UseFragmentNavigationOptions<T>): UseFragmentNavigationReturn<T> {
-  // Memoised on the tabs' *contents*, not the array's identity. A caller passing
-  // an inline literal creates a new array every render, which used to change
-  // this callback's identity and make the popstate effect below tear its
-  // listener down and re-add it continuously. Hoisting the array at the call
-  // site fixes one caller; keying on the joined value fixes all of them.
-  const validTabsKey = validTabs.join(SEPARATOR);
-  const getTabFromFragment = useCallback((): T => {
-    if (typeof window === "undefined") return defaultTab;
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
 
-    const hash = window.location.hash.slice(1); // Remove the '#'
-    return validTabsKey.split(SEPARATOR).includes(hash)
-      ? (hash as T)
-      : defaultTab;
-  }, [defaultTab, validTabsKey]);
-
-  const [activeTab, setActiveTabState] = useState<T>(() => {
-    if (typeof window === "undefined") return defaultTab;
-    return getTabFromFragment();
-  });
-
-  // Function to update URL fragment without using Next.js router
-  const updateFragment = useCallback(
-    (tab: T) => {
-      if (typeof window === "undefined") return;
-
-      const newUrl =
-        tab === defaultTab
-          ? window.location.pathname + window.location.search
-          : `${window.location.pathname}${window.location.search}#${tab}`;
-
-      // Use history.replaceState to avoid triggering hashchange
-      window.history.replaceState(null, "", newUrl);
+  const activeTab = useSyncExternalStore(
+    subscribeToPopstate,
+    () => {
+      const fragment = window.location.hash.slice(1);
+      return validTabs.find((tab) => tab === fragment) ?? defaultTab;
     },
-    [defaultTab]
+    // The server never sees the fragment, so hydration starts on the default.
+    () => defaultTab,
   );
 
-  // Listen for hash changes (back/forward navigation only)
-  useEffect(() => {
-    const handleHashChange = () => {
-      const tabFromFragment = getTabFromFragment();
-      setActiveTabState(tabFromFragment);
-    };
-
-    // Listen for popstate events (back/forward navigation)
-    window.addEventListener("popstate", handleHashChange);
-    return () => window.removeEventListener("popstate", handleHashChange);
-  }, [getTabFromFragment]);
-
-  // Custom setActiveTab that updates both state and URL
-  const setActiveTab = useCallback(
-    (tab: T) => {
-      setActiveTabState(tab);
-      updateFragment(tab);
-    },
-    [updateFragment]
-  );
-
-  return {
-    activeTab,
-    setActiveTab,
+  const setActiveTab = (tab: T) => {
+    const { pathname, search } = window.location;
+    const fragment = tab === defaultTab ? "" : `#${tab}`;
+    window.history.replaceState(null, "", `${pathname}${search}${fragment}`);
+    // replaceState fires no popstate.
+    rerender();
   };
+
+  return { activeTab, setActiveTab };
 }

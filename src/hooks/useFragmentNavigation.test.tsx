@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React, { act } from "react";
-import { beforeEach, describe, expect,test } from "vitest";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { useFragmentNavigation } from "./useFragmentNavigation";
 
@@ -54,6 +56,25 @@ describe("useFragmentNavigation", () => {
 
     expect(screen.getByTestId("active").textContent).toBe("security");
     expect(window.location.hash).toBe("#security");
+  });
+
+  test("hydrates the server's default tab, then opens the fragment's", async () => {
+    const page = <FragmentNavTest defaultTab="profile" validTabs={validTabs} />;
+    const container = document.createElement("div");
+    // The server never sees the fragment.
+    container.innerHTML = renderToString(page);
+    window.history.replaceState({}, "", "/test#security");
+    const onRecoverableError = vi.fn();
+
+    const root = await act(async () =>
+      hydrateRoot(container, page, { onRecoverableError }),
+    );
+
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(
+      container.querySelector("[data-testid=active]")?.textContent,
+    ).toBe("security");
+    act(() => root.unmount());
   });
 
   test("falls back to defaultTab when fragment is invalid", () => {
