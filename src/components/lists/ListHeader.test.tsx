@@ -131,6 +131,21 @@ describe("ListHeader", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("gives a collaborator Add Content but no owner controls", async () => {
+    const user = userEvent.setup();
+    render(
+      <ListHeader
+        initialList={{ ...initialList, access: "collaborator" } as any}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Add Content" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /settings/i }));
+    expect(screen.queryByText("Owner controls")).not.toBeInTheDocument();
+  });
+
   it("follows a change of access after a refresh", async () => {
     const user = userEvent.setup();
     const { rerender } = render(<ListHeader initialList={initialList as any} />);

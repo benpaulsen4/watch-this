@@ -22,6 +22,11 @@ vi.mock("@/components/lists/ListFilters", () => ({
 vi.mock("@/components/lists/ListItems", () => ({
   default: ({ access }: { access: string }) => <p>Items for {access}</p>,
 }));
+vi.mock("@/components/shell/NavSelection", () => ({
+  NavSelection: ({ selected }: { selected: string | null }) => (
+    <p>Selected: {String(selected)}</p>
+  ),
+}));
 vi.mock("@/components/lists/ListRecommendations", () => ({
   default: () => <p>Recommendations</p>,
 }));
@@ -83,6 +88,7 @@ describe("ListDetailsPage", () => {
     await show();
 
     expect(screen.getByText("Status filter")).toBeInTheDocument();
+    expect(screen.getByText("Selected: null")).toBeInTheDocument();
     expect(screen.queryByText("Member header")).not.toBeInTheDocument();
     expect(screen.queryByText("Recommendations")).not.toBeInTheDocument();
   });
@@ -93,6 +99,7 @@ describe("ListDetailsPage", () => {
 
     expect(screen.getByText("Member header")).toBeInTheDocument();
     expect(screen.getByText("Recommendations")).toBeInTheDocument();
+    expect(screen.queryByText(/^Selected/)).not.toBeInTheDocument();
   });
 
   it("sends someone signed out to sign in when they may not see the list", async () => {
@@ -133,10 +140,15 @@ describe("list metadata", () => {
 
   it("describes a public list, but keeps it out of search", async () => {
     as(null, { ...publicList, access: "anonymous" });
-    await expect(generateMetadata({ params })).resolves.toMatchObject({
+    const preview = {
       title: "Friday movie night | WatchThis",
       description: "A list by harper • 24 items",
+    };
+    await expect(generateMetadata({ params })).resolves.toMatchObject({
+      ...preview,
       robots: noindex,
+      openGraph: { ...preview, images: "/opengraph-image" },
+      twitter: { ...preview, images: "/opengraph-image" },
     });
   });
 

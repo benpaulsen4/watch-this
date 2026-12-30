@@ -56,7 +56,7 @@ Auth state is held in a small React context for convenience (not as a general ap
 
 In addition to `user/loading/error`, the provider also manages streaming preferences loaded from `/api/profile/streaming`.
 
-It also watches React Query for expired sessions. When a query or mutation fails with `unauthenticated` or `invalidSession` while a user is held, it asks `GET /api/auth/session`, one check at a time. If the server confirms the session is gone, it drops the user, which clears the query cache, and refreshes the route so the page's `requireUser` redirects to `/auth`. A failed check, or a 401 seen by an anonymous visitor, changes nothing.
+It also watches React Query for expired sessions. When a query or mutation fails with `unauthenticated` or `invalidSession` while a user is held, it asks `GET /api/auth/session`, one check at a time. If the server confirms the session is gone, it drops the user, which clears the query cache, and refreshes the route so the page's `requireUser` redirects to `/auth`, or a public list shows its signed-out view. A failed check, or a 401 seen by an anonymous visitor, changes nothing.
 
 `refreshSession` follows the same rule: if the check fails, it sets `error` and keeps any user already held. Only the server answering that nobody is signed in clears the user. Where the held user is known to be out of date, after a sign-in or when another account has taken over the session, `clearAuth` runs first, so a failed check cannot keep them. An answer overtaken by a newer check or a sign-out is ignored.
 
@@ -105,7 +105,7 @@ Route-group directory names (like `(authenticated)`) are not part of the URL pat
 
 - Guard: [requireUser.ts](../../src/app/%28authenticated%29/requireUser.ts)
 
-If a session expires while a page is open, `AuthProvider` refreshes the route once the server confirms it, so the same redirect runs.
+If a session expires while a page is open, `AuthProvider` refreshes the route once the server confirms it, so the same redirect runs. A public list shows its signed-out view instead.
 
 Server pages also use the resolved user to prefetch initial data during the server render:
 

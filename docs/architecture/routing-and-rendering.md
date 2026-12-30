@@ -24,7 +24,7 @@ Practical examples:
 There are two distinct enforcement layers:
 
 - **API protection** is enforced on the server by `authedRoute`, which authenticates through `withAuth` before validating any input.
-- **Page protection** is enforced during each authenticated page's server render by `requireUser(pathname)`, which redirects to `/auth?redirect=<path>`. If the session expires while a page is open, `AuthProvider` refreshes the route so the same check runs.
+- **Page protection** is enforced during each authenticated page's server render by `requireUser(pathname)`, which redirects to `/auth?redirect=<path>`. If the session expires while a page is open, `AuthProvider` refreshes the route so the same check runs. A public list needs no session, so it shows its signed-out view instead.
 
 The shell layout reads the same session to draw the navigation, but it never redirects: guarding stays with the page, and a public list opened without an account gets the signed-out bar. A page can override which navigation item is marked by rendering [NavSelection](../../src/components/shell/NavSelection.tsx). Both read the session through `getSessionUser`, which is wrapped in React's `cache`, so one render does one lookup.
 

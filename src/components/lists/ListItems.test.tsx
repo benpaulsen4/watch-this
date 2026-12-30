@@ -21,8 +21,12 @@ vi.mock("@/lib/lists/service", () => ({
 }));
 
 vi.mock("./ListItemWrapper", () => ({
-  ListItemWrapper: ({ content, readOnly }: any) => (
-    <div data-testid="list-item" data-read-only={readOnly}>
+  ListItemWrapper: ({ content, readOnly, openFromUrl }: any) => (
+    <div
+      data-testid="list-item"
+      data-read-only={readOnly}
+      data-open-from-url={openFromUrl}
+    >
       {content.title}
     </div>
   ),
@@ -90,6 +94,16 @@ describe("ListItems", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("lets every card open from the address", async () => {
+    (getListItems as any).mockResolvedValue({ items });
+
+    render(await ListItems({ listId: "list-1", access: "viewer" }));
+
+    for (const card of screen.getAllByTestId("list-item")) {
+      expect(card).toHaveAttribute("data-open-from-url", "true");
+    }
+  });
+
   it("sends no internal item ids to the browser", async () => {
     (getListItems as any).mockResolvedValue({ items });
 
@@ -132,6 +146,17 @@ describe("ListItems", () => {
 
     expect(screen.getByText("No content found")).toBeInTheDocument();
     expect(screen.getByText("Add Content")).toBeInTheDocument();
+  });
+
+  it("offers a collaborator Add Content on an empty list", async () => {
+    (getListItems as any).mockResolvedValue({ items: [] });
+
+    render(await ListItems({ listId: "list-1", access: "collaborator" }));
+
+    expect(screen.getByRole("link", { name: "Add Content" })).toHaveAttribute(
+      "href",
+      "/search",
+    );
   });
 
   it("passes filters to getListItems", async () => {
