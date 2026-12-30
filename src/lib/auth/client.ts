@@ -9,6 +9,8 @@ import * as authApi from "@/lib/auth/contract";
 import type { SessionUser } from "@/lib/auth/types";
 import * as devicesApi from "@/lib/profile/devices/contract";
 
+import { isSignedOut } from "./signed-out";
+
 export interface RegistrationOptions {
   username: string;
   deviceName?: string;
@@ -100,12 +102,13 @@ export function verifyClaimRegistration({
   });
 }
 
-// Get current user session, or null when signed out or unreachable
+/** The current session, or null when signed out. Throws when the check fails. */
 export async function getCurrentSession() {
   try {
     return await api(authApi.getSession);
-  } catch {
-    return null;
+  } catch (error) {
+    if (isSignedOut(error)) return null;
+    throw error;
   }
 }
 

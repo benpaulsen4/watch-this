@@ -1,6 +1,4 @@
-import { cookies } from "next/headers";
-
-import { getCurrentUser } from "@/lib/auth/webauthn";
+import { getSessionUser } from "@/lib/auth/session-user";
 import { getListRecommendations } from "@/lib/lists/recommendations";
 
 import { ListItemWrapper } from "./ListItemWrapper";
@@ -12,9 +10,7 @@ interface ListRecommendationsProps {
 export default async function ListRecommendations({
   listId,
 }: ListRecommendationsProps) {
-  const resolvedCookies = await cookies();
-  const sessionCookie = resolvedCookies.get("session");
-  const user = await getCurrentUser(sessionCookie?.value);
+  const user = await getSessionUser();
 
   if (!user) return null;
 

@@ -16,6 +16,7 @@ import { useProgressRouter } from "@/hooks/useProgressRouter";
 import { api, ApiError, errorMessage } from "@/lib/api/client";
 import { getCurrentSession, User } from "@/lib/auth/client";
 import * as authApi from "@/lib/auth/contract";
+import { isSignedOut } from "@/lib/auth/signed-out";
 import * as streamingApi from "@/lib/profile/streaming/contract";
 import { StreamingPreferences } from "@/lib/profile/streaming/types";
 
@@ -38,14 +39,6 @@ interface AuthContextType extends AuthState {
   refreshSession: () => Promise<void>;
   refreshStreamingPreferences: () => Promise<void>;
   clearAuth: () => void;
-}
-
-/** The answer to a request made without a valid session. */
-function isSignedOut(error: unknown) {
-  return (
-    error instanceof ApiError &&
-    (error.code === "unauthenticated" || error.code === "invalidSession")
-  );
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
