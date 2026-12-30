@@ -19,6 +19,7 @@ describe("useMonthInView", () => {
     );
   });
   afterEach(() => {
+    Reflect.deleteProperty(document.documentElement, "scrollHeight");
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -76,6 +77,35 @@ describe("useMonthInView", () => {
     scrollTo(800);
     expect(reported()).toBe("2027-02");
     rerender(<Reader months={["2027-01"]} />);
+    expect(reported()).toBe("2027-01");
+  });
+
+  // The third section starts 400px down the viewport at the very end of this
+  // page, so it never reaches the line.
+  const pageHeight = (height: number) =>
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      configurable: true,
+      value: height,
+    });
+  const scrollPageTo = (top: number) => {
+    vi.stubGlobal("scrollY", top);
+    scrollTo(top);
+  };
+
+  it("gives a short last section once the page is scrolled to its end", () => {
+    pageHeight(2400);
+    render(<Reader months={months} />);
+    scrollPageTo(1597);
+    expect(reported()).toBe("2027-02");
+    scrollPageTo(1598);
+    expect(reported()).toBe("2027-03");
+    scrollPageTo(1500);
+    expect(reported()).toBe("2027-02");
+  });
+
+  it("gives the first section on a page that cannot scroll", () => {
+    pageHeight(800);
+    render(<Reader months={months} />);
     expect(reported()).toBe("2027-01");
   });
 });
