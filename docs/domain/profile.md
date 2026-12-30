@@ -12,7 +12,7 @@ This domain is mostly “settings” UI plus a small set of authenticated APIs a
 
 ## Primary References
 
-- UI page entry: [profile/page.tsx](../../src/app/%28authenticated%29/profile/page.tsx)
+- UI page entry: [profile/page.tsx](../../src/app/%28authenticated%29/%28shell%29/profile/page.tsx)
 - UI composition: [ProfileClient.tsx](../../src/components/profile/ProfileClient.tsx)
 - UI feature components: [src/components/profile](../../src/components/profile)
 - APIs: [src/app/api/profile](../../src/app/api/profile)
@@ -50,7 +50,7 @@ Profile data is stored primarily on the `users` row, with additional tables for 
 
 The Profile page is a server component that renders a single client “island” which handles tab navigation and interactive updates.
 
-- Entry point: [profile/page.tsx](../../src/app/%28authenticated%29/profile/page.tsx)
+- Entry point: [profile/page.tsx](../../src/app/%28authenticated%29/%28shell%29/profile/page.tsx)
 - Client shell + tabs: [ProfileClient](../../src/components/profile/ProfileClient.tsx)
   - “Profile” tab
     - Username: [UsernameChanger](../../src/components/profile/UsernameChanger.tsx)
