@@ -41,7 +41,7 @@ export const FINDINGS: FindingDef[] = [
     where: "src/components/ui/PageHeader.tsx:24-26 (fixed h-16 bar)",
     diagnosis:
       "Beside \"Play as story\" and Share, \"Series Finale 2025\" wraps to three lines inside the fixed-height header; the title column has no min-w-0/truncate, so the text spills above and below the bar.",
-    fix: "Plan 6 Tasks 4-5: below sm the actions fold to their icons. The title and actions now sit in a heading below the top bar, where a long title wraps. Checked: the title sits below the top bar and is whole, not truncated.",
+    fix: "Plan 6 Tasks 4-5: the title and actions now sit in a heading below the top bar, where a long title wraps and, below sm, the actions have their own row. Checked: the title sits below the top bar and is whole, not truncated.",
     kind: "check",
     matches: (e) => /^visual-.+-header-title-fits$/.test(e.id),
   },

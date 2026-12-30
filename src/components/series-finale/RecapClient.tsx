@@ -129,22 +129,22 @@ export function RecapClient({ period, user }: RecapClientProps) {
         <PageHeading
           title={`Series Finale ${period}`}
           back={{ href: PROFILE_DATA_TAB, label: "Back to profile" }}
+          stackActions
           actions={
             actions && (
               <>
-                {/* Below sm, both fold to icons so the title keeps its line. */}
-                <Button variant="outline" className="px-3 sm:px-4" asChild>
-                  <Link href={`/series-finale/${period}/story`}>
-                    <Play aria-hidden="true" className="h-4 w-4 sm:hidden" />
-                    <span className="sr-only sm:not-sr-only">
+                {/* In a div, as Share is, so the two halves come out equal. */}
+                <div>
+                  <Button variant="outline" className="w-full sm:w-auto" asChild>
+                    <Link href={`/series-finale/${period}/story`}>
+                      <Play aria-hidden="true" className="mr-2 h-4 w-4" />
                       Play as story
-                    </span>
-                  </Link>
-                </Button>
+                    </Link>
+                  </Button>
+                </div>
                 <ShareButton
                   period={period}
                   username={user.username}
-                  collapse
                   onFailureChange={setShareFailed}
                 />
               </>

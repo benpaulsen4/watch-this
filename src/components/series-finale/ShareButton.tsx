@@ -65,11 +65,6 @@ interface ShareButtonProps {
   label?: string;
   size?: "default" | "lg";
   /**
-   * Below `sm`, show only the icon; the label stays the button's accessible
-   * name. For the recap heading, where a phone has no room for the words.
-   */
-  collapse?: boolean;
-  /**
    * When given, a failure is the caller's to show (with
    * `SHARE_FAILURE_LINE`), and the button draws no line of its own. Called with
    * true on a failure and false when the next attempt starts.
@@ -95,7 +90,6 @@ export function ShareButton({
   username,
   label = "Share",
   size = "default",
-  collapse = false,
   onFailureChange,
 }: ShareButtonProps) {
   const queryClient = useQueryClient();
@@ -161,19 +155,12 @@ export function ShareButton({
       <Button
         variant="gradient"
         size={size}
-        className={cn(collapse && "px-3 sm:px-4")}
+        className={cn(size === "default" && "w-full sm:w-auto")}
         onClick={() => void share()}
         disabled={busy}
       >
-        <Share2
-          aria-hidden="true"
-          className={cn("h-4 w-4", collapse ? "sm:mr-2" : "mr-2")}
-        />
-        {collapse ? (
-          <span className="sr-only sm:not-sr-only">{label}</span>
-        ) : (
-          label
-        )}
+        <Share2 aria-hidden="true" className="mr-2 h-4 w-4" />
+        {label}
       </Button>
       {failed && !onFailureChange && (
         <span className="mt-1 text-xs text-gray-500">{SHARE_FAILURE_LINE}</span>

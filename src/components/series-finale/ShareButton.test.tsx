@@ -327,14 +327,14 @@ describe("ShareButton", () => {
     expect(onFailureChange).toHaveBeenCalledWith(false);
   });
 
-  it("can fold down to its icon below sm, keeping its name", async () => {
+  it("fills its wrapper below sm in the default size", async () => {
     mockCardFetch();
-    render(<ShareButton period="2026" username="ben" collapse />, { wrapper });
+    renderButton();
 
-    const button = screen.getByRole("button", { name: "Share" });
-    expect(screen.getByText("Share")).toHaveClass("sr-only", "sm:not-sr-only");
-    expect(button.querySelector("svg")).toHaveClass("sm:mr-2");
-    expect(button.querySelector("svg")).not.toHaveClass("mr-2");
+    expect(screen.getByRole("button", { name: "Share" })).toHaveClass(
+      "w-full",
+      "sm:w-auto",
+    );
   });
 
   it("uses the given label and size, as the story summary card does", async () => {
@@ -343,6 +343,6 @@ describe("ShareButton", () => {
 
     expect(
       screen.getByRole("button", { name: "Share your card" }),
-    ).toBeInTheDocument();
+    ).not.toHaveClass("w-full");
   });
 });
