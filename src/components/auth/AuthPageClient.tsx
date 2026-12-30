@@ -20,6 +20,7 @@ import {
   registerPasskey,
 } from "@/lib/auth/client";
 import * as authApi from "@/lib/auth/contract";
+import { safeRedirect } from "@/lib/auth/safe-redirect";
 
 /** Whether a registration failure is about the username, to show it there. */
 function isUsernameError(error: unknown) {
@@ -36,9 +37,7 @@ function AuthPageContent() {
   const router = useProgressRouter();
   const { refreshSession, clearAuth } = useAuth();
   const searchParams = useSearchParams();
-  const redirectTo = decodeURIComponent(
-    searchParams.get("redirect") || "/dashboard",
-  );
+  const redirectTo = safeRedirect(searchParams.get("redirect"));
 
   const [mode, setMode] = useState<AuthMode>("signin");
   const [username, setUsername] = useState("");

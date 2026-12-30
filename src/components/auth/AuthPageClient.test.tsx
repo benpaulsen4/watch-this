@@ -3,9 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/client";
-import { registerPasskey } from "@/lib/auth/client";
+import { authenticatePasskey, registerPasskey } from "@/lib/auth/client";
 
 import AuthPageClient from "./AuthPageClient";
+
+const { push, query } = vi.hoisted(() => ({
+  push: vi.fn(),
+  query: { current: "" },
+}));
 
 vi.mock("@/lib/auth/client", () => ({
   authenticatePasskey: vi.fn(),
@@ -18,11 +23,11 @@ const auth = vi.hoisted(() => ({ clearAuth: vi.fn(), refreshSession: vi.fn() }))
 vi.mock("@/components/providers/AuthProvider", () => ({ useAuth: () => auth }));
 
 vi.mock("@/hooks/useProgressRouter", () => ({
-  useProgressRouter: () => ({ push: vi.fn() }),
+  useProgressRouter: () => ({ push }),
 }));
 
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(query.current),
 }));
 
 const mockedRegister = registerPasskey as unknown as ReturnType<typeof vi.fn>;
@@ -105,5 +110,28 @@ describe("AuthPageClient registration errors", () => {
 
     await screen.findByText("Registration verification failed");
     expect(errorBox("Registration verification failed")).not.toBeNull();
+  });
+});
+
+describe("AuthPageClient after signing in", () => {
+  beforeEach(() => {
+    push.mockClear();
+  });
+
+  it.each([
+    ["redirect=%2Finvite%2Fabc", "/invite/abc"],
+    ["redirect=https%3A%2F%2Fevil.example", "/dashboard"],
+    ["", "/dashboard"],
+  ])("with ?%s goes to %s", async (search, expected) => {
+    query.current = search;
+    vi.mocked(authenticatePasskey).mockResolvedValue(undefined as never);
+    const user = userEvent.setup();
+    render(<AuthPageClient />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Sign In with Passkey" }),
+    );
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(expected));
   });
 });

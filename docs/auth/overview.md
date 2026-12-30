@@ -163,6 +163,10 @@ The two routes that cannot use a contract, the share card's PNG and the multipar
 
 When a request made from the browser fails with `unauthenticated` or `invalidSession` while a user is signed in, `AuthProvider` re-checks the session and, if the server confirms it is gone, signs the user out and refreshes the page so `requireUser` redirects to `/auth`.
 
+## Returning After Sign-in
+
+`/auth?redirect=<path>` returns someone to the page they came from. The value is untrusted, so anything that navigates to it goes through [safeRedirect](../../src/lib/auth/safe-redirect.ts), which allows only paths on this site and otherwise uses `/dashboard`.
+
 ## Authenticated Pages and Client Session Hydration
 
 - Client session hydration uses `/api/auth/session` via [AuthProvider](../../src/components/providers/AuthProvider.tsx) and [getCurrentSession](../../src/lib/auth/client.ts).
