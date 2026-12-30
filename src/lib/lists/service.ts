@@ -22,6 +22,7 @@ import {
   ActivityType,
   db,
   listCollaborators,
+  listInvites,
   listItems,
   lists,
   PermissionLevel,
@@ -514,6 +515,9 @@ export async function deleteList(
   // back. Every other activity write in this module is best-effort. Do not
   // "unify" the two -- the asymmetry is deliberate.
   await db.transaction(async (tx) => {
+    // Invites first: accepting one locks it before the list, so the reverse
+    // order (the cascade's) could deadlock.
+    await tx.delete(listInvites).where(eq(listInvites.listId, listId));
     await tx.delete(lists).where(eq(lists.id, listId));
     await tx.insert(activityFeed).values({
       userId,
@@ -781,19 +785,17 @@ export async function createListCollaborator(
     .limit(1);
   if (existingCollaborator) return "conflict";
 
-  // Unconditional single-row insert with no onConflict clause: it returns the
-  // new row or throws, so the result array is never empty.
-  const newCollaborator = expectRow(
-    await db
-      .insert(listCollaborators)
-      .values({
-        listId,
-        userId: targetUser.id,
-        permissionLevel: input.permissionLevel,
-      })
-      .returning(),
-    "createListCollaborator insert listCollaborators"
-  );
+  // No row means an accepted invite added them since the check above.
+  const [newCollaborator] = await db
+    .insert(listCollaborators)
+    .values({
+      listId,
+      userId: targetUser.id,
+      permissionLevel: input.permissionLevel,
+    })
+    .onConflictDoNothing()
+    .returning();
+  if (!newCollaborator) return "conflict";
 
   try {
     await db.insert(activityFeed).values({

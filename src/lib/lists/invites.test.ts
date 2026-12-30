@@ -3,12 +3,19 @@ import { getTableName, type SQL, type Table } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { results, inserts, conditions, getListAccess } = vi.hoisted(() => ({
-  results: [] as unknown[][],
-  inserts: [] as { table: unknown; values: Record<string, unknown> }[],
-  conditions: [] as { operation: string; condition: unknown }[],
-  getListAccess: vi.fn(),
-}));
+const { results, inserts, conditions, locks, failing, getListAccess } =
+  vi.hoisted(() => ({
+    results: [] as unknown[][],
+    inserts: [] as {
+      table: unknown;
+      values: Record<string, unknown>;
+      via: string;
+    }[],
+    conditions: [] as { operation: string; condition: unknown }[],
+    locks: [] as { via: string; strength: string; of: unknown }[],
+    failing: { activity: false },
+    getListAccess: vi.fn(),
+  }));
 
 vi.mock("../db", async () => {
   // Real tables, so the captured conditions render with their column names.
@@ -16,18 +23,22 @@ vi.mock("../db", async () => {
     await vi.importActual<typeof import("../db/schema")>("../db/schema");
   let table: unknown;
   let operation = "";
-  const start = (name: string) => {
-    operation = name;
-    return chain;
-  };
+  // Which client started the query: the transaction's or the plain one.
+  let via = "";
   // Every query ends by awaiting the chain, which takes the next result.
   const chain: Record<string, unknown> = {
     values: (values: Record<string, unknown>) => {
-      inserts.push({ table, values });
-      return chain;
+      inserts.push({ table, values, via });
+      return failing.activity && table === schema.activityFeed
+        ? Promise.reject(new Error("activity insert failed"))
+        : chain;
     },
     where: (condition: unknown) => {
       conditions.push({ operation, condition });
+      return chain;
+    },
+    for: (strength: string, config: { of: unknown }) => {
+      locks.push({ via, strength, of: config.of });
       return chain;
     },
     then: (resolve: (rows: unknown[]) => unknown) =>
@@ -40,20 +51,29 @@ vi.mock("../db", async () => {
     "groupBy",
     "orderBy",
     "limit",
-    "for",
     "returning",
     "onConflictDoNothing",
   ]) {
     chain[method] = () => chain;
   }
-  const db = {
-    select: () => start("select"),
-    delete: () => start("delete"),
-    insert: (into: unknown) => {
-      table = into;
+  const client = (name: string) => {
+    const start = (next: string) => {
+      operation = next;
+      via = name;
       return chain;
-    },
-    transaction: (run: (tx: unknown) => unknown) => run(db),
+    };
+    return {
+      select: () => start("select"),
+      delete: () => start("delete"),
+      insert: (into: unknown) => {
+        table = into;
+        return start("insert");
+      },
+    };
+  };
+  const db = {
+    ...client("db"),
+    transaction: (run: (tx: unknown) => unknown) => run(client("tx")),
   };
   return { ...schema, db };
 });
@@ -61,13 +81,6 @@ vi.mock("../db", async () => {
 vi.mock("./access", () => ({ getListAccess }));
 vi.mock("../seo/site", () => ({
   getSiteUrl: (path: string) => `https://watch.test${path}`,
-}));
-vi.mock("../tmdb/cache-utils", () => ({
-  getAllCachedContent: vi.fn(async (items: { tmdbId: number }[]) =>
-    items.map(({ tmdbId }) => ({
-      posterPath: tmdbId === 1 ? null : `/${tmdbId}.jpg`,
-    })),
-  ),
 }));
 
 import {
@@ -110,6 +123,8 @@ beforeEach(() => {
   results.length = 0;
   inserts.length = 0;
   conditions.length = 0;
+  locks.length = 0;
+  failing.activity = false;
   getListAccess.mockResolvedValue("owner");
 });
 
@@ -232,6 +247,32 @@ describe("acceptInvite", () => {
     });
   });
 
+  it("locks the link and joins inside the transaction", async () => {
+    results.push([joinable], [], [], [{ id: "c1" }]);
+    await acceptInvite("u1", "tok");
+
+    expect(
+      locks.map((lock) => ({ ...lock, of: getTableName(lock.of as Table) })),
+    ).toEqual([{ via: "tx", strength: "update", of: "list_invites" }]);
+    expect(
+      inserts.map(({ table, via }) => [getTableName(table as Table), via]),
+    ).toEqual([
+      ["list_collaborators", "tx"],
+      ["list_invite_uses", "tx"],
+      ["activity_feed", "db"],
+    ]);
+  });
+
+  it("still joins when the activity write fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    failing.activity = true;
+    results.push([joinable], [], [], [{ id: "c1" }]);
+
+    await expect(acceptInvite("u1", "tok")).resolves.toEqual({ listId: "l1" });
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   it("looks up the link, then this person's membership, then its uses", async () => {
     results.push([joinable], [], [], [{ id: "c1" }]);
     await acceptInvite("u1", "tok");
@@ -288,7 +329,7 @@ describe("getInvitePreview", () => {
       [joinable],
       [{ userId: "u2" }],
       [summary],
-      [1, 2, 3, 4, 5, 6].map((tmdbId) => ({ tmdbId, contentType: "movie" })),
+      [{ posterPath: "/2.jpg" }, { posterPath: "/3.jpg" }],
     );
     await expect(getInvitePreview(null, "tok")).resolves.toEqual({
       state: "open",
@@ -299,7 +340,40 @@ describe("getInvitePreview", () => {
       syncWatchStatus: true,
       itemCount: 24,
       peopleCount: 3,
-      posterPaths: ["/2.jpg", "/3.jpg", "/4.jpg", "/5.jpg"],
+      posterPaths: ["/2.jpg", "/3.jpg"],
+    });
+    expect(renderCondition(3)).toMatchObject({
+      sql: '("list_items"."list_id" = $1 and "tmdb_cache"."poster_path" is not null)',
+      params: ["l1"],
+    });
+  });
+
+  it("offers the list to someone signed in who has not joined", async () => {
+    results.push([joinable], [], [], [summary], []);
+    await expect(getInvitePreview("u1", "tok")).resolves.toMatchObject({
+      state: "open",
+    });
+  });
+
+  it("is invalid for someone who already used the link", async () => {
+    results.push([joinable], [], [{ userId: "u1" }], [summary]);
+    await expect(getInvitePreview("u1", "tok")).resolves.toEqual({
+      state: "invalid",
+    });
+  });
+
+  it("sends the owner to the list", async () => {
+    results.push([joinable]);
+    await expect(getInvitePreview("owner", "tok")).resolves.toEqual({
+      state: "member",
+      listId: "l1",
+    });
+  });
+
+  it("is invalid when the list is deleted while it is being read", async () => {
+    results.push([joinable], [], []);
+    await expect(getInvitePreview(null, "tok")).resolves.toEqual({
+      state: "invalid",
     });
   });
 
@@ -311,10 +385,11 @@ describe("getInvitePreview", () => {
     });
   });
 
+  // A summary row is queued so that a skipped check would answer "open".
   it.each<[string, unknown[][]]>([
     ["unknown", [[]]],
-    ["expired", [[expired]]],
-    ["full", [[joinable], [{ userId: "u2" }, { userId: "u3" }]]],
+    ["expired", [[expired], [], [summary]]],
+    ["full", [[joinable], [{ userId: "u2" }, { userId: "u3" }], [summary]]],
   ])("says only that a link is invalid when it is %s", async (_name, rows) => {
     results.push(...rows);
     await expect(getInvitePreview(null, "tok")).resolves.toEqual({

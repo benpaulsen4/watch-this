@@ -1,11 +1,20 @@
 import { randomBytes } from "node:crypto";
 
-import { and, asc, count, desc, eq, gt, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  isNotNull,
+  lte,
+  sql,
+} from "drizzle-orm";
 
 import {
   activityFeed,
   ActivityType,
-  type ContentTypeEnum,
   db,
   listCollaborators,
   listInvites as invitesTable,
@@ -13,11 +22,11 @@ import {
   listItems,
   lists,
   type PermissionLevelEnum,
+  tmdbCache,
   users,
 } from "../db";
 import { expectRow } from "../db/expectRow";
 import { getSiteUrl } from "../seo/site";
-import { getAllCachedContent } from "../tmdb/cache-utils";
 import { getListAccess } from "./access";
 import type {
   CreateInviteInput,
@@ -201,7 +210,8 @@ export async function acceptInvite(
     if (await isMember(tx, userId, invite)) return { invite, joined: false };
     if (!(await hasPlaceFor(tx, userId, invite))) return "invalid" as const;
 
-    // Empty when the owner added this person by username a moment ago.
+    // Empty when this person became a member a moment ago, by username or
+    // another link.
     const added = await tx
       .insert(listCollaborators)
       .values({
@@ -242,21 +252,22 @@ export async function acceptInvite(
   return { listId: invite.listId };
 }
 
-/** Newest first, skipping titles without a poster. */
+/** Newest first. Reads the cache only, so a TMDB outage cannot break this. */
 async function newestPosters(listId: string): Promise<string[]> {
-  const items = await db
-    .select({ tmdbId: listItems.tmdbId, contentType: listItems.contentType })
+  const rows = await db
+    .select({ posterPath: tmdbCache.posterPath })
     .from(listItems)
-    .where(eq(listItems.listId, listId))
+    .innerJoin(
+      tmdbCache,
+      and(
+        eq(tmdbCache.tmdbId, listItems.tmdbId),
+        eq(tmdbCache.contentType, listItems.contentType),
+      ),
+    )
+    .where(and(eq(listItems.listId, listId), isNotNull(tmdbCache.posterPath)))
     .orderBy(desc(listItems.createdAt))
-    .limit(6);
-  const content = await getAllCachedContent(
-    items as { tmdbId: number; contentType: ContentTypeEnum }[],
-    null,
-  );
-  return content
-    .flatMap(({ posterPath }) => (posterPath ? [posterPath] : []))
-    .slice(0, 4);
+    .limit(4);
+  return rows.flatMap(({ posterPath }) => (posterPath ? [posterPath] : []));
 }
 
 /** What the invite page shows. Reading it never uses up the link. */
@@ -271,26 +282,25 @@ export async function getInvitePreview(
   }
   if (!(await hasPlaceFor(db, userId, invite))) return { state: "invalid" };
 
-  const summary = expectRow(
-    await db
-      .select({
-        ownerUsername: users.username,
-        ownerProfilePictureUrl: users.profilePictureUrl,
-        syncWatchStatus: lists.syncWatchStatus,
-        itemCount: sql<number>`(
-          SELECT COUNT(*)::int FROM ${listItems}
-          WHERE ${listItems.listId} = ${lists.id}
-        )`,
-        memberCount: sql<number>`(
-          SELECT COUNT(*)::int FROM ${listCollaborators}
-          WHERE ${listCollaborators.listId} = ${lists.id}
-        )`,
-      })
-      .from(lists)
-      .innerJoin(users, eq(users.id, lists.ownerId))
-      .where(eq(lists.id, invite.listId)),
-    "getInvitePreview select lists",
-  );
+  const [summary] = await db
+    .select({
+      ownerUsername: users.username,
+      ownerProfilePictureUrl: users.profilePictureUrl,
+      syncWatchStatus: lists.syncWatchStatus,
+      itemCount: sql<number>`(
+        SELECT COUNT(*)::int FROM ${listItems}
+        WHERE ${listItems.listId} = ${lists.id}
+      )`,
+      memberCount: sql<number>`(
+        SELECT COUNT(*)::int FROM ${listCollaborators}
+        WHERE ${listCollaborators.listId} = ${lists.id}
+      )`,
+    })
+    .from(lists)
+    .innerJoin(users, eq(users.id, lists.ownerId))
+    .where(eq(lists.id, invite.listId));
+  // The list can be deleted between these queries.
+  if (!summary) return { state: "invalid" };
 
   return {
     state: "open",

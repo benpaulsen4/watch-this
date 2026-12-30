@@ -88,6 +88,7 @@ vi.mock("../db", () => {
     (db as any).__activityInsertShouldFail = false;
     db.select.mockClear();
     db.insert.mockClear();
+    db.delete.mockClear();
     db.transaction.mockClear();
   };
   (db as any).__setTxShouldFail = (v: boolean) => {
@@ -100,6 +101,7 @@ vi.mock("../db", () => {
   const lists = {} as any;
   const listItems = {} as any;
   const listCollaborators = {} as any;
+  const listInvites = {} as any;
   const users = {} as any;
   const activityFeed = {} as any;
   const userContentStatus = {} as any;
@@ -127,6 +129,7 @@ vi.mock("../db", () => {
     lists,
     listItems,
     listCollaborators,
+    listInvites,
     users,
     activityFeed,
     userContentStatus,
@@ -220,7 +223,14 @@ vi.mock("../tmdb/contentUtils", () => {
   };
 });
 
-import { activityFeed, ActivityType,db, listItems } from "../db";
+import {
+  activityFeed,
+  ActivityType,
+  db,
+  listInvites,
+  listItems,
+  lists,
+} from "../db";
 import {
   createList,
   createListCollaborator,
@@ -369,6 +379,23 @@ describe("lists service", () => {
       /transaction rolled back/
     );
     (db as any).__setTxShouldFail(false);
+  });
+
+  it("deleteList deletes the list's invites before the list", async () => {
+    (db as any).__setMockResults([
+      [{ ownerId: userId, name: "N", listType: "mixed" }],
+    ]);
+    await deleteList(userId, "list-3");
+
+    // The mock tables are all {}, so only identity tells them apart.
+    const deleted = (db as any).delete.mock.calls.map(([table]: any) => table);
+    expect(deleted).toHaveLength(2);
+    expect(deleted[0]).toBe(listInvites);
+    expect(deleted[1]).toBe(lists);
+    const invitesCondition = (db as any).__getWhereCalls()[1];
+    expect(new PgDialect().sqlToQuery(invitesCondition).params).toEqual([
+      "list-3",
+    ]);
   });
 
   it("createListItem enforces listType", async () => {
@@ -649,6 +676,29 @@ describe("lists service", () => {
     expect(activity.payload.activityType).toBe(ActivityType.COLLABORATOR_ADDED);
     expect(activity.payload.listId).toBe("list-7");
     expect(activity.payload.metadata.collaboratorUsername).toBe("bob");
+  });
+
+  it("createListCollaborator returns conflict when an invite wins the race", async () => {
+    const skipOnConflict = vi.spyOn(
+      (db as any).select(),
+      "onConflictDoNothing"
+    );
+    (db as any).__setMockResults([
+      [{ ownerId: userId, name: "List" }],
+      [{ id: "u2", username: "bob", profilePictureUrl: null }],
+      [],
+      [],
+    ]);
+
+    const res = await createListCollaborator(userId, "list-7", {
+      username: "bob",
+      permissionLevel: "collaborator" as any,
+    });
+
+    expect(res).toBe("conflict");
+    expect(skipOnConflict).toHaveBeenCalled();
+    expect((db as any).__getInsertCalls()).toHaveLength(1);
+    skipOnConflict.mockRestore();
   });
 
   it("updateListCollaborator returns notFound when collaborator missing", async () => {
