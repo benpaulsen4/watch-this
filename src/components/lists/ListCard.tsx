@@ -2,7 +2,7 @@
 
 import { Globe, Popcorn, RefreshCw, Users } from "lucide-react";
 import Image from "next/image";
-import { forwardRef, useState } from "react";
+import { forwardRef, useId, useState } from "react";
 import { usePress } from "react-aria";
 
 import type { ListListsResponse } from "@/lib/lists/types";
@@ -91,6 +91,7 @@ function Artwork({ posterPaths }: { posterPaths: string[] }) {
 export const ListCard = forwardRef<HTMLDivElement, ListCardProps>(
   ({ list, onClick, className, style }, ref) => {
     const { pressProps } = usePress({ onPress: onClick, isDisabled: !onClick });
+    const factsId = useId();
 
     return (
       <div
@@ -100,6 +101,7 @@ export const ListCard = forwardRef<HTMLDivElement, ListCardProps>(
           role: "button",
           tabIndex: 0,
           "aria-label": `Open list ${list.name}`,
+          "aria-describedby": factsId,
         })}
         className={cn(
           "min-w-0 rounded-xl",
@@ -114,7 +116,10 @@ export const ListCard = forwardRef<HTMLDivElement, ListCardProps>(
         <h3 className="mt-3 truncate font-semibold text-gray-100 transition-colors group-hover:text-red-400">
           {list.name}
         </h3>
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-gray-400">
+        <div
+          id={factsId}
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-gray-400"
+        >
           <span className="whitespace-nowrap">
             {TYPE_LABEL[list.listType]} · {list.itemCount}{" "}
             {list.itemCount === 1 ? "item" : "items"}

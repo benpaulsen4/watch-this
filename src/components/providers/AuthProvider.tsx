@@ -79,9 +79,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
     } catch (error) {
       console.error("Failed to refresh session:", error);
+      // Says nothing about who is signed in, so any user already held stays.
       setState((prev) => ({
         ...prev,
-        user: null,
         loading: false,
         error: errorMessage(error, "Failed to load session"),
       }));

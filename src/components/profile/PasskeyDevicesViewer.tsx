@@ -155,7 +155,7 @@ export function PasskeyDevicesViewer() {
   return (
     <>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-lg font-medium text-gray-100 mb-2">
               Passkey Devices

@@ -280,7 +280,7 @@ export function StreamingPreferences() {
 
             {/* Pagination controls */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
                 <div className="text-sm text-gray-400">
                   Showing {(currentPage - 1) * PROVIDERS_PER_PAGE + 1} to{" "}
                   {Math.min(

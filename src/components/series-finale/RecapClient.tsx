@@ -188,14 +188,14 @@ function PageSpinner() {
 function ShareFailureNotice() {
   return (
     <div className="pointer-events-none sticky top-16 z-40 h-0">
-      <div className="mx-auto flex max-w-7xl justify-end px-4 sm:px-6 lg:px-8">
+      <Container className="flex justify-end">
         <p
           role="alert"
           className="pointer-events-auto mt-2 rounded-md border border-gray-700 bg-gray-900/95 px-3 py-1.5 text-xs text-gray-300 shadow-lg shadow-black/25"
         >
           {SHARE_FAILURE_LINE}
         </p>
-      </div>
+      </Container>
     </div>
   );
 }

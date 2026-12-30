@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
@@ -29,11 +29,22 @@ export function AppShell({
   selected,
   children,
 }: AppShellProps) {
-  const { user: contextUser, loading, error } = useAuth();
+  const { user: contextUser, loading, error, refreshSession } = useAuth();
   const pathname = usePathname();
 
   // A check that is running or failed says nothing about who is signed in.
   const user = contextUser ?? (loading || error ? serverUser : null);
+
+  // The provider can settle on nobody before a sign-in in another tab, so a user
+  // the server newly reports is worth one more check. Only one: the same id
+  // with no user afterwards means they signed out here.
+  const serverUserId = serverUser?.id ?? null;
+  const checkedId = useRef<string | null>(null);
+  useEffect(() => {
+    if (loading || checkedId.current === serverUserId) return;
+    checkedId.current = serverUserId;
+    if (serverUserId && !contextUser && !error) void refreshSession();
+  }, [serverUserId, contextUser, loading, error, refreshSession]);
 
   const current = selected === undefined ? navKeyFor(pathname) : selected;
 

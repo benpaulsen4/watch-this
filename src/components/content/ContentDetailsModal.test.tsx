@@ -147,6 +147,66 @@ describe("ContentDetailsModal", () => {
     );
   });
 
+  describe("release date", () => {
+    const released = (releaseDate: string): TMDBContent => ({
+      tmdbId: 3,
+      contentType: "movie",
+      title: "Test Movie",
+      overview: "Overview",
+      posterPath: null,
+      backdropPath: null,
+      releaseDate,
+      voteAverage: 7.2,
+      voteCount: 500,
+      genreIds: [],
+      popularity: 0,
+      adult: null,
+      watchStatus: null,
+      statusUpdatedAt: null,
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("shows the same day and year west of UTC", () => {
+      vi.stubEnv("TZ", "America/Los_Angeles");
+      renderWithQuery(
+        <ContentDetailsModal
+          content={released("2024-01-01")}
+          isOpen={true}
+          onClose={() => {}}
+        />,
+      );
+
+      expect(screen.getByText("2024")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          new Date("2024-01-01").toLocaleDateString(undefined, {
+            timeZone: "UTC",
+          }),
+        ),
+      ).toBeInTheDocument();
+    });
+
+    // A cached title with no date is stored as the epoch.
+    it.each(["1970-01-01T00:00:00.000Z", ""])(
+      "says TBA and shows no date for %j",
+      (releaseDate) => {
+        renderWithQuery(
+          <ContentDetailsModal
+            content={released(releaseDate)}
+            isOpen={true}
+            onClose={() => {}}
+          />,
+        );
+
+        expect(screen.getByText("TBA")).toBeInTheDocument();
+        expect(screen.queryByText(/19(69|70)|Invalid/)).not.toBeInTheDocument();
+      },
+    );
+  });
+
   it("updates watch status via segmented selector", async () => {
     const user = userEvent.setup();
     const tv: TMDBContent = {

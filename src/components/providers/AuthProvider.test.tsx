@@ -200,12 +200,13 @@ describe("AuthProvider", () => {
     const SEEDED = ["cached-for-the-previous-user"];
 
     function SessionProbe() {
-      const { user, loading, refreshSession, clearAuth } = useAuth();
+      const { user, loading, error, refreshSession, clearAuth } = useAuth();
       return (
         <div>
           <span data-testid="who">
             {loading ? "loading" : (user?.username ?? "signed-out")}
           </span>
+          <span>{error}</span>
           <button onClick={() => void refreshSession()}>refresh</button>
           <button onClick={clearAuth}>sign out</button>
         </div>
@@ -292,6 +293,20 @@ describe("AuthProvider", () => {
       await userEvent.click(screen.getByRole("button", { name: "refresh" }));
       await waitFor(() => expect(who()).toBe("alice-renamed"));
 
+      expect(client.getQueryData(SEEDED)).toBe("alice's card");
+    });
+
+    it("keeps the user and the cache when a later check fails", async () => {
+      const client = new QueryClient();
+      renderSession(client);
+      await waitFor(() => expect(who()).toBe("alice"));
+      client.setQueryData(SEEDED, "alice's card");
+
+      (getCurrentSession as any).mockRejectedValue(new Error("Network down"));
+      await userEvent.click(screen.getByRole("button", { name: "refresh" }));
+
+      expect(await screen.findByText("Network down")).toBeInTheDocument();
+      expect(who()).toBe("alice");
       expect(client.getQueryData(SEEDED)).toBe("alice's card");
     });
   });

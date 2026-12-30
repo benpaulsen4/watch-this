@@ -64,10 +64,8 @@ describe("Card", () => {
 
     // Holding a key down produces one keydown, then a stream of repeats every
     // ~30ms. Because activation dispatches a real click, an unguarded handler
-    // turns a held key into a click storm -- and ContentCard reads two clicks
-    // inside 300ms as a double click, which quick-completes the title. So
-    // holding Enter on a focused card silently marked it watched. A native
-    // <button> does not re-activate on repeat either.
+    // turns a held key into a click storm. A native <button> does not
+    // re-activate on repeat either.
     it("does not re-activate while a key is held down", () => {
       const onClick = vi.fn();
       render(<Card onClick={onClick}>Clickable</Card>);

@@ -15,6 +15,17 @@
   --duration-morph: 250ms;
 }
 
+/* Keeps what the browser scrolls to, such as a focused link, clear of the top bar and the tab bar. */
+html {
+  scroll-padding-top: 4.5rem;
+}
+
+@media (width < 48rem) {
+  html {
+    scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom) + 0.5rem);
+  }
+}
+
 body {
   font-family: var(--font-geist-sans);
 }

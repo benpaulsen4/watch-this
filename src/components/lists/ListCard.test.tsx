@@ -138,6 +138,16 @@ describe("ListCard", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("describes the button with the list's facts", () => {
+    render(<ListCard list={makeList()} onClick={vi.fn()} />);
+
+    expect(
+      screen.getByRole("button", { name: "Open list Weekend Picks" }),
+    ).toHaveAccessibleDescription(
+      /Mixed · 3 items.*Public.*Sync.*2\s*collaborators/,
+    );
+  });
+
   it("is not a button when there is nothing to open", () => {
     render(<ListCard list={makeList()} />);
 

@@ -40,7 +40,7 @@ import type {
 } from "@/lib/tmdb/client";
 import { getImageUrl } from "@/lib/tmdb/client";
 import * as tmdbApi from "@/lib/tmdb/contract";
-import { cn, formatVoteAverage } from "@/lib/utils";
+import { cn, formatReleaseYear, formatVoteAverage } from "@/lib/utils";
 
 import { useStreamingPreferences } from "../providers/AuthProvider";
 import { Badge } from "../ui/Badge";
@@ -82,7 +82,7 @@ export function ContentDetailsModal({
 
   const posterUrl = getImageUrl(content.posterPath, "w342");
   const backdropUrl = getImageUrl(content.backdropPath, "w780");
-  const year = new Date(content.releaseDate).getFullYear();
+  const year = formatReleaseYear(content.releaseDate);
 
   // Type-specific data from detailed content
   const detailsQuery = useQuery({
@@ -277,7 +277,7 @@ export function ContentDetailsModal({
                     style={staggerIndex(0)}
                   >
                     <Badge variant="year" size="sm">
-                      {year || "TBA"}
+                      {year}
                     </Badge>
                     <Badge variant="genre" size="sm">
                       {content.contentType === "movie" ? "Movie" : "TV Show"}
@@ -304,11 +304,13 @@ export function ContentDetailsModal({
                       </span>
                     </div>
 
-                    {content.releaseDate && (
+                    {year !== "TBA" && (
                       <div className="flex items-center gap-1 text-gray-400">
                         <Calendar className="h-4 w-4" />
                         <span className="text-xs sm:text-sm">
-                          {new Date(content.releaseDate).toLocaleDateString()}
+                          {new Date(content.releaseDate).toLocaleDateString(undefined, {
+                            timeZone: "UTC",
+                          })}
                         </span>
                       </div>
                     )}

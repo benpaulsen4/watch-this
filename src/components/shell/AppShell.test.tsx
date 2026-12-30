@@ -22,11 +22,14 @@ const alice = {
   shareStatsWithCollaborators: true,
 };
 
+const refreshSession = vi.fn();
+
 function auth(state: { user?: unknown; loading?: boolean; error?: string }) {
   (useAuth as any).mockReturnValue({
     user: null,
     loading: false,
     error: null,
+    refreshSession,
     ...state,
   });
 }
@@ -47,6 +50,7 @@ const navs = () => screen.getAllByRole("navigation", { name: "Main" });
 
 describe("AppShell", () => {
   beforeEach(() => {
+    refreshSession.mockReset();
     auth({ user: alice });
     at("/dashboard");
   });
@@ -160,5 +164,70 @@ describe("AppShell", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign In" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  });
+
+  describe("when the server knows a user the provider does not", () => {
+    const shell = (user: typeof alice | null) => (
+      <AppShell user={user}>Page</AppShell>
+    );
+
+    it("asks for the session once, even if the answer is still nobody", () => {
+      auth({});
+      const { rerender } = render(shell(alice));
+      expect(refreshSession).toHaveBeenCalledTimes(1);
+
+      auth({ loading: true });
+      rerender(shell(alice));
+      auth({});
+      rerender(shell(alice));
+
+      expect(refreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks when that user arrives on a mounted shell", () => {
+      auth({});
+      const { rerender } = render(shell(null));
+      expect(refreshSession).not.toHaveBeenCalled();
+
+      rerender(shell(alice));
+      expect(refreshSession).toHaveBeenCalledTimes(1);
+
+      rerender(shell({ ...alice, id: "u2" }));
+      expect(refreshSession).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks again when the same user comes back after signing out", () => {
+      const { rerender } = render(shell(alice));
+      auth({});
+      rerender(shell(null));
+      expect(refreshSession).not.toHaveBeenCalled();
+
+      rerender(shell(alice));
+
+      expect(refreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["has a user", { user: alice }],
+      ["is still checking", { loading: true }],
+      ["could not check", { error: "Failed to load session" }],
+    ])("does not ask when the provider %s", (_name, state) => {
+      auth(state);
+      render(shell(alice));
+
+      expect(refreshSession).not.toHaveBeenCalled();
+    });
+
+    it("does not ask when the user signs out", () => {
+      auth({ loading: true });
+      const { rerender } = render(shell(alice));
+      auth({ user: alice });
+      rerender(shell(alice));
+
+      auth({});
+      rerender(shell(alice));
+
+      expect(refreshSession).not.toHaveBeenCalled();
+    });
   });
 });
