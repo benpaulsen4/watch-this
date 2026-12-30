@@ -1,7 +1,7 @@
 # Release Calendar
 
 Date: 2026-12-30
-Status: Draft, awaiting review
+Status: Approved. Small corrections made while planning.
 Mockups: https://claude.ai/artifact/Kq8E3ysmGedrMMMKrJxYiY (Calendar, 9 frames)
 Brief: [redesign briefs](./2026-12-30-redesign-briefs.md)
 
@@ -97,7 +97,9 @@ not asked about daily. Any other failure writes nothing, and the old data stays.
 
 `tmdbClient` gains `getMovieReleaseDates` and an option to skip Next's one-hour
 fetch cache, used only here. `TMDBEpisode` gains `episode_type`, and its
-`air_date` becomes nullable, which it already is in practice.
+`air_date` becomes nullable, which it already is in practice. The episode tracker
+reads a missing date as 1970, so it treats those episodes as aired; that is fixed
+here.
 
 ### Daily job
 
@@ -124,9 +126,9 @@ step can be repeated.
 
 The calendar request refreshes up to 20 followed titles that have no
 `title_releases` row, four at a time, before it answers. It returns `pending`, the
-number still missing. While `pending` is falling, the page asks again and shows
-"Adding dates for 42 more titles…" above the agenda. If it stops falling, the page
-stops asking and leaves the rest to the daily job.
+number still missing, or 0 if none of the batch could be fetched. While `pending`
+is above 0 the page asks again and shows "Adding dates for 42 more titles…" above
+the agenda. Whatever could not be fetched is left to the daily job.
 
 This also covers a newly followed title and a large import, so nothing hooks into
 status changes.
@@ -195,7 +197,7 @@ interface CalendarResponse {
   today: string; // YYYY-MM-DD in the user's time zone
   from: string; // first day of the month, six months back
   country: string | null;
-  pending: number;
+  pending: number; // 0 once a request makes no progress
   titles: TMDBContent[]; // each title once, as the content dialog needs it
   entries: CalendarEntry[]; // by date, then title
   undated: UndatedEntry[];
@@ -265,6 +267,7 @@ page is a client component with React Query, key `["calendar"]`.
 | `CalendarClient` | Query, filter, revealed months, states |
 | `CalendarAgenda` | Month headings and day rows |
 | `CalendarRow` | Poster, title, detail line, tag |
+| `CalendarFilter`, `CalendarSkeleton` | All / Shows / Movies, and the loading rows |
 | `MonthGrid` | Month with dots, previous and next, pick a day |
 | `JumpToDate` | Phone and tablet dialog holding `MonthGrid` |
 | `NoDateYet` | Undated titles |
@@ -274,10 +277,10 @@ the right a 320px sticky column with the month and No Date Yet. Below `lg`: one
 column, a month button in the heading that opens the jump dialog, and No Date Yet
 after the last month.
 
-**Agenda.** Opens at today, or at the next day that has something. Days with
-nothing are skipped, except today, which reads "Nothing out today" so there is
-always an anchor. "Show Earlier" reveals the month before without moving what is on
-screen, and goes away once `from` is reached.
+**Agenda.** Opens at today. Days with nothing are skipped, except today, which
+reads "Nothing out today" so there is always an anchor. "Show Earlier" reveals the
+latest earlier month that has something, without moving what is on screen, and goes
+away when nothing earlier is left.
 
 **Rows.** The detail line is one of:
 
@@ -294,8 +297,9 @@ different, smaller image.
 **Month grid.** A dot means an episode, a bar means a new season, finale or movie.
 It follows the filter. Picking a day scrolls to it, or to the next day with
 something, and reveals earlier months if needed. Months outside the range are
-disabled. It is a `grid` with arrow-key movement, and each day's label says what is
-on it, for example "Friday 8 January, 3 releases".
+disabled. It is a `grid` with arrow-key movement, and each day's label says how much is
+on it, for example "Friday 8 January, 3 releases". It follows the month being read
+in the agenda. Jumping from the dialog also moves focus to the chosen day.
 
 **Filter.** All, Shows, Movies, applied in the browser. It also filters No Date
 Yet. It is not kept in the URL.
@@ -312,8 +316,7 @@ profile page.
 - Nothing followed: "Nothing to look forward to" and Discover Content.
 - No movies: "No movies coming up". Shows get the same with their own words.
 
-**Staying current.** Closing the dialog after a status, episode or list change
-invalidates `["calendar"]`. The query also refetches when the app is resumed, as
+**Staying current.** Closing the title dialog invalidates `["calendar"]`. The query also refetches when the app is resumed, as
 other pages do, so `today` moves on after midnight.
 
 ## 5. Rollout
@@ -352,7 +355,7 @@ already ticked, a special, not yet aired in the user's zone, Paused, completed
 again, and running it twice.
 
 **Components.** Each state, the filter, Show Earlier, jumping to an empty day,
-arrow keys, row to dialog, and `pending` falling and then stalling.
+arrow keys, row to dialog, and `pending` reaching 0.
 
 **Browser.** Phone, tablet and desktop against the mockups, scroll position after
 Show Earlier, and one job run against real TMDB data.
