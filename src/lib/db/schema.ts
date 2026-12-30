@@ -401,7 +401,7 @@ export interface CountryReleaseDates {
 }
 
 // When a title comes out. Global, like tmdb_cache: one fetch serves everyone
-// who follows it. No row means TMDB has never been asked.
+// who follows it. No row means TMDB has never answered.
 export const titleReleases = pgTable(
   "title_releases",
   {

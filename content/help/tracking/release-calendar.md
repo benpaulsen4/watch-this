@@ -31,8 +31,8 @@ If you’ve just followed a lot of titles, their dates are added over the next f
 
 - **Movie dates depend on your country.** Without one, you’ll see the movie’s main release date. Read: [Set Your Region and Streaming Providers](/help/getting-started/set-your-region-and-streaming-providers).
 - **Episode dates are usually those of the show’s home country.** Air times aren’t available, so an evening show from the US can appear a day early in places like Australia.
-- **Dates update once a day**, so a change can take a day to appear.
-- **Finished shows come back.** When a completed show returns, it moves back to **Watching**. Read: [Watch Status Explained](/help/tracking/watch-status-explained).
+- **Most dates update once a day**, so a change can take a day to appear.
+- **Finished shows come back.** When a completed show returns, it moves back to **Watching**, usually within a day of the episode airing. Read: [Watch Status Explained](/help/tracking/watch-status-explained).
 
 ## Related Articles
 

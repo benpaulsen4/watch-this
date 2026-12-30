@@ -17,7 +17,7 @@ When things come out: the data behind the release calendar, and the one place th
 
 - Dates are calendar days. TMDB gives no time, and an episode's date is usually its home country's.
 - Only seasons that can hold an episode in the calendar's range are fetched. Specials never are.
-- A film has a cinema and a home date per country. Home is TMDB's "digital" date, which covers renting and buying as well as streaming.
+- A film has a cinema and a home date per country. Cinema is the theatrical date, or else the limited one. Home is the digital date, which covers renting and buying as well as streaming, or else the TV one.
 - A 404 stores a row with no dates and deletes the show's episodes, so the title is not asked about daily. Any other failure stores nothing and keeps the old dates.
 - Episodes TMDB withdraws are deleted, including whole seasons it stops listing. A season that is still listed but too old to fetch keeps its rows.
 
@@ -26,7 +26,7 @@ When things come out: the data behind the release calendar, and the one place th
 Vercel calls `GET /api/cron/releases` once a day, at some point between 10:00 and 10:59 UTC, with `Authorization: Bearer $CRON_SECRET`. At that hour UTC-10 to UTC+13 share one calendar date, so a single run lands on the right day almost everywhere.
 
 1. List every followed title that is due: daily for shows still running and films not yet out or less than a year old, monthly for the rest. Dropped titles do not count.
-2. Refresh them four at a time, never-fetched first and then oldest, for up to 240 seconds. The rest are first in line the next day.
+2. Refresh them four at a time, never-fetched first and then oldest, for up to 240 seconds. The rest are first in line the next day. A refresh still running after 270 seconds is abandoned, so step 3 always runs.
 3. Reopen returned shows, even if step 2 failed.
 
 Vercel does not retry a failed run and may run one twice. Both are harmless.

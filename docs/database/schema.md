@@ -266,7 +266,7 @@ Records which (show, season) pairs have been fetched from TMDB. A season whose e
 
 ### title_releases
 
-When a title comes out, shared by everyone who follows it. No row means TMDB has never been asked. See [releases.md](../domain/releases.md).
+When a title comes out, shared by everyone who follows it. No row means TMDB has never answered. See [releases.md](../domain/releases.md).
 
 - Columns:
   - `tmdb_id` (int, required), `content_type` (varchar(10), required)

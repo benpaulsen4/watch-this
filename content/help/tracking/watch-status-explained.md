@@ -41,7 +41,7 @@ Read: [Track TV Episodes](/help/tracking/track-tv-episodes).
 
 ### Completed shows come back when they return
 
-When a new episode airs for a show you’ve marked **Completed**, WatchThis moves it back to **Watching** that day. Only episodes that air after you completed the show count, and specials don’t. If you mark it **Completed** again, it stays that way until another episode airs.
+When a new episode airs for a show you’ve marked **Completed**, WatchThis moves it back to **Watching**, usually within a day of the episode airing. Only episodes that air after you completed the show count, and specials don’t. If you mark it **Completed** again, it stays that way until another episode airs.
 
 Its weekly schedule isn’t restored, so add it again if you want one.
 
