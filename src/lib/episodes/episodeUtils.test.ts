@@ -559,6 +559,26 @@ describe("episodeUtils.updateTVShowStatus", () => {
     );
   });
 
+  // `updatedAt` is the completion day, which decides whether a show reopens.
+  it("leaves a completed show's status row alone while it is still complete", async () => {
+    (db as any).__setMockResults([
+      [{ status: WatchStatus.COMPLETED }],
+      TIMEZONE_ROW,
+      [{ seasonNumber: 1, episodeNumber: 1 }],
+    ]);
+    (tmdbClient.getTVShowDetails as any).mockResolvedValue({
+      last_episode_to_air: { season_number: 1, episode_number: 1 },
+      next_episode_to_air: null,
+    });
+    (tmdbClient.getTVSeasonDetails as any).mockResolvedValue({
+      episodes: [{ episode_number: 1, air_date: "2024-01-01" }],
+    });
+
+    expect(await updateTVShowStatus("u1", 100, 1, 1, true)).toBeNull();
+    expect((db as any).__getUpdateCalls()).toHaveLength(0);
+    expect((db as any).__getInsertCalls()).toHaveLength(0);
+  });
+
   // Pre-existing behaviour: actually watching something resumes a dropped show.
   it("resumes a dropped show when an episode is marked watched", async () => {
     (db as any).__setMockResults([

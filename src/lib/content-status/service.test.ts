@@ -421,6 +421,41 @@ describe("content-status service", () => {
     ).rejects.toThrow(/delete failed/);
   });
 
+  it("updateContentStatus writes nothing without a status, keeping the completion day", async () => {
+    const row = {
+      id: "cs7",
+      userId,
+      tmdbId: 43,
+      contentType: "tv",
+      status: "completed",
+      createdAt: now,
+      updatedAt: now,
+    };
+    (db as any).__setMockResults([[row]]);
+
+    const result = await updateContentStatus(userId, {
+      tmdbId: 43,
+      contentType: "tv",
+    });
+
+    expect(result).toEqual({
+      status: {
+        ...row,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      },
+    });
+    expect((db as any).__getOpLog()).toEqual([]);
+  });
+
+  it("updateContentStatus without a status still returns notFound", async () => {
+    (db as any).__setMockResults([[]]);
+
+    expect(
+      await updateContentStatus(userId, { tmdbId: 43, contentType: "tv" }),
+    ).toBe("notFound");
+  });
+
   it("createOrUpdateContentStatus clears schedules inside the same transaction (DATA-07d)", async () => {
     (db as any).__setMockResults([
       [

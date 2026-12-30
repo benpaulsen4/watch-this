@@ -194,14 +194,12 @@ export async function updateContentStatus(
       )
     )
     .limit(1);
-  if (existing.length === 0) return "notFound";
-  const updateData: Partial<typeof userContentStatus.$inferInsert> = {
-    updatedAt: new Date(),
-  };
-  if (status !== undefined) updateData.status = status;
+  const [current] = existing;
+  if (!current) return "notFound";
+  // `updatedAt` is the day a show was completed, so only a status moves it.
+  if (status === undefined) return { status: mapRow(current) };
 
   const clearsSchedules =
-    status !== undefined &&
     contentType === ContentType.TV &&
     (status === TVWatchStatus.COMPLETED || status === TVWatchStatus.DROPPED);
 
@@ -224,7 +222,7 @@ export async function updateContentStatus(
   const result = await db.transaction(async (tx) => {
     const [row] = await tx
       .update(userContentStatus)
-      .set(updateData)
+      .set({ status, updatedAt: new Date() })
       .where(
         and(
           eq(userContentStatus.userId, userId),
