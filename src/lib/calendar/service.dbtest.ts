@@ -145,6 +145,104 @@ describe("getCalendar", () => {
     expect(vi.mocked(refreshTitles).mock.calls[0]![0]).toHaveLength(20);
   });
 
+  it("stops starting fetches after eight seconds", async () => {
+    const user = await viewer();
+    await follow(user.id, 1, "tv", "planning");
+    vi.mocked(refreshTitles).mockResolvedValue({
+      refreshed: 0,
+      failed: 0,
+      leftOver: 1,
+    });
+
+    expect((await getCalendar(user)).pending).toBe(1);
+    expect(refreshTitles).toHaveBeenCalledWith(
+      [{ tmdbId: 1, contentType: "tv" }],
+      { deadline: Date.now() + 8000 },
+    );
+  });
+
+  it("leaves a film TMDB no longer has out of the undated list", async () => {
+    const user = await viewer();
+    await addTitle(1, "movie", "Gone");
+    await follow(user.id, 1, "movie", "planning");
+
+    expect((await getCalendar(user)).undated).toEqual([]);
+  });
+
+  it("shows each follower of a show only their own ticks", async () => {
+    const first = await viewer();
+    const second = await viewer();
+    await addTitle(1, "tv", "Shared", { tmdbStatus: "Returning Series" });
+    await follow(first.id, 1, "tv", "watching");
+    await follow(second.id, 1, "tv", "watching");
+    await addEpisode(1, 1, 1, "2027-01-05");
+    await addEpisode(1, 1, 2, "2027-01-12");
+    await tick(first.id, 1, 1, 1);
+    await tick(second.id, 1, 1, 2);
+
+    const watched = async (user: typeof first) =>
+      (await getCalendar(user)).entries.map((e) => [e.date, e.watched]);
+
+    expect(await watched(first)).toEqual([
+      ["2027-01-05", true],
+      ["2027-01-12", false],
+    ]);
+    expect(await watched(second)).toEqual([
+      ["2027-01-05", false],
+      ["2027-01-12", true],
+    ]);
+  });
+
+  it("calls a day a whole season only when it has all of that show's season", async () => {
+    const user = await viewer();
+    for (const id of [1, 2]) {
+      await addTitle(id, "tv", `Show ${id}`, {
+        tmdbStatus: "Returning Series",
+      });
+      await follow(user.id, id, "tv", "watching");
+    }
+    // Show 1's season 1 is complete on one day; the others are not.
+    await addEpisode(1, 1, 1, "2027-01-12");
+    await addEpisode(1, 1, 2, "2027-01-12");
+    await addEpisode(1, 2, 1, "2027-01-19");
+    await addEpisode(1, 2, 2, "2027-01-19");
+    await addEpisode(1, 2, 3, null);
+    await addEpisode(2, 1, 1, "2027-01-26");
+    await addEpisode(2, 1, 2, "2027-01-26");
+    await addEpisode(2, 1, 3, "2027-02-02");
+
+    const { entries } = await getCalendar(user);
+    expect(
+      entries.map((e) => [e.date, e.kind === "episodes" && e.wholeSeason]),
+    ).toEqual([
+      ["2027-01-12", true],
+      ["2027-01-19", false],
+      ["2027-01-26", false],
+      ["2027-02-02", false],
+    ]);
+  });
+
+  it("counts a completed show as watched up to the completion day in the user's zone", async () => {
+    await addTitle(1, "tv", "Finished", { tmdbStatus: "Returning Series" });
+    await addEpisode(1, 1, 1, "2027-01-05");
+    await addEpisode(1, 1, 2, "2027-01-06");
+    const watchedIn = async (zone: string) => {
+      const user = await viewer("US", zone);
+      // The 5th in UTC, already the 6th in Brisbane.
+      await follow(
+        user.id,
+        1,
+        "tv",
+        "completed",
+        new Date("2027-01-05T23:30:00Z"),
+      );
+      return (await getCalendar(user)).entries.map((e) => e.watched);
+    };
+
+    expect(await watchedIn("Australia/Brisbane")).toEqual([true, true]);
+    expect(await watchedIn("UTC")).toEqual([true, false]);
+  });
+
   it("reports nothing pending when no title could be fetched", async () => {
     const user = await viewer();
     await follow(user.id, 1, "tv", "planning");

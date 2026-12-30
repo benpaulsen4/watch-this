@@ -16,9 +16,13 @@ import {
 } from "@/lib/db";
 
 export async function emptyDatabase(): Promise<void> {
-  await db.execute(
-    sql`truncate users, tmdb_cache, title_releases, episode_releases cascade`,
-  );
+  await db.transaction(async (tx) => {
+    // The cascade announces every table it reaches.
+    await tx.execute(sql`set local client_min_messages = warning`);
+    await tx.execute(
+      sql`truncate users, tmdb_cache, title_releases, episode_releases cascade`,
+    );
+  });
 }
 
 export async function addUser(user: Partial<NewUser> = {}): Promise<string> {

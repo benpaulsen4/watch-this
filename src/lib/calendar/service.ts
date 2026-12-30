@@ -23,17 +23,20 @@ import { sortEntries, toEpisodeEntries, toMovieEntries } from "./entries";
 import type { CalendarEntry, CalendarResponse, UndatedEntry } from "./types";
 
 const FETCH_PER_REQUEST = 20;
+/** Slow TMDB answers must not hold up the dates already stored. */
+const FETCH_BUDGET_MS = 8000;
 const OVER_STATUSES = ["Ended", "Canceled", "Released"];
 
 /** Fetches a batch of never-fetched titles and says how many are left. */
 async function fetchMissing(userId: string): Promise<number> {
   const missing = await listMissingTitles(userId);
   if (missing.length === 0) return 0;
-  const { refreshed } = await refreshTitles(
+  const { refreshed, leftOver } = await refreshTitles(
     missing.slice(0, FETCH_PER_REQUEST),
+    { deadline: Date.now() + FETCH_BUDGET_MS },
   );
-  // Without progress, asking again would only repeat the failures.
-  return refreshed > 0 ? missing.length - refreshed : 0;
+  // With no progress and nothing untried, asking again only repeats failures.
+  return refreshed > 0 || leftOver > 0 ? missing.length - refreshed : 0;
 }
 
 function loadTitles(userId: string, country: string | null) {
@@ -137,7 +140,8 @@ export async function getCalendar(
     if (contentType === ContentType.MOVIE) {
       const dates = toMovieEntries({ tmdbId, ...row, watched: completed });
       entries.push(...dates.filter((entry) => entry.date >= from));
-      if (dates.length === 0 && !over)
+      // A null status means TMDB has no such film.
+      if (dates.length === 0 && row.tmdbStatus !== null && !over)
         undated.push({ tmdbId, contentType: ContentType.MOVIE, season: null });
       continue;
     }

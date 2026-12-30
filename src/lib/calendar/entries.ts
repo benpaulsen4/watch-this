@@ -52,7 +52,7 @@ export function toEpisodeEntries(rows: EpisodeRow[]): EpisodesEntry[] {
       name: day.length === 1 ? realName(first.name) : null,
       wholeSeason: day.length > 1 && day.length === first.seasonSize,
       tag:
-        first.episode === 1
+        day.some((row) => row.episode === 1)
           ? "newSeason"
           : day.some((row) => row.isFinale)
             ? "seasonFinale"

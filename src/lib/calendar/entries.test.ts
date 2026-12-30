@@ -53,6 +53,10 @@ describe("toEpisodeEntries", () => {
     );
   });
 
+  it("tags a new season that starts with an episode 0", () => {
+    expect(toEpisodeEntries([row(0), row(1)])[0]!.tag).toBe("newSeason");
+  });
+
   it("tags a premiere before a finale", () => {
     const tagOf = (...rows: EpisodeRow[]) => toEpisodeEntries(rows)[0]!.tag;
     expect(tagOf(row(1), row(2, { isFinale: true }))).toBe("newSeason");

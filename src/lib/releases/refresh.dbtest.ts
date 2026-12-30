@@ -117,6 +117,20 @@ describe("refreshTitle", () => {
     expect(await storedSeasons()).toEqual([1, 2]);
   });
 
+  it("keeps the episodes of a season whose episode count lags at zero", async () => {
+    details.mockResolvedValue(
+      show({
+        seasons: [
+          { season_number: 1, air_date: "2020-01-01", episode_count: 0 },
+        ],
+      }),
+    );
+    season.mockResolvedValue({ episodes: [episode(1)] } as any);
+    await refreshTitle(SHOW);
+
+    expect(await storedSeasons()).toEqual([1]);
+  });
+
   it("removes every episode of a show TMDB no longer has", async () => {
     await addEpisode(100, 1, 1, "2027-01-01");
     details.mockRejectedValue(tmdbError(404));
