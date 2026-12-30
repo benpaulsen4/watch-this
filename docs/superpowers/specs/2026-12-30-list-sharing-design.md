@@ -260,6 +260,10 @@ the owner, up to four of the newest posters, and what joining means:
 The last one differs because people who can only view receive synced changes but
 never cause them.
 
+One more line follows, whatever the access: "You may appear in other members'
+Series Finale, and they may appear in yours." Sharing those statistics is on by
+default, and Profile has the setting to turn it off.
+
 Posters sit beside the text from `md` and in one row above it on phones. With no
 posters, the text stands alone.
 
@@ -406,14 +410,16 @@ Test-driven, following [the testing overview](../../testing/overview.md).
 
 ## 10. Rollout
 
-A stack of three PRs on top of the foundation, merged together from the bottom.
-Each leaves the app working on its own.
+A stack of four PRs on top of the foundation, merged together from the bottom.
+Each leaves the app working on its own. The server work (access levels, the
+migration, the invite service and routes, `safeRedirect`) became a PR of its own,
+below these three. Run the migration before the new code goes live.
 
-1. **Public list view.** Access levels, the public page, title details,
-   `noindex`, `safeRedirect` and the `mode` parameter. The public switch stays in
+1. **Public list view.** The public page, title details, `noindex` and the
+   `mode` parameter. The public switch stays in
    List Settings for now, with corrected text.
-2. **Invites and auth page.** The migration, invite service and routes, invite
-   page, auth redesign, analytics redaction.
+2. **Invites and auth page.** The invite page, auth redesign, analytics
+   redaction.
 3. **Share dialog.** `Modal` header, `ShareListModal`, leaving a list, the public
    switch moving out of List Settings, help articles.
 
