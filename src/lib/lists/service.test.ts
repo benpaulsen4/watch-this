@@ -1,3 +1,4 @@
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../db", () => {
@@ -8,12 +9,20 @@ vi.mock("../db", () => {
   };
 
   const insertCalls: Array<{ table: any; payload: any }> = [];
+  const whereCalls: any[] = [];
+  const leftJoinCalls: any[] = [];
 
   const chain: any = {
     from: () => chain,
     innerJoin: () => chain,
-    leftJoin: () => chain,
-    where: () => chain,
+    leftJoin: (table: any) => {
+      leftJoinCalls.push(table);
+      return chain;
+    },
+    where: (condition: any) => {
+      whereCalls.push(condition);
+      return chain;
+    },
     groupBy: () => Promise.resolve(resultsQueue.shift()),
     orderBy: () => Promise.resolve(resultsQueue.shift()),
     limit: () => Promise.resolve(resultsQueue.shift()),
@@ -69,8 +78,12 @@ vi.mock("../db", () => {
   };
   (db as any).__setMockResults = setResults;
   (db as any).__getInsertCalls = () => insertCalls.slice();
+  (db as any).__getWhereCalls = () => whereCalls.slice();
+  (db as any).__getLeftJoinCalls = () => leftJoinCalls.slice();
   (db as any).__resetInserts = () => {
     insertCalls.length = 0;
+    whereCalls.length = 0;
+    leftJoinCalls.length = 0;
     (db as any).__txShouldFail = false;
     (db as any).__activityInsertShouldFail = false;
     db.select.mockClear();
@@ -887,18 +900,44 @@ describe("lists service", () => {
     expect(res).toBe("notFound");
   });
 
-  it("getListItems shows a signed-out visitor a public list without status", async () => {
-    const { getAllCachedContent } = await import("../tmdb/cache-utils");
+  async function itemsQuery(
+    viewer: string | null,
+    watchStatus?: ("watching" | "none")[],
+  ) {
+    (db as any).__resetInserts();
     (db as any).__setMockResults([
-      [{ ownerId: "owner-2", isPublic: true }],
+      [{ ownerId: viewer ?? "owner-2", isPublic: true }],
       [{ id: "itm-1", tmdbId: 100, contentType: "movie", createdAt: now }],
     ]);
+    const res = await getListItems(viewer, "list-10", watchStatus);
+    // The last where() is the items query; the ones before it resolve access.
+    const where = (db as any).__getWhereCalls().at(-1);
+    return {
+      res,
+      where: new PgDialect().sqlToQuery(where),
+      joins: (db as any).__getLeftJoinCalls().length,
+    };
+  }
 
-    const res = await getListItems(null, "list-10", ["watching"]);
+  it("getListItems shows a signed-out visitor a public list without status", async () => {
+    const { getAllCachedContent } = await import("../tmdb/cache-utils");
+    const unfiltered = await itemsQuery(null);
+    const filtered = await itemsQuery(null, ["watching", "none"]);
 
-    if (res === "notFound") throw new Error("unexpected error");
-    expect(res.items).toHaveLength(1);
+    if (filtered.res === "notFound") throw new Error("unexpected error");
+    expect(filtered.res.items).toHaveLength(1);
+    expect(filtered.where).toEqual(unfiltered.where);
+    expect(filtered.joins).toBe(0);
     expect(getAllCachedContent).toHaveBeenLastCalledWith(expect.anything(), null);
+  });
+
+  it("getListItems filters a signed-in user by their watch status", async () => {
+    const unfiltered = await itemsQuery(userId);
+    const filtered = await itemsQuery(userId, ["watching"]);
+
+    expect(unfiltered.where.params).not.toContain("watching");
+    expect(filtered.where.params).toContain("watching");
+    expect(filtered.joins).toBe(1);
   });
 
   it("getListItems hides a private list from a signed-out visitor", async () => {

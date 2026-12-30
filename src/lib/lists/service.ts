@@ -297,16 +297,20 @@ export async function getListItems(
         createdAt: listItems.createdAt,
       })
       .from(listItems)
-      .leftJoin(
+      .where(and(...conditions))
+      .$dynamic();
+
+    // Watch status is per user, so there is nothing to join for a visitor.
+    if (userId) {
+      query = query.leftJoin(
         userContentStatus,
         and(
           eq(listItems.tmdbId, userContentStatus.tmdbId),
           eq(listItems.contentType, userContentStatus.contentType),
-          userId ? eq(userContentStatus.userId, userId) : sql`false`
+          eq(userContentStatus.userId, userId)
         )
-      )
-      .where(and(...conditions))
-      .$dynamic();
+      );
+    }
 
     // Apply sort order
     if (sortOrder === "descending") {

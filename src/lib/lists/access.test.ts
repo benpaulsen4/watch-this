@@ -1,17 +1,28 @@
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { results } = vi.hoisted(() => ({ results: [] as unknown[][] }));
+const { results, conditions } = vi.hoisted(() => ({
+  results: [] as unknown[][],
+  conditions: [] as unknown[],
+}));
 
-vi.mock("../db", () => {
+vi.mock("../db", async () => {
+  // Real tables, so the captured conditions render with their column names.
+  const { lists, listCollaborators } =
+    await vi.importActual<typeof import("../db/schema")>("../db/schema");
   const chain = {
     from: () => chain,
-    where: () => chain,
+    where: (condition: unknown) => {
+      conditions.push(condition);
+      return chain;
+    },
     limit: async () => results.shift() ?? [],
   };
   return {
     db: { select: () => chain },
-    lists: {},
-    listCollaborators: {},
+    lists,
+    listCollaborators,
     PermissionLevel: { COLLABORATOR: "collaborator", VIEWER: "viewer" },
   };
 });
@@ -24,6 +35,18 @@ const publicList = { ownerId: "owner", isPublic: true };
 describe("getListAccess", () => {
   beforeEach(() => {
     results.length = 0;
+    conditions.length = 0;
+  });
+
+  it("looks up membership for this list and this user only", async () => {
+    results.push([privateList], []);
+    await getListAccess("u1", "list-1");
+
+    const query = new PgDialect().sqlToQuery(conditions[1] as SQL);
+    expect(query.sql).toBe(
+      '("list_collaborators"."list_id" = $1 and "list_collaborators"."user_id" = $2)',
+    );
+    expect(query.params).toEqual(["list-1", "u1"]);
   });
 
   it.each<[string, string | null, object[], object[], ListAccess | null]>([

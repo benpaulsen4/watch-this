@@ -53,7 +53,7 @@ List UI and API responses are hydrated from the TMDB cache (`tmdb_cache`) and en
 
 ## Access Control
 
-Every `/api/lists/*` route requires a session through `authedRoute`. What the person may then do with a list comes from [getListAccess](../../src/lib/lists/access.ts), which returns one of:
+Every `/api/lists/*` route requires a session through `authedRoute`. The table below is what the person may then do with a list, in the terms of [getListAccess](../../src/lib/lists/access.ts). `getListItems` and `listListCollaborators` use it; the other service functions still check ownership or membership themselves.
 
 | Access | Who | Read items | Change items | Manage |
 | --- | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ Every `/api/lists/*` route requires a session through `authedRoute`. What the pe
 | `visitor` | Signed in, not a member, public list | Yes | No | No |
 | `anonymous` | Signed out, public list | Yes, without watch status | No | No |
 
-It returns null for a private list and for a list that does not exist. Callers must not reveal which.
+`getListAccess` returns null for a private list and for a list that does not exist. Callers must not reveal which.
 
 - **Manage** covers settings, deletion, and adding, changing or removing members.
 - Members can read the member list. A visitor gets the same `notFound` as for a missing list.
