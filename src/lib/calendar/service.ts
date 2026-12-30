@@ -23,7 +23,7 @@ import { sortEntries, toEpisodeEntries, toMovieEntries } from "./entries";
 import type { CalendarEntry, CalendarResponse, UndatedEntry } from "./types";
 
 const FETCH_PER_REQUEST = 20;
-/** Slow TMDB answers must not hold up the dates already stored. */
+/** No new fetch starts after this; one already running is still awaited. */
 const FETCH_BUDGET_MS = 8000;
 const OVER_STATUSES = ["Ended", "Canceled", "Released"];
 

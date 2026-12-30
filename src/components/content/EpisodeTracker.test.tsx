@@ -205,16 +205,27 @@ describe("EpisodeTracker", () => {
       });
     });
 
-    it("resets unaired episodes along with the rest", async () => {
+    it("resets only the ticked episodes, aired or not", async () => {
       seasonsData.season.episodes[1].air_date = null;
+      seasonsData.season.episodes.push(
+        { ...seasonsData.season.episodes[0], episode_number: 3 },
+      );
       await renderTicked(1, 2);
 
       await userEvent.click(screen.getByRole("button", { name: "Reset" }));
 
-      expect(sentBody("PUT").episodes).toMatchObject([
-        { episodeNumber: 1, watched: false },
-        { episodeNumber: 2, watched: false },
+      expect(sentBody("PUT").episodes).toEqual([
+        { seasonNumber: 1, episodeNumber: 1, watched: false },
+        { seasonNumber: 1, episodeNumber: 2, watched: false },
       ]);
+    });
+
+    it("offers no Reset when nothing is ticked", async () => {
+      await renderTicked();
+
+      expect(
+        screen.queryByRole("button", { name: "Reset" }),
+      ).not.toBeInTheDocument();
     });
 
     it("skips an undated episode on Mark All", async () => {

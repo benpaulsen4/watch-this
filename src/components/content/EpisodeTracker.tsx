@@ -211,7 +211,7 @@ export function EpisodeTracker({
     });
   };
 
-  // Marking covers aired episodes only; resetting covers them all.
+  // Marking covers aired episodes; resetting covers ticked ones, aired or not.
   const toggleSeasonMutation = useMutation({
     mutationFn: async (payload: {
       seasonNumber: number;
@@ -238,17 +238,18 @@ export function EpisodeTracker({
     );
     if (!seasonData) return;
     try {
-      const episodes = seasonData.season.episodes
-        .filter(
-          (ep) =>
-            !markAsWatched ||
-            (ep.air_date && new Date(ep.air_date) < new Date()),
-        )
-        .map((ep) => ({
-          seasonNumber,
-          episodeNumber: ep.episode_number,
-          watched: markAsWatched,
-        }));
+      const targets = markAsWatched
+        ? seasonData.season.episodes
+            .filter((ep) => ep.air_date && new Date(ep.air_date) < new Date())
+            .map((ep) => ep.episode_number)
+        : seasonData.watchStatuses
+            .filter((status) => status.watched)
+            .map((status) => status.episodeNumber);
+      const episodes = targets.map((episodeNumber) => ({
+        seasonNumber,
+        episodeNumber,
+        watched: markAsWatched,
+      }));
       await toggleSeasonMutation.mutateAsync({ seasonNumber, episodes });
     } catch (err) {
       console.error("Error updating season status:", err);
