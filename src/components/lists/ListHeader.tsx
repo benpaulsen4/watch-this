@@ -69,14 +69,16 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
               <Settings className="mr-2 h-4 w-4" />
               Settings
             </Button>
-            <Button
-              onClick={() => router.push("/search")}
-              aria-label="Add Content"
-            >
-              <Plus className="mr-2 h-5 w-5" />
-              Add
-              <span className="ml-1 hidden sm:inline">Content</span>
-            </Button>
+            {list.access !== "viewer" && (
+              <Button
+                onClick={() => router.push("/search")}
+                aria-label="Add Content"
+              >
+                <Plus className="mr-2 h-5 w-5" />
+                Add
+                <span className="ml-1 hidden sm:inline">Content</span>
+              </Button>
+            )}
           </>
         }
       />

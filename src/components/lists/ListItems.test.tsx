@@ -21,8 +21,10 @@ vi.mock("@/lib/lists/service", () => ({
 }));
 
 vi.mock("./ListItemWrapper", () => ({
-  ListItemWrapper: ({ content }: any) => (
-    <div data-testid="list-item">{content.title}</div>
+  ListItemWrapper: ({ content, readOnly }: any) => (
+    <div data-testid="list-item" data-read-only={readOnly}>
+      {content.title}
+    </div>
   ),
 }));
 
@@ -37,17 +39,74 @@ describe("ListItems", () => {
     (getCurrentUser as any).mockResolvedValue(mockUser);
   });
 
-  it("returns null if user not found", async () => {
+  const items = [
+    {
+      listItemId: "i1",
+      createdAt: "2023-01-01",
+      tmdbId: 100,
+      contentType: "movie",
+      title: "Movie 1",
+      posterPath: "/1.jpg",
+    },
+    {
+      listItemId: "i2",
+      createdAt: "2023-01-02",
+      tmdbId: 101,
+      contentType: "tv",
+      title: "Show 1",
+      posterPath: null,
+    },
+  ];
+
+  it("gives a signed-out visitor read-only cards and the closing panel", async () => {
     (getCurrentUser as any).mockResolvedValue(null);
-    const result = await ListItems({ listId: "list-1" });
-    expect(result).toBeNull();
+    (getListItems as any).mockResolvedValue({ items });
+
+    render(await ListItems({ listId: "list-1", access: "anonymous" }));
+
+    expect(getListItems).toHaveBeenCalledWith(
+      null,
+      "list-1",
+      undefined,
+      undefined,
+    );
+    for (const card of screen.getAllByTestId("list-item")) {
+      expect(card).toHaveAttribute("data-read-only", "true");
+    }
+    expect(
+      screen.getByRole("link", { name: "Create Your Own List" }),
+    ).toBeInTheDocument();
   });
+
+  it("gives a signed-in visitor normal cards and no panel", async () => {
+    (getListItems as any).mockResolvedValue({ items });
+
+    render(await ListItems({ listId: "list-1", access: "visitor" }));
+
+    expect(screen.getAllByTestId("list-item")[0]).toHaveAttribute(
+      "data-read-only",
+      "false",
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it.each(["viewer", "visitor", "anonymous"] as const)(
+    "offers %s nothing to add to an empty list",
+    async (access) => {
+      (getListItems as any).mockResolvedValue({ items: [] });
+
+      render(await ListItems({ listId: "list-1", access }));
+
+      expect(screen.getByText("Nothing here")).toBeInTheDocument();
+      expect(screen.queryByText("Add Content")).not.toBeInTheDocument();
+    },
+  );
 
   it("renders error message if getListItems returns notFound", async () => {
     (getListItems as any).mockResolvedValue("notFound");
 
     // Call component function directly or render result
-    const result = await ListItems({ listId: "list-1" });
+    const result = await ListItems({ listId: "list-1", access: "owner" });
     render(result);
 
     expect(screen.getByText("Error loading items")).toBeInTheDocument();
@@ -56,46 +115,18 @@ describe("ListItems", () => {
   it("renders empty state when no items", async () => {
     (getListItems as any).mockResolvedValue({ items: [] });
 
-    const result = await ListItems({ listId: "list-1" });
+    const result = await ListItems({ listId: "list-1", access: "owner" });
     render(result);
 
     expect(screen.getByText("No content found")).toBeInTheDocument();
     expect(screen.getByText("Add Content")).toBeInTheDocument();
   });
 
-  it("renders items when found", async () => {
-    const items = [
-      {
-        listItemId: "item-1",
-        createdAt: "2023-01-01",
-        id: 100,
-        title: "Movie 1",
-        contentType: "movie",
-      },
-      {
-        listItemId: "item-2",
-        createdAt: "2023-01-02",
-        id: 101,
-        title: "Show 1",
-        contentType: "tv",
-      },
-    ];
-    (getListItems as any).mockResolvedValue({ items });
-
-    const result = await ListItems({ listId: "list-1" });
-    render(result);
-
-    const renderedItems = screen.getAllByTestId("list-item");
-    expect(renderedItems).toHaveLength(2);
-    expect(renderedItems[0]).toHaveTextContent("Movie 1");
-    expect(renderedItems[1]).toHaveTextContent("Show 1");
-  });
-
   it("passes filters to getListItems", async () => {
     (getListItems as any).mockResolvedValue({ items: [] });
 
     await ListItems({
-      listId: "list-1",
+      listId: "list-1", access: "owner",
       watchStatus: ["planning"],
       sortOrder: "descending",
     });

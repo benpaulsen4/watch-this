@@ -117,7 +117,7 @@ describe("ListHeader", () => {
     expect(screen.getByText("Owner controls")).toBeInTheDocument();
   });
 
-  it("gives a member no owner controls", async () => {
+  it("gives someone who can only view no owner controls or Add Content", async () => {
     const user = userEvent.setup();
     render(
       <ListHeader initialList={{ ...initialList, access: "viewer" } as any} />,
@@ -126,6 +126,9 @@ describe("ListHeader", () => {
     await user.click(screen.getByRole("button", { name: /settings/i }));
 
     expect(screen.queryByText("Owner controls")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add Content" }),
+    ).not.toBeInTheDocument();
   });
 
   it("navigates to search on add content click", async () => {

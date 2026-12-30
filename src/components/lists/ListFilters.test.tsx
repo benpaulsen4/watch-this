@@ -68,6 +68,15 @@ describe("ListFilters", () => {
     );
   });
 
+  it("leaves a signed-out visitor only the sort control, with its label", () => {
+    (useSearchParams as any).mockReturnValue(new URLSearchParams());
+
+    render(<ListFilters listType="mixed" showStatus={false} />);
+
+    expect(screen.queryByTestId("status-selector")).not.toBeInTheDocument();
+    expect(screen.getByText("Oldest first")).not.toHaveClass("sr-only");
+  });
+
   it("updates sort order when button is clicked", async () => {
     const user = userEvent.setup();
     const searchParams = new URLSearchParams();

@@ -5,7 +5,7 @@ WatchThis uses the Next.js App Router with route groups to separate public and a
 ## Route Groups
 
 - **Public**: `src/app/(public)` contains public routes and layout.
-- **Authenticated**: `src/app/(authenticated)` contains protected pages, each guarded by `requireUser`.
+- **Authenticated**: `src/app/(authenticated)` contains protected pages, each guarded by `requireUser`. A public list is the exception: `/lists/[id]` renders it for anyone, and calls `requireUser` only when the list is not available.
 - **Shell**: `src/app/(authenticated)/(shell)` contains the pages with the app's navigation. The Series Finale story is full screen, so it sits outside.
 
 Route-group directory names (like `(authenticated)`) are not part of the URL path; they are only for organization. For example, `src/app/(authenticated)/(shell)/dashboard/page.tsx` routes to `/dashboard`.
@@ -26,7 +26,7 @@ There are two distinct enforcement layers:
 - **API protection** is enforced on the server by `authedRoute`, which authenticates through `withAuth` before validating any input.
 - **Page protection** is enforced during each authenticated page's server render by `requireUser(pathname)`, which redirects to `/auth?redirect=<path>`. If the session expires while a page is open, `AuthProvider` refreshes the route so the same check runs.
 
-The shell layout reads the same session to draw the navigation, but it never redirects: guarding stays with the page, and a page readable without an account would get the signed-out bar. Both read the session through `getSessionUser`, which is wrapped in React's `cache`, so one render does one lookup.
+The shell layout reads the same session to draw the navigation, but it never redirects: guarding stays with the page, and a public list opened without an account gets the signed-out bar. A page can override which navigation item is marked by rendering [NavSelection](../../src/components/shell/NavSelection.tsx). Both read the session through `getSessionUser`, which is wrapped in React's `cache`, so one render does one lookup.
 
 Relevant code:
 

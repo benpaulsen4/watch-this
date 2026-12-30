@@ -72,6 +72,16 @@ Every `/api/lists/*` route requires a session through `authedRoute`. The table b
 - `getList` returns the caller's `access`. Someone who is not a member gets only the name, description, type, item count and owner's username.
 - Recommendations are for members only.
 
+## Public Lists
+
+`/lists/[id]` is one page for every level of access ([page.tsx](../../src/app/%28authenticated%29/%28shell%29/lists/%5Bid%5D/page.tsx)).
+
+- **Signed out**: read-only cards, and title details that make no requests ([PublicContentDetails](../../src/components/content/PublicContentDetails.tsx)), because the routes behind the full dialog need a session.
+- **Visitor**: the normal cards and dialog, since tracking a title does not change the list.
+- **No access**: signed out goes to `/auth`, signed in gets a 404. Private and missing lists look the same.
+- `?open=<contentType>-<tmdbId>` opens that title and is then removed from the address ([ContentCard](../../src/components/content/ContentCard.tsx)). It brings someone back to a title after signing in.
+- Lists are never indexed. The page sends `noindex`, and `/lists` stays out of `robots.txt` because a crawler that may not load a page never sees its `noindex`. A private list's name never appears in the metadata.
+
 ## Settings & Invariants
 
 - **List type enforcement**: adding an item is rejected if the list is not compatible with the item’s `contentType` (`movies` ↔ `movie`, `tv` ↔ `tv`) ([createListItem](../../src/lib/lists/service.ts)).
