@@ -53,17 +53,21 @@ List UI and API responses are hydrated from the TMDB cache (`tmdb_cache`) and en
 
 ## Access Control
 
-Lists have two distinct concerns:
+Every `/api/lists/*` route requires a session through `authedRoute`. What the person may then do with a list comes from [getListAccess](../../src/lib/lists/access.ts), which returns one of:
 
-1. **API auth**: all `/api/lists/*` routes are protected by `authedRoute`, so requests require an authenticated session.
-2. **List authorization**: within services, reads and writes are constrained by list membership.
+| Access | Who | Read items | Change items | Manage |
+| --- | --- | --- | --- | --- |
+| `owner` | Created the list | Yes | Yes | Yes |
+| `collaborator` | Member who can edit | Yes | Yes | No |
+| `viewer` | Member who can view | Yes | No | No |
+| `visitor` | Signed in, not a member, public list | Yes | No | No |
+| `anonymous` | Signed out, public list | Yes, without watch status | No | No |
 
-Authorization rules (as implemented today):
+It returns null for a private list and for a list that does not exist. Callers must not reveal which.
 
-- **Read list metadata / items**: allowed if user is list owner, collaborator, or the list is `isPublic=true` ([getList](../../src/lib/lists/service.ts), [getListItems](../../src/lib/lists/service.ts)).
-- **Mutate list metadata**: owner-only ([createList](../../src/lib/lists/service.ts), [updateList](../../src/lib/lists/service.ts), [deleteList](../../src/lib/lists/service.ts)).
-- **Mutate list items**: owner or collaborator with `permissionLevel=collaborator` ([createListItem](../../src/lib/lists/service.ts), [deleteListItem](../../src/lib/lists/service.ts)).
-- **Manage collaborators**: owner-only ([listListCollaborators](../../src/lib/lists/service.ts), [createListCollaborator](../../src/lib/lists/service.ts), [updateListCollaborator](../../src/lib/lists/service.ts), [deleteListCollaborator](../../src/lib/lists/service.ts)).
+- **Manage** covers settings, deletion, and adding, changing or removing members.
+- Members can read the member list. A visitor gets the same `notFound` as for a missing list.
+- `getListItems` accepts a null user for signed-out visitors. The API routes never pass one.
 
 ## Settings & Invariants
 
@@ -86,7 +90,7 @@ All endpoints below require authentication (`authedRoute`).
 | `/api/lists/:id/items`                 | `GET`    | Get list items (hydrated + status-enriched)  |
 | `/api/lists/:id/items`                 | `POST`   | Add an item (owner/collaborator)             |
 | `/api/lists/:id/items/:itemId`         | `DELETE` | Remove an item (owner/collaborator)          |
-| `/api/lists/:id/collaborators`         | `GET`    | List collaborators (owner-only)              |
+| `/api/lists/:id/collaborators`         | `GET`    | List collaborators (members)                 |
 | `/api/lists/:id/collaborators`         | `POST`   | Add collaborator by username (owner-only)    |
 | `/api/lists/:id/collaborators/:userId` | `PUT`    | Update collaborator permission (owner-only)  |
 | `/api/lists/:id/collaborators/:userId` | `DELETE` | Remove collaborator (owner-only)             |

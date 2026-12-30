@@ -34,6 +34,7 @@ import {
   getAllCachedContent,
   getCachedContent,
 } from "../tmdb/cache-utils";
+import { getListAccess, isListMember } from "./access";
 import {
   Collaborator,
   CreateCollaboratorInput,
@@ -255,42 +256,20 @@ export async function getList(
   }
 }
 
+/** A null user is a signed-out visitor: public lists only, with no watch status. */
 export async function getListItems(
-  userId: string,
+  userId: string | null,
   listId: string,
   watchStatus?: (WatchStatusEnum | "none")[],
   sortOrder: "ascending" | "descending" = "ascending"
 ): Promise<GetListItemsResponse | "notFound"> {
   try {
-    // Check if user has access to this list (owner or collaborator)
-    const [listData] = await db
-      .select({
-        id: lists.id,
-        ownerId: lists.ownerId,
-        isPublic: lists.isPublic,
-      })
-      .from(lists)
-      .leftJoin(listCollaborators, eq(listCollaborators.listId, lists.id))
-      .where(
-        and(
-          eq(lists.id, listId),
-          or(
-            eq(lists.ownerId, userId),
-            eq(listCollaborators.userId, userId),
-            eq(lists.isPublic, true)
-          )
-        )
-      )
-      .limit(1);
-
-    if (!listData) {
-      return "notFound";
-    }
+    if (!(await getListAccess(userId, listId))) return "notFound";
 
     const conditions = [eq(listItems.listId, listId)];
 
     // Apply watch status filter
-    if (watchStatus && watchStatus.length > 0) {
+    if (userId && watchStatus && watchStatus.length > 0) {
       const statuses = watchStatus.filter(
         (s) => s !== "none"
       ) as WatchStatusEnum[];
@@ -323,7 +302,7 @@ export async function getListItems(
         and(
           eq(listItems.tmdbId, userContentStatus.tmdbId),
           eq(listItems.contentType, userContentStatus.contentType),
-          eq(userContentStatus.userId, userId)
+          userId ? eq(userContentStatus.userId, userId) : sql`false`
         )
       )
       .where(and(...conditions))
@@ -727,14 +706,8 @@ export async function deleteListItem(
 export async function listListCollaborators(
   userId: string,
   listId: string
-): Promise<ListCollaboratorsResponse | "notFound" | "forbidden"> {
-  const [listData] = await db
-    .select({ id: lists.id, ownerId: lists.ownerId })
-    .from(lists)
-    .where(eq(lists.id, listId))
-    .limit(1);
-  if (!listData) return "notFound";
-  if (listData.ownerId !== userId) return "forbidden";
+): Promise<ListCollaboratorsResponse | "notFound"> {
+  if (!isListMember(await getListAccess(userId, listId))) return "notFound";
 
   const rows = await db
     .select({

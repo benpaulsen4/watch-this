@@ -136,13 +136,7 @@ export const listListCollaborators = defineContract({
   label: "Get collaborators",
   schemas: schemas<typeof listListCollaboratorsSchemas>(),
   response: type<ListCollaboratorsResponse>(),
-  errors: {
-    notFound: LIST_NOT_FOUND,
-    forbidden: {
-      status: 403,
-      message: "Only the list owner can view collaborators",
-    },
-  },
+  errors: { notFound: LIST_NOT_FOUND },
 });
 
 export const createListCollaborator = defineContract({

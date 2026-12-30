@@ -577,10 +577,20 @@ describe("lists service", () => {
     expect(activity.payload.tmdbId).toBe(11);
   });
 
-  it("listListCollaborators returns forbidden for non-owner", async () => {
-    (db as any).__setMockResults([[{ id: "list-6", ownerId: "owner-2" }]]);
+  it("listListCollaborators hides members from a visitor to a public list", async () => {
+    (db as any).__setMockResults([[{ ownerId: "owner-2", isPublic: true }], []]);
     const res = await listListCollaborators(userId, "list-6");
-    expect(res).toBe("forbidden");
+    expect(res).toBe("notFound");
+  });
+
+  it("listListCollaborators is readable by a member who can only view", async () => {
+    (db as any).__setMockResults([
+      [{ ownerId: "owner-2", isPublic: false }],
+      [{ permissionLevel: "viewer" }],
+      [],
+    ]);
+    const res = await listListCollaborators(userId, "list-6");
+    expect(res).toEqual({ collaborators: [] });
   });
 
   it("listListCollaborators returns collaborators", async () => {
@@ -874,6 +884,26 @@ describe("lists service", () => {
     (db as any).__setMockResults([[]]); // empty list data
 
     const res = await getListItems(userId, "list-missing");
+    expect(res).toBe("notFound");
+  });
+
+  it("getListItems shows a signed-out visitor a public list without status", async () => {
+    const { getAllCachedContent } = await import("../tmdb/cache-utils");
+    (db as any).__setMockResults([
+      [{ ownerId: "owner-2", isPublic: true }],
+      [{ id: "itm-1", tmdbId: 100, contentType: "movie", createdAt: now }],
+    ]);
+
+    const res = await getListItems(null, "list-10", ["watching"]);
+
+    if (res === "notFound") throw new Error("unexpected error");
+    expect(res.items).toHaveLength(1);
+    expect(getAllCachedContent).toHaveBeenLastCalledWith(expect.anything(), null);
+  });
+
+  it("getListItems hides a private list from a signed-out visitor", async () => {
+    (db as any).__setMockResults([[{ ownerId: "owner-2", isPublic: false }]]);
+    const res = await getListItems(null, "list-10");
     expect(res).toBe("notFound");
   });
 

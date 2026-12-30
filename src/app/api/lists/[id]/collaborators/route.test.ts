@@ -48,17 +48,17 @@ function put(body: string, userId?: string) {
 }
 
 describe("GET collaborators", () => {
-  it.each([
-    ["notFound", 404, "List not found"],
-    ["forbidden", 403, "Only the list owner can view collaborators"],
-  ])("maps %s to %i", async (code, status, error) => {
-    listListCollaborators.mockResolvedValue(code);
+  it("answers 404 to anyone who is not a member", async () => {
+    listListCollaborators.mockResolvedValue("notFound");
     const response = await collection.GET(
       new NextRequest(BASE, { headers }),
       listContext,
     );
-    expect(response.status).toBe(status);
-    await expect(response.json()).resolves.toEqual({ error, code });
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toEqual({
+      error: "List not found",
+      code: "notFound",
+    });
   });
 
   it("returns the service's result", async () => {
