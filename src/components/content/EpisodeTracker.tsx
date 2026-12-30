@@ -211,7 +211,7 @@ export function EpisodeTracker({
     });
   };
 
-  // Mark all (aired) episodes in a season as watched/unwatched
+  // Marking covers aired episodes only; resetting covers them all.
   const toggleSeasonMutation = useMutation({
     mutationFn: async (payload: {
       seasonNumber: number;
@@ -239,7 +239,11 @@ export function EpisodeTracker({
     if (!seasonData) return;
     try {
       const episodes = seasonData.season.episodes
-        .filter((ep) => ep.air_date && new Date(ep.air_date) < new Date())
+        .filter(
+          (ep) =>
+            !markAsWatched ||
+            (ep.air_date && new Date(ep.air_date) < new Date()),
+        )
         .map((ep) => ({
           seasonNumber,
           episodeNumber: ep.episode_number,
@@ -446,7 +450,7 @@ export function EpisodeTracker({
                               isWatched,
                             )
                           }
-                          disabled={isUpdating || isInFuture}
+                          disabled={isUpdating || (isInFuture && !isWatched)}
                           className={cn(
                             "flex-shrink-0 w-6 h-6 rounded-full border-2 transition-colors",
                             "flex items-center justify-center",
@@ -454,7 +458,7 @@ export function EpisodeTracker({
                               ? "bg-green-500 border-green-500 text-white"
                               : "border-gray-500 hover:border-gray-400",
                             isUpdating && "opacity-50 cursor-not-allowed",
-                            isInFuture && "cursor-not-allowed",
+                            isInFuture && !isWatched && "cursor-not-allowed",
                           )}
                         >
                           {isUpdating ? (
