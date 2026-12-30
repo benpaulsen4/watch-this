@@ -1,6 +1,6 @@
-import { House, List, type LucideIcon, Search } from "lucide-react";
+import { Calendar, House, List, type LucideIcon, Search } from "lucide-react";
 
-export type NavKey = "home" | "lists" | "discover" | "profile";
+export type NavKey = "home" | "lists" | "calendar" | "discover" | "profile";
 
 export const NAV_ITEMS: Array<{
   key: NavKey;
@@ -10,6 +10,7 @@ export const NAV_ITEMS: Array<{
 }> = [
   { key: "home", label: "Home", href: "/dashboard", icon: House },
   { key: "lists", label: "Lists", href: "/lists", icon: List },
+  { key: "calendar", label: "Calendar", href: "/calendar", icon: Calendar },
   { key: "discover", label: "Discover", href: "/search", icon: Search },
 ];
 
@@ -17,6 +18,7 @@ const SECTIONS: Array<[path: string, key: NavKey]> = [
   ["/dashboard", "home"],
   ["/activity", "home"],
   ["/lists", "lists"],
+  ["/calendar", "calendar"],
   ["/search", "discover"],
   ["/profile", "profile"],
   ["/series-finale", "profile"],

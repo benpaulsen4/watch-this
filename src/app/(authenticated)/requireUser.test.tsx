@@ -202,6 +202,7 @@ describe("authenticated pages with no session", () => {
 
     const covered = [
       "/activity",
+      "/calendar",
       "/dashboard",
       "/lists",
       "/lists/[id]",
