@@ -292,7 +292,6 @@ export function StreamingPreferences() {
                 <div className="flex items-center gap-2">
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => setCurrentPage(currentPage - 1)}
                     disabled={currentPage === 1}
                     className="flex items-center gap-1"
@@ -305,7 +304,6 @@ export function StreamingPreferences() {
                   </span>
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => setCurrentPage(currentPage + 1)}
                     disabled={currentPage === totalPages}
                     className="flex items-center gap-1"
@@ -332,7 +330,6 @@ export function StreamingPreferences() {
           {streamingError && (
             <Button
               variant="outline"
-              size="sm"
               onClick={() => {
                 setError("");
                 refreshStreamingPreferences();

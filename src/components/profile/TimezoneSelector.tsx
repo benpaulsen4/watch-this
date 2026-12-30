@@ -146,7 +146,6 @@ export function TimezoneSelector({ user, onUserUpdate }: Props) {
                   onClick={handleSave}
                   disabled={saving || timezone === user.timezone}
                   loading={saving}
-                  size="sm"
                 >
                   <Check className="h-4 w-4 mr-2" />
                   Save
@@ -155,7 +154,6 @@ export function TimezoneSelector({ user, onUserUpdate }: Props) {
                   variant="outline"
                   onClick={handleCancel}
                   disabled={saving}
-                  size="sm"
                 >
                   <X className="h-4 w-4 mr-2" />
                   Cancel
@@ -172,7 +170,6 @@ export function TimezoneSelector({ user, onUserUpdate }: Props) {
               </p>
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => setIsEditing(true)}
               >
                 <Edit3 className="h-4 w-4 mr-2" />

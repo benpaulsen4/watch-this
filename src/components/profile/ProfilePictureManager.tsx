@@ -178,7 +178,6 @@ export function ProfilePictureManager({
                   onClick={handleSave}
                   disabled={!validateUrl(newUrl)}
                   loading={loading}
-                  size="sm"
                 >
                   <Check className="h-4 w-4 mr-2" />
                   Save
@@ -187,7 +186,6 @@ export function ProfilePictureManager({
                   variant="outline"
                   onClick={handleCancel}
                   disabled={loading}
-                  size="sm"
                 >
                   <X className="h-4 w-4 mr-2" />
                   Cancel
@@ -205,7 +203,6 @@ export function ProfilePictureManager({
               </p>
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => setIsEditing(true)}
               >
                 <Camera className="h-4 w-4 mr-2" />

@@ -180,7 +180,6 @@ export function DataExportImport() {
                   onClick={() => handleExport("json")}
                   disabled={exportLoading}
                   loading={exportLoading}
-                  size="sm"
                 >
                   <Database className="h-4 w-4 mr-2" />
                   Export as JSON
@@ -190,7 +189,6 @@ export function DataExportImport() {
                   onClick={() => handleExport("csv")}
                   disabled={exportLoading}
                   loading={exportLoading}
-                  size="sm"
                 >
                   <FileText className="h-4 w-4 mr-2" />
                   Export as ZIP (CSV files)
@@ -246,7 +244,6 @@ export function DataExportImport() {
                     <Button
                       onClick={handleImport}
                       disabled={importStatus === "uploading"}
-                      size="sm"
                     >
                       {importStatus === "uploading" ? (
                         <LoadingSpinner size="sm" className="mr-2" />
@@ -325,7 +322,12 @@ export function DataExportImport() {
                   )}
                 </div>
               </div>
-              <Button variant="ghost" size="sm" onClick={clearImportResult}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Dismiss"
+                onClick={clearImportResult}
+              >
                 <X className="h-4 w-4" />
               </Button>
             </div>

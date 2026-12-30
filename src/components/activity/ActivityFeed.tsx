@@ -82,7 +82,6 @@ export function ActivityFeed({ currentUsername }: ActivityFeedProps) {
           <h2 className="text-2xl font-bold text-gray-100">Activity</h2>
           <Button
             variant="outline"
-            size="sm"
             onClick={() => router.push("/activity")}
           >
             View All
@@ -107,7 +106,6 @@ export function ActivityFeed({ currentUsername }: ActivityFeedProps) {
           <h2 className="text-2xl font-bold text-gray-100">Activity</h2>
           <Button
             variant="outline"
-            size="sm"
             onClick={() => router.push("/activity")}
           >
             View All
@@ -128,7 +126,6 @@ export function ActivityFeed({ currentUsername }: ActivityFeedProps) {
         <h2 className="text-2xl font-bold text-gray-100">Activity</h2>
         <Button
           variant="outline"
-          size="sm"
           onClick={() => router.push("/activity")}
         >
           View All
@@ -167,12 +164,11 @@ export function ActivityFeed({ currentUsername }: ActivityFeedProps) {
             see activity here.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 justify-center">
-            <Button asChild size="sm">
+            <Button asChild>
               <Link href="/search">Discover Content</Link>
             </Button>
             <Button
               variant="outline"
-              size="sm"
               onClick={() => setShowCreateModal(true)}
             >
               Create List

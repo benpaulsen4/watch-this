@@ -21,7 +21,7 @@ export function UnavailableNotice({ period }: { period: string }) {
         Either that year is not over yet where you are, or you had not logged
         anything by then. Nothing to recap either way.
       </p>
-      <Button variant="outline" size="sm" className="mt-6" asChild>
+      <Button variant="outline" className="mt-6" asChild>
         <Link href={PROFILE_DATA_TAB}>Back to your profile</Link>
       </Button>
     </Card>
@@ -38,7 +38,7 @@ export function LoadFailedNotice({ onRetry }: { onRetry: () => void }) {
       <p className="text-sm text-gray-400">
         That recap could not be loaded. Try again in a moment.
       </p>
-      <Button variant="outline" size="sm" className="mt-6" onClick={onRetry}>
+      <Button variant="outline" className="mt-6" onClick={onRetry}>
         Retry
       </Button>
     </Card>

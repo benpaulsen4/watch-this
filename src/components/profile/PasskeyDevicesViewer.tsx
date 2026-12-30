@@ -167,7 +167,6 @@ export function PasskeyDevicesViewer() {
           <div className="flex gap-2">
             <Button
               variant="outline"
-              size="sm"
               onClick={() => refetch()}
               disabled={isLoading}
             >
@@ -176,7 +175,6 @@ export function PasskeyDevicesViewer() {
             </Button>
             <Button
               variant="default"
-              size="sm"
               onClick={startClaim}
               disabled={isInitiating}
             >
@@ -271,7 +269,6 @@ export function PasskeyDevicesViewer() {
                 </div>
                 <Button
                   variant="outline"
-                  size="sm"
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(claimInfo.magicLink);
@@ -318,7 +315,6 @@ export function PasskeyDevicesViewer() {
 
               <Button
                 variant="outline"
-                size="sm"
                 onClick={async () => {
                   try {
                     await api(devicesApi.cancelClaim, {

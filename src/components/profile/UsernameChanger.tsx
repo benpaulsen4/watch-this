@@ -155,7 +155,6 @@ export function UsernameChanger({ user, onUserUpdate }: UsernameChangerProps) {
                     newUsername === user.username
                   }
                   loading={loading}
-                  size="sm"
                 >
                   <Check className="h-4 w-4 mr-2" />
                   Save
@@ -164,7 +163,6 @@ export function UsernameChanger({ user, onUserUpdate }: UsernameChangerProps) {
                   variant="outline"
                   onClick={handleCancel}
                   disabled={loading}
-                  size="sm"
                 >
                   <X className="h-4 w-4 mr-2" />
                   Cancel
@@ -181,7 +179,6 @@ export function UsernameChanger({ user, onUserUpdate }: UsernameChangerProps) {
               </p>
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => setIsEditing(true)}
               >
                 <Edit3 className="h-4 w-4 mr-2" />
