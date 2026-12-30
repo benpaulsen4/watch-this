@@ -25,6 +25,7 @@ Related domains:
 - **List type**: constrains what items can be added: `movies`, `tv`, or `mixed`.
 - **List item**: membership row `(listId, tmdbId, contentType)` plus a timestamp for ordering.
 - **Collaborator**: a user with access to a list. Collaborators are tracked with a `permissionLevel` (`collaborator` / `viewer`). `viewer` is read-only for list content.
+- **Invite link**: lets up to a set number of people (1 to 25) join a list with a chosen permission level. Links last 7 days.
 - **Sync watch status**: if enabled, a user’s status/schedule/episode updates can propagate to other members of the shared list (see [Sync Watch Status](#sync-watch-status)).
 
 ## Data Model
@@ -53,7 +54,7 @@ List UI and API responses are hydrated from the TMDB cache (`tmdb_cache`) and en
 
 ## Access Control
 
-Every `/api/lists/*` route requires a session through `authedRoute`. The table below is what the person may then do with a list, in the terms of [getListAccess](../../src/lib/lists/access.ts). `getListItems` and `listListCollaborators` use it; the other service functions still check ownership or membership themselves.
+Every `/api/lists/*` route requires a session through `authedRoute`. The table below is what the person may then do with a list, in the terms of [getListAccess](../../src/lib/lists/access.ts). `getListItems`, `listListCollaborators` and the owner's [invite functions](../../src/lib/lists/invites.ts) use it; the other service functions still check ownership or membership themselves.
 
 | Access | Who | Read items | Change items | Manage |
 | --- | --- | --- | --- | --- |
@@ -93,7 +94,11 @@ All endpoints below require authentication (`authedRoute`).
 | `/api/lists/:id/collaborators`         | `GET`    | List collaborators (members)                 |
 | `/api/lists/:id/collaborators`         | `POST`   | Add collaborator by username (owner-only)    |
 | `/api/lists/:id/collaborators/:userId` | `PUT`    | Update collaborator permission (owner-only)  |
-| `/api/lists/:id/collaborators/:userId` | `DELETE` | Remove collaborator (owner-only)             |
+| `/api/lists/:id/collaborators/:userId` | `DELETE` | Remove collaborator (owner), or leave (self) |
+| `/api/lists/:id/invites`               | `GET`    | Unexpired invite links (owner-only)          |
+| `/api/lists/:id/invites`               | `POST`   | Create an invite link (owner-only)           |
+| `/api/lists/:id/invites/:inviteId`     | `DELETE` | Revoke an invite link (owner-only)           |
+| `/api/invites/:token/accept`           | `POST`   | Join a list from an invite link              |
 
 ### List Items Filtering
 
@@ -103,6 +108,18 @@ All endpoints below require authentication (`authedRoute`).
   - `none` means there is no `user_content_status` row for the current user
   - combining `none` with other statuses returns `(status IN ...) OR (status IS NULL)`
 - `sortOrder`: `ascending` (default) or `descending` (sorts by list item `created_at`)
+
+## Invite Links
+
+Service: [invites.ts](../../src/lib/lists/invites.ts). Tables: `list_invites` and `list_invite_uses`.
+
+- The token is 128 random bits, stored as is so the owner can show the link again. It only ever allows joining one list.
+- Accepting locks the invite row, so two people cannot take the last place.
+- Members and the owner are sent to the list without using a place, even when the link has expired.
+- Unknown, revoked, expired, full and already-used links all answer `invalid`. A response never says why a link does not work.
+- Each person can use a link once, so someone who joined with it and then left or was removed cannot return with the same one. A different active link still works.
+- Creating a link deletes that list's expired ones. There is no scheduled clean-up.
+- Someone added by username is not asked first, including on synced lists. That is by decision: only invite links ask.
 
 ## Flows
 
