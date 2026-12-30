@@ -916,8 +916,23 @@ describe("lists service", () => {
       });
     });
 
-    it("hides a private list from someone signed out", async () => {
-      (db as any).__setMockResults([[{ ownerId: "owner-2", isPublic: false }]]);
+    const privateAccess = [{ ownerId: "owner-2", isPublic: false }];
+
+    it.each([
+      ["someone signed out", null, [privateAccess]],
+      ["a signed-in stranger", userId, [privateAccess, []]],
+    ])("hides a private list from %s", async (_who, id, rows) => {
+      // The details say public, so only the access check can hide the list.
+      (db as any).__setMockResults([...rows, [details], [{ count: 5 }]]);
+      await expect(getList(id, "list-10")).resolves.toBe("notFound");
+    });
+
+    it("hides a list made private after the access check", async () => {
+      (db as any).__setMockResults([
+        access,
+        [{ ...details, isPublic: false }],
+        [{ count: 5 }],
+      ]);
       await expect(getList(null, "list-10")).resolves.toBe("notFound");
     });
   });

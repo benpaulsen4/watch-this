@@ -231,6 +231,8 @@ export async function getList(
     const itemCount = itemCountRow?.count ?? 0;
 
     if (!isListMember(access)) {
+      // The owner may have made it private since the access check.
+      if (!listData.isPublic) return "notFound";
       const { name, description, ownerUsername } = listData;
       return { access, name, description, listType, itemCount, ownerUsername };
     }
