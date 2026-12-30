@@ -17,11 +17,11 @@ const TAB_TITLE: Record<ProfileTab, string> = {
   streaming: "Streaming Preferences",
 };
 
-/** Each tab's button in the profile's sidebar. */
-const TAB_BUTTON: Record<ProfileTab, string> = {
+/** Each tab's button: a sidebar from lg, a row of tabs with a shorter label below it. */
+const TAB_BUTTON: Record<ProfileTab, string | RegExp> = {
   profile: "Profile",
   security: "Security",
-  data: "Data Management",
+  data: /^Data( Management)?$/,
   streaming: "Streaming",
 };
 
@@ -49,7 +49,7 @@ export async function openProfileTab(page: Page, tab: ProfileTab): Promise<boole
   return becomesVisible(tabTitle(page, tab), 15_000);
 }
 
-/** Switches tab with the sidebar button (no page load) and says whether it rendered. */
+/** Switches tab with its button (no page load) and says whether it rendered. */
 export async function clickProfileTab(page: Page, tab: ProfileTab): Promise<boolean> {
   await page.getByRole("button", { name: TAB_BUTTON[tab], exact: true }).click();
   return becomesVisible(tabTitle(page, tab), 15_000);
@@ -112,7 +112,7 @@ export function sessionPut(page: Page): Promise<Response> {
   );
 }
 
-/** The profile header's Logout button. */
+/** The profile heading's Logout button. */
 export function logoutButton(page: Page): Locator {
   return page.getByRole("button", { name: "Logout" });
 }

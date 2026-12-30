@@ -1,6 +1,13 @@
 "use client";
 
-import { LogOut, Settings, Shield, Tv,User as UserIcon } from "lucide-react";
+import {
+  LogOut,
+  type LucideIcon,
+  Settings,
+  Shield,
+  Tv,
+  User as UserIcon,
+} from "lucide-react";
 
 import { CrewComparisonToggle } from "@/components/series-finale/CrewComparisonToggle";
 import { ProfileFinaleRows } from "@/components/series-finale/ProfileFinaleRows";
@@ -11,6 +18,7 @@ import { useProgressRouter } from "@/hooks/useProgressRouter";
 import { api, isApiError } from "@/lib/api/client";
 import type { User } from "@/lib/auth/client";
 import * as authApi from "@/lib/auth/contract";
+import { cn } from "@/lib/utils";
 
 import { useAuth } from "../providers/AuthProvider";
 import { PageHeading } from "../shell/PageHeading";
@@ -23,16 +31,22 @@ import { UsernameChanger } from "./UsernameChanger";
 
 type ProfileTab = "profile" | "security" | "data" | "streaming";
 
-// Hoisted out of the component because useFragmentNavigation memoises on this
-// array's identity. An inline literal is a new array every render, so the
-// memoised callback changed identity too and the hook's popstate effect tore its
-// listener down and re-added it on every single render.
-const PROFILE_TABS: ProfileTab[] = [
-  "profile",
-  "security",
-  "data",
-  "streaming",
+const TABS: Array<{
+  key: ProfileTab;
+  label: string;
+  /** The rest of the label, where there is room for it. */
+  more?: string;
+  icon: LucideIcon;
+}> = [
+  { key: "profile", label: "Profile", icon: UserIcon },
+  { key: "security", label: "Security", icon: Shield },
+  { key: "streaming", label: "Streaming", icon: Tv },
+  { key: "data", label: "Data", more: "Management", icon: Settings },
 ];
+
+// Outside the component because useFragmentNavigation memoises on this array's
+// identity: a new array each render would re-subscribe its popstate listener.
+const PROFILE_TABS = TABS.map(({ key }) => key);
 
 export function ProfileClient({ initialUser }: { initialUser: User }) {
   const router = useProgressRouter();
@@ -85,59 +99,38 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Sidebar Navigation */}
-          <div className="lg:col-span-1">
-            <Card size="sm">
-              <CardContent>
-                <nav className="space-y-2">
-                  <button
-                    onClick={() => setActiveTab("profile")}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
-                      activeTab === "profile"
-                        ? "bg-red-500/20 text-red-400 border border-red-500/30"
-                        : "text-gray-300 hover:bg-gray-800 hover:text-gray-100"
-                    }`}
-                  >
-                    <UserIcon className="h-4 w-4" />
-                    Profile
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("security")}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
-                      activeTab === "security"
-                        ? "bg-red-500/20 text-red-400 border border-red-500/30"
-                        : "text-gray-300 hover:bg-gray-800 hover:text-gray-100"
-                    }`}
-                  >
-                    <Shield className="h-4 w-4" />
-                    Security
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("streaming")}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
-                      activeTab === "streaming"
-                        ? "bg-red-500/20 text-red-400 border border-red-500/30"
-                        : "text-gray-300 hover:bg-gray-800 hover:text-gray-100"
-                    }`}
-                  >
-                    <Tv className="h-4 w-4" />
-                    Streaming
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("data")}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
-                      activeTab === "data"
-                        ? "bg-red-500/20 text-red-400 border border-red-500/30"
-                        : "text-gray-300 hover:bg-gray-800 hover:text-gray-100"
-                    }`}
-                  >
-                    <Settings className="h-4 w-4" />
-                    Data Management
-                  </button>
-                </nav>
-              </CardContent>
-            </Card>
-          </div>
+          {/* A row of tabs, then a sidebar from lg. */}
+          <nav
+            aria-label="Profile sections"
+            className="flex h-fit rounded-lg border border-gray-600 bg-gray-800 p-1 lg:col-span-1 lg:flex-col lg:gap-2 lg:border-gray-800 lg:bg-gray-900 lg:p-4"
+          >
+            {TABS.map(({ key, label, more, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                aria-current={activeTab === key ? "true" : undefined}
+                className={cn(
+                  "flex flex-1 items-center justify-center rounded-md px-2 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none",
+                  "lg:justify-start lg:gap-3 lg:rounded-lg lg:border lg:px-3 lg:py-2 lg:text-base lg:font-normal",
+                  activeTab === key
+                    ? "bg-red-600 text-white lg:border-red-500/30 lg:bg-red-500/20 lg:text-red-400"
+                    : "text-gray-300 hover:text-white lg:border-transparent lg:hover:bg-gray-800",
+                )}
+              >
+                <Icon aria-hidden="true" className="hidden h-4 w-4 lg:block" />
+                <span>
+                  {label}
+                  {more && (
+                    <>
+                      {" "}
+                      <span className="hidden lg:inline">{more}</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            ))}
+          </nav>
 
           {/* Main Content */}
           <div className="lg:col-span-3">

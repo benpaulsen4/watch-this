@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfileClient } from "./ProfileClient";
@@ -136,6 +136,22 @@ describe("ProfileClient", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /streaming/i }));
     expect(screen.getByText("StreamingPreferences")).toBeInTheDocument();
+  });
+
+  it("marks only the open section", () => {
+    render(<ProfileClient initialUser={SERVER_USER} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Security" }));
+
+    const sections = screen.getByRole("navigation", {
+      name: "Profile sections",
+    });
+    expect(
+      within(sections)
+        .getAllByRole("button")
+        .filter((button) => button.hasAttribute("aria-current"))
+        .map((button) => button.textContent),
+    ).toEqual(["Security"]);
   });
 
   // UI-14: `validTabs` was an inline array literal, so useFragmentNavigation's

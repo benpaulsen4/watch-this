@@ -90,11 +90,11 @@ export function ProfilePictureManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-6">
+      <div className="flex items-start gap-4 sm:gap-6">
         {/* Profile Picture Display */}
         <div className="flex-shrink-0">
           <div className="relative">
-            <div className="w-24 h-24 rounded-full bg-gray-800 border-2 border-gray-700 overflow-hidden flex items-center justify-center">
+            <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-gray-800 border-2 border-gray-700 overflow-hidden flex items-center justify-center">
               {user.profilePictureUrl && !previewError ? (
                 // URL could be from anywhere
                 // eslint-disable-next-line @next/next/no-img-element
@@ -113,7 +113,7 @@ export function ProfilePictureManager({
         </div>
 
         {/* Profile Picture Management */}
-        <div className="flex-1 space-y-4">
+        <div className="min-w-0 flex-1 space-y-4">
           <div>
             <h3 className="text-lg font-medium text-gray-100 mb-2">
               Profile Picture
