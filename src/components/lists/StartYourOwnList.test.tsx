@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { StartYourOwnList } from "./StartYourOwnList";
 
@@ -31,5 +31,33 @@ describe("StartYourOwnList", () => {
     const { container } = render(<StartYourOwnList posterPaths={paths} />);
     expect(posters(container)[2]!.src).toContain("1.jpg");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("keeps the first of four posters in front", () => {
+    const { container } = render(
+      <StartYourOwnList posterPaths={paths.slice(0, 4)} />,
+    );
+    const depths = Array.from(posters(container), (img) => ({
+      first: img.src.includes("1.jpg"),
+      z: Number(img.parentElement!.style.zIndex),
+    }));
+    const front = depths.find(({ first }) => first)!;
+    for (const other of depths.filter(({ first }) => !first)) {
+      expect(front.z).toBeGreaterThan(other.z);
+    }
+  });
+
+  it("shows two titles that share a poster", () => {
+    const error = vi.spyOn(console, "error");
+    const { container } = render(
+      <StartYourOwnList posterPaths={["/1.jpg", "/1.jpg", "/3.jpg"]} />,
+    );
+
+    const shared = Array.from(posters(container)).filter((img) =>
+      img.src.includes("1.jpg"),
+    );
+    expect(shared).toHaveLength(2);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 });

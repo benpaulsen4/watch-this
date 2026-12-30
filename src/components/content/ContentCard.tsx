@@ -173,6 +173,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       if (!openFromUrl) return;
       // Read here, not on the server, because going back can restore a cached
       // page. The timeout lets Next patch replaceState, to follow the change.
+      // The state is null because Next ignores calls that carry its own state.
       const timer = setTimeout(() => {
         const url = new URL(window.location.href);
         if (url.searchParams.get(OPEN_PARAM) !== openKey) return;
