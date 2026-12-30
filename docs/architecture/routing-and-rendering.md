@@ -6,8 +6,9 @@ WatchThis uses the Next.js App Router with route groups to separate public and a
 
 - **Public**: `src/app/(public)` contains public routes and layout.
 - **Authenticated**: `src/app/(authenticated)` contains protected pages, each guarded by `requireUser`.
+- **Shell**: `src/app/(authenticated)/(shell)` contains the pages with the app's navigation. The Series Finale story is full screen, so it sits outside.
 
-Route-group directory names (like `(authenticated)`) are not part of the URL path; they are only for organization. For example, `src/app/(authenticated)/dashboard/page.tsx` routes to `/dashboard`.
+Route-group directory names (like `(authenticated)`) are not part of the URL path; they are only for organization. For example, `src/app/(authenticated)/(shell)/dashboard/page.tsx` routes to `/dashboard`.
 
 ## Server Components First
 
@@ -25,9 +26,13 @@ There are two distinct enforcement layers:
 - **API protection** is enforced on the server by `authedRoute`, which authenticates through `withAuth` before validating any input.
 - **Page protection** is enforced during each authenticated page's server render by `requireUser(pathname)`, which redirects to `/auth?redirect=<path>`. If the session expires while a page is open, `AuthProvider` refreshes the route so the same check runs.
 
+The shell layout reads the same session to draw the navigation, but it never redirects: guarding stays with the page, and a page readable without an account would get the signed-out bar. Both read the session through `getSessionUser`, which is wrapped in React's `cache`, so one render does one lookup.
+
 Relevant code:
 
 - Page guard: [requireUser.ts](../../src/app/%28authenticated%29/requireUser.ts)
+- Shell layout: [layout.tsx](../../src/app/%28authenticated%29/%28shell%29/layout.tsx) and [AppShell.tsx](../../src/components/shell/AppShell.tsx)
+- Session lookup: [session-user.ts](../../src/lib/auth/session-user.ts)
 - API wrappers: [route.ts](../../src/lib/api/route.ts) and [api-middleware.ts](../../src/lib/auth/api-middleware.ts)
 
 ## Rendering Model (Mental Model)

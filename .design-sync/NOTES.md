@@ -76,9 +76,8 @@ where something is not lifted from the repo.
 - `BrandLogo` is a real, usable component, carrying five marks (`brand/logo-data.ts`):
   the `wordmark` lockup, the standalone `icon` glyph, the shipped `appIcon`
   artwork, and the `tmdb`/`justwatch` attribution marks — all as data URIs.
-  This also fixes a live gap: `PageHeader` with no `title` renders
-  `<Image src="/logo-master.svg">`, which 404s in every generated design because
-  rendered designs get only the bundle and the styles.css closure.
+  Designs need it because `/logo-master.svg` 404s there: they get only the bundle
+  and the styles.css closure.
 - **`logo-data.ts` and `mark.svg` are generated** — run
   `node .design-sync/brand/regenerate.mjs` (see `brand/README.md`) after any
   change to `public/*.svg` or `src/app/icon1.png`. Never hand-edit them.

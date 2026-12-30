@@ -5,7 +5,8 @@
 // Design: the ui/ primitives plus the domain components that render standalone.
 //
 // Deliberately excluded: async Server Components (TrendingStrip, ListItems,
-// ListRecommendations) and anything requiring the Next router or live data.
+// ListRecommendations) and anything requiring the Next router or live data
+// (AppShell; conventions.md describes the navigation instead).
 // ReactQueryProvider is exported for cfg.provider, not as a card.
 
 import "./process-shim";
@@ -13,12 +14,14 @@ import "./process-shim";
 export * from "../src/components/activity/ActivityEntry";
 export * from "../src/components/content/ContentCard";
 export * from "../src/components/content/ContentCardSkeleton";
+export * from "../src/components/content/PosterGrid";
 export * from "../src/components/content/StatusBadge";
 export * from "../src/components/content/StatusSegmentedSelector";
 export * from "../src/components/help/Markdown";
 export * from "../src/components/landing/LandingSpotlightClient";
 export * from "../src/components/lists/ListCard";
 export * from "../src/components/search/SearchInput";
+export * from "../src/components/shell/PageHeading";
 export * from "../src/components/ui/Badge";
 export * from "../src/components/ui/Button";
 export * from "../src/components/ui/Card";

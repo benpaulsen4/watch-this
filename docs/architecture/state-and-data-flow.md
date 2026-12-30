@@ -103,7 +103,7 @@ If a session expires while a page is open, `AuthProvider` refreshes the route on
 
 Server pages also use the resolved user to prefetch initial data during the server render:
 
-- Example: [lists/page.tsx](../../src/app/%28authenticated%29/lists/page.tsx)
+- Example: [lists/page.tsx](../../src/app/%28authenticated%29/%28shell%29/lists/page.tsx)
 
 ### Session Read Path
 

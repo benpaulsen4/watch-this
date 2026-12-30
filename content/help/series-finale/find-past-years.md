@@ -10,7 +10,7 @@ Every Series Finale you've had is kept in your profile, so you can go back to an
 ## Open a Past Year
 
 1. Go to your **Profile**.
-2. Open the **Data Management** tab.
+2. Open the **Data Management** tab (**Data** on a phone).
 3. In the **Series Finale** section, select **Open** next to the year you want.
 
 ![The Series Finale archive in your profile, listing 2025, 2024 and 2023](/help/series-finale/profile-archive.webp)

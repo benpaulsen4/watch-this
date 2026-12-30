@@ -52,11 +52,33 @@ nothing, so stay inside the palette above.
 Use `Card` (+ `CardHeader`/`CardTitle`/`CardDescription`/`CardContent`/`CardFooter`)
 for any panel, `Button` for any action, `Badge` for any chip, `Input`/`Textarea`/
 `Switch`/`Dropdown` for any form control, `Modal` for any dialog, and
-`PageHeader` for the top bar. Domain screens compose `ContentCard`,
-`ContentCardSkeleton`, `StatusBadge`, `StatusSegmentedSelector`, `ListCard`,
-`ActivityEntry`, `SearchInput` and `Markdown`. Use utilities for **layout glue
+`PageHeading` for a page's title and actions. `PageHeader` belongs to the Help
+Center only. Domain screens compose `ContentCard` inside `PosterGrid`,
+`StatusBadge`, `StatusSegmentedSelector`, `ListCard`, `ActivityEntry`,
+`SearchInput` and `Markdown`. Use utilities for **layout glue
 between** components, not to re-style them — variants already cover the looks
 (`Button` alone has 8 variants × 7 sizes; `Badge` has 15).
+
+### Navigation
+
+Every signed-in page has the same shell, which is not in this bundle because it
+needs the router. Draw it as:
+
+- A sticky 64px bar, `border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm`:
+  the wordmark on the left, the user's picture in a secondary `Button` on the
+  right.
+- From 768px, Home, Lists and Discover centred in the bar, icon beside label.
+  Below that they are a fixed 68px bar along the bottom, icon above label.
+- The selected item is `bg-red-500/20 border-red-500/30 text-red-400`.
+
+Under it, a `PageHeading` in the page's `max-w-7xl` container. Its back button is
+only for pages that are not in the navigation.
+
+### Buttons and cards
+
+Secondary buttons are the same 40px height as primary ones. `size="sm"` is for
+controls repeated inside rows. Cards of titles and lists are artwork with text
+under it: no box, border or padding.
 
 ### Brand
 
@@ -72,8 +94,7 @@ never as an inline logo.
 Both marks carry the brand gradient and are built for dark ground — place them
 on `bg-gray-950`/`bg-gray-900`, never on light, never recoloured or stretched.
 Clear space of half the mark's height on all sides; minimum height 24px for the
-wordmark, 16px for the icon. `PageHeader` renders the wordmark automatically
-when you omit `title`.
+wordmark, 16px for the icon.
 
 `<BrandLogo mark="tmdb" />` and `mark="justwatch"` are other companies' marks,
 shipped because attribution is a condition of using their data — show them

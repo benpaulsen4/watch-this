@@ -9,6 +9,8 @@ WatchThis helps you find what to watch, organize it into lists, and keep your pr
 
 ## What You Can Do
 
+**Home**, **Lists** and **Discover** are always in the navigation: at the top of the page, or along the bottom on a phone. Your picture, at the top right, opens your profile.
+
 ### Discover movies and TV shows
 
 - Browse **Trending Today** or search by title.
