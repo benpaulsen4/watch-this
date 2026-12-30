@@ -28,7 +28,9 @@ interface ListHeaderProps {
 export default function ListHeader({ initialList }: ListHeaderProps) {
   const router = useProgressRouter();
   const [list, setList] = useState(initialList);
-  const isOwner = list.access === "owner";
+  // Not from state, which would keep the old access after a refresh.
+  const { access } = initialList;
+  const isOwner = access === "owner";
   const [showCollaborationModal, setShowCollaborationModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
@@ -69,7 +71,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
               <Settings className="mr-2 h-4 w-4" />
               Settings
             </Button>
-            {list.access !== "viewer" && (
+            {access !== "viewer" && (
               <Button
                 onClick={() => router.push("/search")}
                 aria-label="Add Content"

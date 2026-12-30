@@ -48,10 +48,10 @@ export default async function ListItems({
       ) : (
         <PosterGrid>
           {items.map((item, index) => {
-            const { listItemId, createdAt, ...contentData } = item;
+            const { listItemId: _, createdAt, ...contentData } = item;
             return (
               <ListItemWrapper
-                key={listItemId}
+                key={`${item.contentType}:${item.tmdbId}`}
                 content={contentData}
                 addedDate={createdAt}
                 showAddedDate={true}

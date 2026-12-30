@@ -41,7 +41,7 @@ describe("ListItems", () => {
 
   const items = [
     {
-      listItemId: "i1",
+      listItemId: "list-item-1",
       createdAt: "2023-01-01",
       tmdbId: 100,
       contentType: "movie",
@@ -49,7 +49,7 @@ describe("ListItems", () => {
       posterPath: "/1.jpg",
     },
     {
-      listItemId: "i2",
+      listItemId: "list-item-2",
       createdAt: "2023-01-02",
       tmdbId: 101,
       contentType: "tv",
@@ -88,6 +88,18 @@ describe("ListItems", () => {
       "false",
     );
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("sends no internal item ids to the browser", async () => {
+    (getListItems as any).mockResolvedValue({ items });
+
+    // Keys are part of what a server component sends, so check the elements.
+    const sent = JSON.stringify(
+      await ListItems({ listId: "list-1", access: "anonymous" }),
+    );
+
+    expect(sent).toContain("movie:100");
+    expect(sent).not.toContain("list-item-");
   });
 
   it.each(["viewer", "visitor", "anonymous"] as const)(

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
+import { z } from "zod";
 
 import { PosterGrid } from "@/components/content/PosterGrid";
 import { ListFilters } from "@/components/lists/ListFilters";
@@ -28,6 +29,9 @@ interface ListDetailsPageProps {
 
 /** Shared by the page and its metadata, so one render reads the list once. */
 const loadList = cache(async (id: string) => {
+  // Postgres throws on a malformed id, which would show the error page.
+  if (!z.uuid().safeParse(id).success) return "notFound";
+
   const user = await getSessionUser();
   return getList(user?.id ?? null, id);
 });

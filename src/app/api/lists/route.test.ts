@@ -140,6 +140,17 @@ describe("/api/lists/[id]", () => {
     });
   });
 
+  it("maps a failed read to a 500, not a 404", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    getList.mockRejectedValue(new Error("connection lost"));
+    const response = await single.GET(
+      new NextRequest(url, { headers }),
+      context(),
+    );
+    expect(response.status).toBe(500);
+    logged.mockRestore();
+  });
+
   it("wraps an update and passes only known fields", async () => {
     updateList.mockResolvedValue({ id: LIST_ID });
     const response = await single.PUT(

@@ -26,6 +26,7 @@ vi.mock("@/components/lists/ListRecommendations", () => ({
   default: () => <p>Recommendations</p>,
 }));
 
+const LIST_ID = "6f1c2a7e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
 const publicList = {
   name: "Friday movie night",
   description: "One pick each.",
@@ -35,15 +36,18 @@ const publicList = {
 };
 const memberList = {
   ...publicList,
-  id: "l1",
+  id: LIST_ID,
   isPublic: false,
   isArchived: false,
 };
 
-const params = Promise.resolve({ id: "l1" });
-const show = async () =>
+const params = Promise.resolve({ id: LIST_ID });
+const show = async (id = LIST_ID) =>
   render(
-    await ListDetailsPage({ params, searchParams: Promise.resolve({}) }),
+    await ListDetailsPage({
+      params: Promise.resolve({ id }),
+      searchParams: Promise.resolve({}),
+    }),
   );
 const as = (user: { id: string } | null, list: unknown) => {
   vi.mocked(getSessionUser).mockResolvedValue(user as never);
@@ -51,6 +55,7 @@ const as = (user: { id: string } | null, list: unknown) => {
 };
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.mocked(redirect).mockImplementation((url) => {
     throw new Error(`redirect ${url}`);
   });
@@ -64,7 +69,7 @@ describe("ListDetailsPage", () => {
     as(null, { ...publicList, access: "anonymous" });
     await show();
 
-    expect(getList).toHaveBeenCalledWith(null, "l1");
+    expect(getList).toHaveBeenCalledWith(null, LIST_ID);
     expect(screen.getByText("harper")).toBeInTheDocument();
     expect(screen.getByText("Sort only")).toBeInTheDocument();
     expect(
@@ -92,12 +97,34 @@ describe("ListDetailsPage", () => {
 
   it("sends someone signed out to sign in when they may not see the list", async () => {
     as(null, "notFound");
-    await expect(show()).rejects.toThrow("redirect /auth?redirect=%2Flists%2Fl1");
+    await expect(show()).rejects.toThrow(
+      `redirect /auth?redirect=%2Flists%2F${LIST_ID}`,
+    );
   });
 
   it("tells someone signed in that it was not found", async () => {
     as({ id: "u1" }, "notFound");
     await expect(show()).rejects.toThrow("not found");
+  });
+
+  it("treats a malformed id as a missing list, without a query", async () => {
+    as(null, { ...publicList, access: "anonymous" });
+    await expect(show("nope")).rejects.toThrow(
+      "redirect /auth?redirect=%2Flists%2Fnope",
+    );
+    as({ id: "u1" }, { ...memberList, access: "owner" });
+    await expect(show("nope")).rejects.toThrow("not found");
+    await expect(
+      generateMetadata({ params: Promise.resolve({ id: "nope" }) }),
+    ).resolves.toEqual({ robots: { index: false, follow: false } });
+
+    expect(getList).not.toHaveBeenCalled();
+  });
+
+  it("does not send anyone to sign in when the list cannot be read", async () => {
+    as(null, null);
+    vi.mocked(getList).mockRejectedValue(new Error("connection lost"));
+    await expect(show()).rejects.toThrow("connection lost");
   });
 });
 

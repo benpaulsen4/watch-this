@@ -196,65 +196,60 @@ export async function getList(
   userId: string | null,
   listId: string
 ): Promise<GetListResponse | "notFound"> {
-  try {
-    const access = await getListAccess(userId, listId);
-    if (!access) return "notFound";
+  const access = await getListAccess(userId, listId);
+  if (!access) return "notFound";
 
-    const [[listData], [itemCountRow]] = await Promise.all([
-      db
-        .select({
-          id: lists.id,
-          name: lists.name,
-          description: lists.description,
-          listType: lists.listType,
-          isPublic: lists.isPublic,
-          isArchived: lists.isArchived,
-          syncWatchStatus: lists.syncWatchStatus,
-          ownerId: lists.ownerId,
-          ownerUsername: users.username,
-          ownerProfilePictureUrl: users.profilePictureUrl,
-          createdAt: lists.createdAt,
-          updatedAt: lists.updatedAt,
-        })
-        .from(lists)
-        .innerJoin(users, eq(users.id, lists.ownerId))
-        .where(eq(lists.id, listId))
-        .limit(1),
-      db
-        .select({ count: count() })
-        .from(listItems)
-        .where(eq(listItems.listId, listId)),
-    ]);
-    if (!listData) return "notFound";
-
-    const listType = listData.listType as ListTypeEnum;
-    const itemCount = itemCountRow?.count ?? 0;
-
-    if (!isListMember(access)) {
-      // The owner may have made it private since the access check.
-      if (!listData.isPublic) return "notFound";
-      const { name, description, ownerUsername } = listData;
-      return { access, name, description, listType, itemCount, ownerUsername };
-    }
-
-    const [collaboratorCountRow] = await db
+  const [[listData], [itemCountRow]] = await Promise.all([
+    db
+      .select({
+        id: lists.id,
+        name: lists.name,
+        description: lists.description,
+        listType: lists.listType,
+        isPublic: lists.isPublic,
+        isArchived: lists.isArchived,
+        syncWatchStatus: lists.syncWatchStatus,
+        ownerId: lists.ownerId,
+        ownerUsername: users.username,
+        ownerProfilePictureUrl: users.profilePictureUrl,
+        createdAt: lists.createdAt,
+        updatedAt: lists.updatedAt,
+      })
+      .from(lists)
+      .innerJoin(users, eq(users.id, lists.ownerId))
+      .where(eq(lists.id, listId))
+      .limit(1),
+    db
       .select({ count: count() })
-      .from(listCollaborators)
-      .where(eq(listCollaborators.listId, listId));
+      .from(listItems)
+      .where(eq(listItems.listId, listId)),
+  ]);
+  if (!listData) return "notFound";
 
-    return {
-      ...listData,
-      access,
-      listType,
-      createdAt: listData.createdAt.toISOString(),
-      updatedAt: listData.updatedAt.toISOString(),
-      itemCount,
-      collaborators: collaboratorCountRow?.count ?? 0,
-    };
-  } catch (error) {
-    console.error("Error in getList:", error);
-    return "notFound";
+  const listType = listData.listType as ListTypeEnum;
+  const itemCount = itemCountRow?.count ?? 0;
+
+  if (!isListMember(access)) {
+    // The owner may have made it private since the access check.
+    if (!listData.isPublic) return "notFound";
+    const { name, description, ownerUsername } = listData;
+    return { access, name, description, listType, itemCount, ownerUsername };
   }
+
+  const [collaboratorCountRow] = await db
+    .select({ count: count() })
+    .from(listCollaborators)
+    .where(eq(listCollaborators.listId, listId));
+
+  return {
+    ...listData,
+    access,
+    listType,
+    createdAt: listData.createdAt.toISOString(),
+    updatedAt: listData.updatedAt.toISOString(),
+    itemCount,
+    collaborators: collaboratorCountRow?.count ?? 0,
+  };
 }
 
 /** A null user is a signed-out visitor: public lists only, with no watch status. */

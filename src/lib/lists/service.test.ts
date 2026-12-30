@@ -935,6 +935,13 @@ describe("lists service", () => {
       ]);
       await expect(getList(null, "list-10")).resolves.toBe("notFound");
     });
+
+    it("does not report a failed read as a missing list", async () => {
+      vi.mocked(db.select).mockImplementationOnce(() => {
+        throw new Error("connection lost");
+      });
+      await expect(getList(null, "list-10")).rejects.toThrow("connection lost");
+    });
   });
 
   it("listLists returns poster paths", async () => {

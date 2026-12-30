@@ -131,6 +131,22 @@ describe("ListHeader", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("follows a change of access after a refresh", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ListHeader initialList={initialList as any} />);
+    await user.click(screen.getByRole("button", { name: /settings/i }));
+    expect(screen.getByText("Owner controls")).toBeInTheDocument();
+
+    rerender(
+      <ListHeader initialList={{ ...initialList, access: "viewer" } as any} />,
+    );
+
+    expect(screen.queryByText("Owner controls")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add Content" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("navigates to search on add content click", async () => {
     const user = userEvent.setup();
     render(<ListHeader initialList={initialList as any} />);
