@@ -13,7 +13,7 @@ import { morph } from "@/lib/morph";
 import { cn, formatReleaseYear, formatVoteAverage } from "@/lib/utils";
 
 import { ContentDetailsModal } from "./ContentDetailsModal";
-import { OPEN_PARAM } from "./openParam";
+import { OPEN_PARAM, openParamFor } from "./openParam";
 import { PosterImage } from "./PosterImage";
 import { PublicContentDetails } from "./PublicContentDetails";
 import { StatusBadge } from "./StatusBadge";
@@ -33,8 +33,8 @@ export interface ContentCardProps extends Omit<
   showWatchStatus?: boolean;
   /** For signed-out visitors: opens the details, but shows and changes no status. */
   readOnly?: boolean;
-  /** Opens the details once, on load, and takes `?open=` out of the address. */
-  openOnLoad?: boolean;
+  /** Opens the details if `?open=` in the address names this title. */
+  openFromUrl?: boolean;
 }
 
 const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
@@ -47,7 +47,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       currentListId,
       showWatchStatus = true,
       readOnly = false,
-      openOnLoad = false,
+      openFromUrl = false,
       className,
       onListInclusionChanged,
       ...props
@@ -168,14 +168,20 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       };
     }, []);
 
+    const openKey = openParamFor(content);
     useEffect(() => {
-      if (!openOnLoad) return;
-      // Before opening, because the dialog adds a history entry with this address.
-      const url = new URL(window.location.href);
-      url.searchParams.delete(OPEN_PARAM);
-      window.history.replaceState(window.history.state, "", url);
-      setIsModalOpen(true);
-    }, [openOnLoad]);
+      if (!openFromUrl) return;
+      // Read here, not on the server, because going back can restore a cached
+      // page. The timeout lets Next patch replaceState, to follow the change.
+      const timer = setTimeout(() => {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get(OPEN_PARAM) !== openKey) return;
+        url.searchParams.delete(OPEN_PARAM);
+        window.history.replaceState(null, "", url);
+        setIsModalOpen(true);
+      });
+      return () => clearTimeout(timer);
+    }, [openFromUrl, openKey]);
 
     const onClose = () => {
       morph(cardElement(), "close", () => setIsModalOpen(false));

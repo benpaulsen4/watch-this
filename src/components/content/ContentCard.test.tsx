@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Mock } from "vitest";
 import { afterEach,beforeEach, describe, expect, it, vi } from "vitest";
@@ -89,9 +89,13 @@ describe("ContentCard", () => {
       return { ok: true, json: async () => ({}) } as Response;
     }) as any;
     vi.spyOn(global, "fetch").mockImplementation(fetchMock);
+    // A closing dialog goes back a moment later, which would move the next test.
+    vi.spyOn(window.history, "back").mockImplementation(() => undefined);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    cleanup();
+    await Promise.resolve(); // An open dialog goes back now, while that is mocked.
     vi.restoreAllMocks();
   });
 
@@ -168,11 +172,34 @@ describe("ContentCard", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("opens on load and drops only `open` from the address", async () => {
-    window.history.replaceState(null, "", "/lists/l1?open=movie-9&sortOrder=x");
-    renderWithQuery(<ContentCard content={unreleased} openOnLoad />);
+  it("ignores the address unless asked to read it", async () => {
+    const search = `?open=movie-${unreleased.tmdbId}`;
+    window.history.replaceState(null, "", `/lists/l1${search}`);
+    renderWithQuery(<ContentCard content={unreleased} />);
+    await new Promise((resolve) => setTimeout(resolve, 10));
 
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(window.location.search).toBe(search);
+  });
+
+  it("opens the title named in the address, and drops only `open` from it", async () => {
+    const { tmdbId } = unreleased;
+    const other = { ...unreleased, contentType: "tv" as const, title: "Other" };
+    window.history.replaceState(
+      null,
+      "",
+      `/lists/l1?open=movie-${tmdbId}&sortOrder=x`,
+    );
+    renderWithQuery(
+      <>
+        <ContentCard content={other} openFromUrl />
+        <ContentCard content={unreleased} openFromUrl />
+      </>,
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Someday" }),
+    ).toBeInTheDocument();
     expect(window.location.search).toBe("?sortOrder=x");
   });
 
