@@ -41,7 +41,7 @@ export const FINDINGS: FindingDef[] = [
     where: "src/components/ui/PageHeader.tsx:24-26 (fixed h-16 bar)",
     diagnosis:
       "Beside \"Play as story\" and Share, \"Series Finale 2025\" wraps to three lines inside the fixed-height header; the title column has no min-w-0/truncate, so the text spills above and below the bar.",
-    fix: "Plan 6 Tasks 4-5: the title column is min-w-0 and the h1 truncates (with its full title on hover); below sm the header's actions fold to their icons. Checked: the title lies inside the bar and is whole, not truncated.",
+    fix: "Plan 6 Tasks 4-5: below sm the actions fold to their icons. The title and actions now sit in a heading below the top bar, where a long title wraps. Checked: the title sits below the top bar and is whole, not truncated.",
     kind: "check",
     matches: (e) => /^visual-.+-header-title-fits$/.test(e.id),
   },
@@ -81,7 +81,7 @@ export const FINDINGS: FindingDef[] = [
     where: "src/components/ui/PageHeader.tsx:24-26 + src/components/series-finale/ShareButton.tsx:130-136",
     diagnosis:
       "The Share wrapper is a flex column holding the button and the failure line; in the fixed h-16 bar it grows to 84 px and is centred past both edges: the button's top is off-screen and the line spills below the header.",
-    fix: "Plan 6 Task 4: the recap shows the failure as a notice below the header, outside the bar, and the button no longer moves. Checked: with the failure shown, the Share button lies inside the bar and the line below it, visible.",
+    fix: "Plan 6 Task 4: the recap shows the failure as a notice below the top bar, and the button no longer moves. Checked: with the failure shown, the Share button lies clear of the top bar and the line sits below the button, visible.",
     kind: "check",
     matches: (e) => /^share-failure-layout(-boxes)?$/.test(e.id),
   },
