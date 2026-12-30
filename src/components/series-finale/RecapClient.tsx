@@ -182,7 +182,7 @@ function PageSpinner() {
 }
 
 /**
- * A failed share, said under the heading and kept under the top bar as the
+ * A failed share, said under the heading and kept clear of the top bar as the
  * page scrolls. It takes no room in the page: it floats over whatever is there.
  */
 function ShareFailureNotice() {

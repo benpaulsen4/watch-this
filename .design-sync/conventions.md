@@ -64,11 +64,12 @@ between** components, not to re-style them — variants already cover the looks
 Every signed-in page but one, the full-screen Series Finale story, has the same
 shell, which is not in this bundle because it needs the router. Draw it as:
 
-- A sticky 64px bar, `border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm`:
-  the wordmark on the left, and on the right a secondary `Button` with the user's
-  picture, joined from `sm` by their username.
+- A sticky 64px bar, `border-b border-gray-800 bg-gray-900/80 backdrop-blur-md`:
+  the wordmark on the left, and on the right the user's picture, joined from `sm`
+  by their username. Links in the bar have no background, so it shows through.
 - From 768px, Home, Lists and Discover centred in the bar, icon beside label.
-  Below that they are a fixed 68px bar along the bottom, icon above label.
+  Below that they are a fixed 68px bar along the bottom, icon above label, with
+  the same background and blur. There the top bar hides while scrolling down.
 - The selected item is `bg-red-500/20 border-red-500/30 text-red-400`.
 
 Under it, a `PageHeading` in the page's `max-w-7xl` container. Its back button is

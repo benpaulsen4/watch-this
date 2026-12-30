@@ -11,10 +11,12 @@ import type { User } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
 import { NAV_ITEMS, type NavKey, navKeyFor } from "./nav";
-import { TopBar } from "./TopBar";
+import { BAR, TopBar } from "./TopBar";
 
 const SELECTED = "border-red-500/30 bg-red-500/20 text-red-400";
 const UNSELECTED = "border-transparent text-gray-300";
+const TOP_LINK =
+  "flex h-10 items-center gap-2 rounded-lg border text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none";
 
 interface AppShellProps {
   /** The user the server rendered this page for. */
@@ -88,29 +90,25 @@ function SignInLink({ pathname }: { pathname: string }) {
 
 function ProfileLink({ user, selected }: { user: User; selected: boolean }) {
   return (
-    <Button
-      variant="secondary"
+    <Link
+      href="/profile"
+      aria-label={`Profile for ${user.username}`}
+      aria-current={selected ? "page" : undefined}
       className={cn(
-        "h-12 px-2",
-        selected && cn(SELECTED, "hover:bg-red-500/20"),
+        TOP_LINK,
+        "px-1.5 sm:pr-3",
+        selected ? SELECTED : cn(UNSELECTED, "hover:text-white"),
       )}
-      asChild
     >
-      <Link
-        href="/profile"
-        aria-label={`Profile for ${user.username}`}
-        aria-current={selected ? "page" : undefined}
-      >
-        <ProfileImage
-          src={user.profilePictureUrl}
-          username={user.username}
-          size="sm"
-        />
-        <span className="ml-2 hidden max-w-32 truncate sm:block">
-          {user.username}
-        </span>
-      </Link>
-    </Button>
+      <ProfileImage
+        src={user.profilePictureUrl}
+        username={user.username}
+        size="sm"
+      />
+      <span className="hidden max-w-32 truncate sm:block">
+        {user.username}
+      </span>
+    </Link>
   );
 }
 
@@ -123,7 +121,8 @@ function TopNav({ current }: { current: NavKey | null }) {
           href={href}
           aria-current={key === current ? "page" : undefined}
           className={cn(
-            "flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none",
+            TOP_LINK,
+            "px-3.5",
             key === current ? SELECTED : cn(UNSELECTED, "hover:text-white"),
           )}
         >
@@ -139,9 +138,12 @@ function TabBar({ current }: { current: NavKey | null }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 bg-gray-900 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-40 border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden",
+        BAR,
+      )}
     >
-      <div className="flex h-17 border-t border-gray-800">
+      <div className="flex h-[67px]">
         {NAV_ITEMS.map(({ key, label, href, icon: Icon }) => (
           <Link
             key={key}
