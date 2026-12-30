@@ -69,9 +69,8 @@ function resolveMetas(
  * Completed titles in the period, split by content type.
  *
  * Films carry no per-watch timestamp, so completion is dated by
- * `user_content_status.updated_at`. That column is only written when a writer
- * sets it explicitly -- the `nextEpisodeDate`-only update path does not touch
- * it -- so it survives as a completion date. A user who re-marks a title does
+ * `user_content_status.updated_at`. That column is only written along with the
+ * status, so it survives as a completion date. A user who re-marks a title does
  * move it into the later period; that is accepted and documented in the spec.
  */
 export function countFinished(

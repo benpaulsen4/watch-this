@@ -20,6 +20,7 @@ import {
   userContentStatus,
   users,
 } from "../db";
+import { getEpisodeProgress, isCaughtUp } from "../releases/progress";
 import { getTimezoneDateKey, resolveTimeZone } from "../time";
 import { getAllCachedContent, getCachedContent } from "../tmdb/cache-utils";
 import type {
@@ -209,7 +210,6 @@ export async function listActivityTimeline(
       scheduleId: showSchedules.id,
       status: userContentStatus.status,
       statusUpdatedAt: userContentStatus.updatedAt,
-      nextEpisodeDate: userContentStatus.nextEpisodeDate,
     })
     .from(showSchedules)
     .innerJoin(
@@ -225,10 +225,12 @@ export async function listActivityTimeline(
     );
 
   const todayKey = getTimezoneDateKey(new Date(), timeZone);
+  const progress = await getEpisodeProgress(
+    userId,
+    upcomingRows.map((row) => row.tmdbId)
+  );
   const candidateUpcomingRows = upcomingRows.filter(
-    (row) =>
-      !row.nextEpisodeDate ||
-      getTimezoneDateKey(row.nextEpisodeDate, timeZone) <= todayKey
+    (row) => !isCaughtUp(progress.get(row.tmdbId) ?? [], todayKey)
   );
 
   let watchedTodayTmdbIds = new Set<number>();
