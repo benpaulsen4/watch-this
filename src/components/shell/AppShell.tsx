@@ -1,0 +1,154 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+
+import { useAuth } from "@/components/providers/AuthProvider";
+import { Button } from "@/components/ui/Button";
+import { ProfileImage } from "@/components/ui/ProfileImage";
+import type { User } from "@/lib/auth/client";
+import { cn } from "@/lib/utils";
+
+import { NAV_ITEMS, type NavKey, navKeyFor } from "./nav";
+import { TopBar } from "./TopBar";
+
+const SELECTED = "border-red-500/30 bg-red-500/20 text-red-400";
+const UNSELECTED = "border-transparent text-gray-300";
+
+interface AppShellProps {
+  /** The user the server rendered this page for. */
+  user: User | null;
+  /** Replaces the item worked out from the path. Null selects none. */
+  selected?: NavKey | null;
+  children: React.ReactNode;
+}
+
+export function AppShell({ user: serverUser, selected, children }: AppShellProps) {
+  const { user: contextUser, loading, error } = useAuth();
+  const pathname = usePathname();
+
+  // A check that is running or failed says nothing about who is signed in.
+  const user = contextUser ?? (loading || error ? serverUser : null);
+
+  if (!user) {
+    return (
+      <>
+        <TopBar
+          homeHref="/"
+          right={
+            <Suspense>
+              <SignInLink pathname={pathname} />
+            </Suspense>
+          }
+        />
+        {children}
+      </>
+    );
+  }
+
+  const current = selected === undefined ? navKeyFor(pathname) : selected;
+
+  return (
+    <>
+      <TopBar
+        homeHref="/dashboard"
+        center={<TopNav current={current} />}
+        right={<ProfileLink user={user} selected={current === "profile"} />}
+      />
+      <div className="max-md:pb-[calc(68px+env(safe-area-inset-bottom))]">
+        {children}
+      </div>
+      <TabBar current={current} />
+    </>
+  );
+}
+
+function SignInLink({ pathname }: { pathname: string }) {
+  const query = useSearchParams().toString();
+  const here = query ? `${pathname}?${query}` : pathname;
+  return (
+    <Button variant="outline" asChild>
+      <Link href={`/auth?redirect=${encodeURIComponent(here)}`}>Sign In</Link>
+    </Button>
+  );
+}
+
+function ProfileLink({ user, selected }: { user: User; selected: boolean }) {
+  return (
+    <Button
+      variant="secondary"
+      className={cn("h-12 px-2", selected && SELECTED)}
+      asChild
+    >
+      <Link
+        href="/profile"
+        aria-label={`Profile for ${user.username}`}
+        aria-current={selected ? "page" : undefined}
+      >
+        <ProfileImage
+          src={user.profilePictureUrl}
+          username={user.username}
+          size="sm"
+        />
+        <span className="ml-2 hidden max-w-32 truncate sm:block">
+          {user.username}
+        </span>
+      </Link>
+    </Button>
+  );
+}
+
+function TopNav({ current }: { current: NavKey | null }) {
+  return (
+    <nav aria-label="Main" className="hidden gap-1 md:flex">
+      {NAV_ITEMS.map(({ key, label, href, icon: Icon }) => (
+        <Link
+          key={key}
+          href={href}
+          aria-current={key === current ? "page" : undefined}
+          className={cn(
+            "flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none",
+            key === current ? SELECTED : cn(UNSELECTED, "hover:text-white"),
+          )}
+        >
+          <Icon aria-hidden="true" className="h-4.5 w-4.5" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function TabBar({ current }: { current: NavKey | null }) {
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-800 bg-gray-900 pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      <div className="flex h-17">
+        {NAV_ITEMS.map(({ key, label, href, icon: Icon }) => (
+          <Link
+            key={key}
+            href={href}
+            aria-current={key === current ? "page" : undefined}
+            className={cn(
+              "flex flex-1 flex-col items-center justify-center gap-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none focus-visible:ring-inset",
+              key === current ? "text-red-400" : "text-gray-300",
+            )}
+          >
+            <span
+              className={cn(
+                "rounded-lg border px-4 py-0.5",
+                key === current ? SELECTED : UNSELECTED,
+              )}
+            >
+              <Icon aria-hidden="true" className="h-5 w-5" />
+            </span>
+            {label}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}

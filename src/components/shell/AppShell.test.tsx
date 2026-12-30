@@ -1,0 +1,130 @@
+import { render, screen, within } from "@testing-library/react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useAuth } from "@/components/providers/AuthProvider";
+
+import { AppShell } from "./AppShell";
+
+vi.mock("next/navigation", () => ({
+  usePathname: vi.fn(),
+  useSearchParams: vi.fn(),
+}));
+vi.mock("@/components/providers/AuthProvider", () => ({ useAuth: vi.fn() }));
+
+const alice = {
+  id: "u1",
+  username: "alice",
+  profilePictureUrl: null,
+  timezone: "UTC",
+  createdAt: "2024-01-01T00:00:00.000Z",
+  shareStatsWithCollaborators: true,
+};
+
+function auth(state: { user?: unknown; loading?: boolean; error?: string }) {
+  (useAuth as any).mockReturnValue({
+    user: null,
+    loading: false,
+    error: null,
+    ...state,
+  });
+}
+
+function at(pathname: string, query = "") {
+  (usePathname as any).mockReturnValue(pathname);
+  (useSearchParams as any).mockReturnValue(new URLSearchParams(query));
+}
+
+/** Both navs render; CSS shows one. */
+const navs = () => screen.getAllByRole("navigation", { name: "Main" });
+
+describe("AppShell", () => {
+  beforeEach(() => {
+    auth({ user: alice });
+    at("/dashboard");
+  });
+
+  it("links every section from both navs", () => {
+    render(<AppShell user={alice}>Page</AppShell>);
+
+    expect(navs()).toHaveLength(2);
+    for (const nav of navs()) {
+      const link = (name: string) => within(nav).getByRole("link", { name });
+      expect(link("Home")).toHaveAttribute("href", "/dashboard");
+      expect(link("Lists")).toHaveAttribute("href", "/lists");
+      expect(link("Discover")).toHaveAttribute("href", "/search");
+    }
+    expect(screen.getByText("Page")).toBeInTheDocument();
+  });
+
+  it("marks the current section in both navs", () => {
+    at("/lists/abc");
+    render(<AppShell user={alice}>Page</AppShell>);
+
+    for (const nav of navs()) {
+      expect(within(nav).getByRole("link", { current: "page" })).toHaveTextContent(
+        "Lists",
+      );
+    }
+  });
+
+  it("marks the profile button on the profile page", () => {
+    at("/profile");
+    render(<AppShell user={alice}>Page</AppShell>);
+
+    expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName(
+      "Profile for alice",
+    );
+  });
+
+  it("can be told to mark nothing", () => {
+    at("/lists/abc");
+    render(
+      <AppShell user={alice} selected={null}>
+        Page
+      </AppShell>,
+    );
+
+    expect(
+      screen.queryByRole("link", { current: "page" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows a renamed user without a reload", () => {
+    auth({ user: { ...alice, username: "alicia" } });
+    render(<AppShell user={alice}>Page</AppShell>);
+
+    expect(
+      screen.getByRole("link", { name: "Profile for alicia" }),
+    ).toHaveAttribute("href", "/profile");
+  });
+
+  it.each([
+    ["is still running", { loading: true }],
+    ["failed", { error: "Failed to load session" }],
+  ])("keeps the navigation when the session check %s", (_name, state) => {
+    auth(state);
+    render(<AppShell user={alice}>Page</AppShell>);
+
+    expect(navs()).toHaveLength(2);
+    expect(
+      screen.queryByRole("link", { name: "Sign In" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers a visitor only the way in, and back to where they were", () => {
+    auth({});
+    at("/lists/abc", "sortOrder=descending");
+    render(<AppShell user={null}>Page</AppShell>);
+
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "WatchThis" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(screen.getByRole("link", { name: "Sign In" })).toHaveAttribute(
+      "href",
+      "/auth?redirect=%2Flists%2Fabc%3FsortOrder%3Ddescending",
+    );
+  });
+});
