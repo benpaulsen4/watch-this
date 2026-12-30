@@ -1,5 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -33,6 +34,12 @@ function auth(state: { user?: unknown; loading?: boolean; error?: string }) {
 function at(pathname: string, query = "") {
   (usePathname as any).mockReturnValue(pathname);
   (useSearchParams as any).mockReturnValue(new URLSearchParams(query));
+}
+
+/** Holds state that a remount would lose. */
+function Counter() {
+  const [count, setCount] = useState(0);
+  return <button onClick={() => setCount(count + 1)}>Pressed {count}</button>;
 }
 
 /** Both navs render; CSS shows one. */
@@ -134,5 +141,24 @@ describe("AppShell", () => {
 
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign In" })).toBeInTheDocument();
+  });
+
+  it("keeps the page mounted when the user signs out", () => {
+    const shell = () => (
+      <AppShell user={alice}>
+        <Counter />
+      </AppShell>
+    );
+    const { rerender } = render(shell());
+    fireEvent.click(screen.getByRole("button", { name: "Pressed 0" }));
+
+    auth({});
+    rerender(shell());
+
+    expect(
+      screen.getByRole("button", { name: "Pressed 1" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign In" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 });

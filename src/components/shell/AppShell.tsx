@@ -35,35 +35,32 @@ export function AppShell({
   // A check that is running or failed says nothing about who is signed in.
   const user = contextUser ?? (loading || error ? serverUser : null);
 
-  if (!user) {
-    return (
-      <>
-        <TopBar
-          homeHref="/"
-          right={
-            <Suspense>
-              <SignInLink pathname={pathname} />
-            </Suspense>
-          }
-        />
-        {children}
-      </>
-    );
-  }
-
   const current = selected === undefined ? navKeyFor(pathname) : selected;
 
+  // One tree for both, so signing out does not remount the page.
   return (
     <>
       <TopBar
-        homeHref="/dashboard"
-        center={<TopNav current={current} />}
-        right={<ProfileLink user={user} selected={current === "profile"} />}
+        homeHref={user ? "/dashboard" : "/"}
+        center={user && <TopNav current={current} />}
+        right={
+          user ? (
+            <ProfileLink user={user} selected={current === "profile"} />
+          ) : (
+            <Suspense>
+              <SignInLink pathname={pathname} />
+            </Suspense>
+          )
+        }
       />
-      <div className="max-md:pb-[calc(68px+env(safe-area-inset-bottom))]">
+      <div
+        className={cn(
+          user && "max-md:pb-[calc(68px+env(safe-area-inset-bottom))]",
+        )}
+      >
         {children}
       </div>
-      <TabBar current={current} />
+      {user && <TabBar current={current} />}
     </>
   );
 }
