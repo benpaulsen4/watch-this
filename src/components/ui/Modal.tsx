@@ -79,7 +79,7 @@ export function Modal({
         if (!open) onClose();
       }}
       isDismissable={isDismissable}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 data-entering:animate-fade-in data-exiting:animate-fade-out"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] data-entering:animate-fade-in data-exiting:animate-fade-out"
     >
       <AriaModal
         className={cn(

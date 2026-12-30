@@ -24,7 +24,11 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-export function AppShell({ user: serverUser, selected, children }: AppShellProps) {
+export function AppShell({
+  user: serverUser,
+  selected,
+  children,
+}: AppShellProps) {
   const { user: contextUser, loading, error } = useAuth();
   const pathname = usePathname();
 
@@ -78,7 +82,10 @@ function ProfileLink({ user, selected }: { user: User; selected: boolean }) {
   return (
     <Button
       variant="secondary"
-      className={cn("h-12 px-2", selected && SELECTED)}
+      className={cn(
+        "h-12 px-2",
+        selected && cn(SELECTED, "hover:bg-red-500/20"),
+      )}
       asChild
     >
       <Link
@@ -124,9 +131,9 @@ function TabBar({ current }: { current: NavKey | null }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-800 bg-gray-900 pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 bg-gray-900 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
     >
-      <div className="flex h-17">
+      <div className="flex h-17 border-t border-gray-800">
         {NAV_ITEMS.map(({ key, label, href, icon: Icon }) => (
           <Link
             key={key}

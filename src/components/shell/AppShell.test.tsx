@@ -62,9 +62,9 @@ describe("AppShell", () => {
     render(<AppShell user={alice}>Page</AppShell>);
 
     for (const nav of navs()) {
-      expect(within(nav).getByRole("link", { current: "page" })).toHaveTextContent(
-        "Lists",
-      );
+      expect(
+        within(nav).getByRole("link", { current: "page" }),
+      ).toHaveTextContent("Lists");
     }
   });
 
@@ -126,5 +126,13 @@ describe("AppShell", () => {
       "href",
       "/auth?redirect=%2Flists%2Fabc%3FsortOrder%3Ddescending",
     );
+  });
+
+  it("shows Sign In to a visitor even when the server rendered a user", () => {
+    auth({});
+    render(<AppShell user={alice}>Page</AppShell>);
+
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign In" })).toBeInTheDocument();
   });
 });
