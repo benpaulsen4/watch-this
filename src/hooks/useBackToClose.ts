@@ -45,3 +45,14 @@ export function useBackToClose(isOpen: boolean, onClose: () => void) {
     };
   }, [isOpen, id]);
 }
+
+/**
+ * Runs `callback` once a closing modal's history entry is gone. The browser
+ * restores the scroll position on the way out, undoing any scroll made sooner.
+ */
+export function afterBackToClose(callback: () => void) {
+  requestAnimationFrame(() => {
+    if (window.history.state?.wtModal) afterBackToClose(callback);
+    else callback();
+  });
+}
