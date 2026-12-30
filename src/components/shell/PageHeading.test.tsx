@@ -1,0 +1,67 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { PageHeading } from "./PageHeading";
+
+/** jsdom does no layout, so says how tall the text is against its box. */
+function stubTextHeight(scrollHeight: number, clientHeight: number) {
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(
+    scrollHeight,
+  );
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(
+    clientHeight,
+  );
+}
+
+describe("PageHeading", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("titles the page, with only what it is given", () => {
+    render(<PageHeading title="Discover" />);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Discover" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("shows the way back, the facts and the actions", () => {
+    render(
+      <PageHeading
+        title="Friday movie night"
+        back={{ href: "/lists", label: "Back to My Lists" }}
+        meta={<p>24 items</p>}
+        actions={<button type="button">Share</button>}
+      />,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Back to My Lists" }),
+    ).toHaveAttribute("href", "/lists");
+    expect(screen.getByText("24 items")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
+  });
+
+  it("offers no more of a description that fits", () => {
+    stubTextHeight(48, 48);
+    render(<PageHeading title="List" description="Short." />);
+
+    expect(screen.getByText("Short.")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("opens and closes a description that does not", async () => {
+    const user = userEvent.setup();
+    stubTextHeight(200, 72);
+    render(<PageHeading title="List" description="Long." />);
+
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    expect(screen.getByText("Long.")).not.toHaveClass("max-md:line-clamp-3");
+
+    await user.click(screen.getByRole("button", { name: "Show less" }));
+    expect(screen.getByText("Long.")).toHaveClass("max-md:line-clamp-3");
+  });
+});
