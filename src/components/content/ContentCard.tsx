@@ -13,7 +13,9 @@ import { morph } from "@/lib/morph";
 import { cn, formatReleaseYear, formatVoteAverage } from "@/lib/utils";
 
 import { ContentDetailsModal } from "./ContentDetailsModal";
+import { OPEN_PARAM } from "./openParam";
 import { PosterImage } from "./PosterImage";
+import { PublicContentDetails } from "./PublicContentDetails";
 import { StatusBadge } from "./StatusBadge";
 
 export interface ContentCardProps extends Omit<
@@ -31,6 +33,8 @@ export interface ContentCardProps extends Omit<
   showWatchStatus?: boolean;
   /** For signed-out visitors: opens the details, but shows and changes no status. */
   readOnly?: boolean;
+  /** Opens the details once, on load, and takes `?open=` out of the address. */
+  openOnLoad?: boolean;
 }
 
 const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
@@ -43,6 +47,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       currentListId,
       showWatchStatus = true,
       readOnly = false,
+      openOnLoad = false,
       className,
       onListInclusionChanged,
       ...props
@@ -162,6 +167,15 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         }
       };
     }, []);
+
+    useEffect(() => {
+      if (!openOnLoad) return;
+      // Before opening, because the dialog adds a history entry with this address.
+      const url = new URL(window.location.href);
+      url.searchParams.delete(OPEN_PARAM);
+      window.history.replaceState(window.history.state, "", url);
+      setIsModalOpen(true);
+    }, [openOnLoad]);
 
     const onClose = () => {
       morph(cardElement(), "close", () => setIsModalOpen(false));
@@ -300,14 +314,22 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           </div>
         </div>
 
-        <ContentDetailsModal
-          content={content}
-          isOpen={isModalOpen}
-          onClose={onClose}
-          currentListId={currentListId}
-          onInclusionChange={() => setIsInclusionChanging(true)}
-          onShowStatusChanged={(status) => setWatchStatus(status)}
-        />
+        {readOnly ? (
+          <PublicContentDetails
+            content={content}
+            isOpen={isModalOpen}
+            onClose={onClose}
+          />
+        ) : (
+          <ContentDetailsModal
+            content={content}
+            isOpen={isModalOpen}
+            onClose={onClose}
+            currentListId={currentListId}
+            onInclusionChange={() => setIsInclusionChanging(true)}
+            onShowStatusChanged={(status) => setWatchStatus(status)}
+          />
+        )}
       </>
     );
   },

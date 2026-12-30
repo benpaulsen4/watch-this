@@ -159,6 +159,23 @@ describe("ContentCard", () => {
     );
   });
 
+  it("opens details that need no account when read-only", async () => {
+    renderWithQuery(<ContentCard content={unreleased} readOnly />);
+    await userEvent.click(screen.getByRole("button", { name: "Someday, movie" }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Track this" })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("opens on load and drops only `open` from the address", async () => {
+    window.history.replaceState(null, "", "/lists/l1?open=movie-9&sortOrder=x");
+    renderWithQuery(<ContentCard content={unreleased} openOnLoad />);
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(window.location.search).toBe("?sortOrder=x");
+  });
+
   it("asks for the same poster file in the card and its dialog", async () => {
     const movie: TMDBContent = {
       tmdbId: 78,
