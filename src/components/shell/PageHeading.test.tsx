@@ -28,6 +28,14 @@ describe("PageHeading", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("lets the actions drop below a title that is wide on a phone", () => {
+    render(<PageHeading title="Discover" />);
+
+    // The title block is the heading's grandparent: h1 > div.min-w-0 > block.
+    const block = screen.getByRole("heading").parentElement!.parentElement!;
+    expect(block).toHaveClass("flex-auto", "sm:flex-1");
+  });
+
   it("shows the way back, the facts and the actions", () => {
     render(
       <PageHeading

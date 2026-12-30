@@ -27,7 +27,7 @@ export function PageHeading({
 }: PageHeadingProps) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-      <div className="flex min-w-0 flex-1 items-start gap-1.5">
+      <div className="flex min-w-0 flex-auto items-start gap-1.5 sm:flex-1">
         {back && (
           <Button
             variant="ghost"
