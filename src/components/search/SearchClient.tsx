@@ -13,7 +13,7 @@ import type { TMDBGenre } from "@/lib/tmdb/client";
 import * as tmdbApi from "@/lib/tmdb/contract";
 
 import { ContentCard } from "../content/ContentCard";
-import { ContentCardSkeleton } from "../content/ContentCardSkeleton";
+import { PosterGrid } from "../content/PosterGrid";
 import { PageHeader } from "../ui/PageHeader";
 
 type ContentType = "all" | "movie" | "tv";
@@ -245,14 +245,10 @@ export function SearchClient({ genres, children }: SearchClientProps) {
           </div>
 
           {searchLoading || contentLoading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-              {Array.from({ length: 20 }).map((_, i) => (
-                <ContentCardSkeleton key={i} index={i} />
-              ))}
-            </div>
+            <PosterGrid skeletonCount={20} />
           ) : displayContent.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+              <PosterGrid>
                 {/* Content type is part of the key because a TMDB id is only
                     unique within a type, and this list is "all" by default. */}
                 {displayContent.map((item, index) => (
@@ -263,7 +259,7 @@ export function SearchClient({ genres, children }: SearchClientProps) {
                     style={{ "--i": index } as React.CSSProperties}
                   />
                 ))}
-              </div>
+              </PosterGrid>
 
               {!searchQuery && discoverQuery.hasNextPage && (
                 <div className="flex justify-center mt-8">
@@ -297,9 +293,7 @@ export function SearchClient({ genres, children }: SearchClientProps) {
                 Trending Today
               </h3>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-              {children}
-            </div>
+            <PosterGrid>{children}</PosterGrid>
           </section>
         )}
       </main>

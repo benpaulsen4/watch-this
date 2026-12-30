@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { ContentCardSkeleton } from "@/components/content/ContentCardSkeleton";
+import { PosterGrid } from "@/components/content/PosterGrid";
 import { ListFilters } from "@/components/lists/ListFilters";
 import ListHeader from "@/components/lists/ListHeader";
 import ListItems from "@/components/lists/ListItems";
@@ -64,13 +64,9 @@ export default async function ListDetailsPage({
         <Suspense
           key={JSON.stringify({ watchStatus, sortOrder })}
           fallback={
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-              {Array.from({
-                length: Math.max(1, Math.min(list.itemCount || 12, 12)),
-              }).map((_, i) => (
-                <ContentCardSkeleton key={i} index={i} />
-              ))}
-            </div>
+            <PosterGrid
+              skeletonCount={Math.max(1, Math.min(list.itemCount || 12, 12))}
+            />
           }
         >
           <ListItems
@@ -87,11 +83,7 @@ export default async function ListDetailsPage({
                 <h2 className="text-xl font-semibold text-gray-100 mb-6">
                   Recommended
                 </h2>
-                <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <ContentCardSkeleton key={i} index={i} />
-                  ))}
-                </div>
+                <PosterGrid skeletonCount={6} />
               </div>
             }
           >

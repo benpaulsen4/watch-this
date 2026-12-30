@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ActivityFeed } from "@/components/activity/ActivityFeed";
-import { ContentCardSkeleton } from "@/components/content/ContentCardSkeleton";
+import { PosterGrid } from "@/components/content/PosterGrid";
 import TrendingStrip from "@/components/content/TrendingStrip";
 import { SeriesFinaleBanner } from "@/components/series-finale/SeriesFinaleBanner";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +11,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ProfileImage } from "@/components/ui/ProfileImage";
 
 import { requireUser } from "../requireUser";
+
+// Six cards would leave a half-empty second row in the four-column grid.
+const TRENDING = "md:max-xl:[&>*:nth-child(n+5)]:hidden";
 
 export default async function DashboardPage() {
   const user = await requireUser("/dashboard");
@@ -59,15 +62,13 @@ export default async function DashboardPage() {
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-            <Suspense
-              fallback={Array.from({ length: 6 }).map((_, i) => (
-                <ContentCardSkeleton key={i} index={i} />
-              ))}
-            >
+          <Suspense
+            fallback={<PosterGrid skeletonCount={6} className={TRENDING} />}
+          >
+            <PosterGrid className={TRENDING}>
               <TrendingStrip items={6} userId={user.id} />
-            </Suspense>
-          </div>
+            </PosterGrid>
+          </Suspense>
         </section>
       </main>
     </div>

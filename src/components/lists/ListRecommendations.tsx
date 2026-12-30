@@ -1,3 +1,4 @@
+import { PosterGrid } from "@/components/content/PosterGrid";
 import { getSessionUser } from "@/lib/auth/session-user";
 import { getListRecommendations } from "@/lib/lists/recommendations";
 
@@ -29,7 +30,7 @@ export default async function ListRecommendations({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+      <PosterGrid>
         {recommendations.map((content) => (
           <ListItemWrapper
             key={`${content.contentType}:${content.tmdbId}`}
@@ -38,7 +39,7 @@ export default async function ListRecommendations({
             showWatchStatus={true}
           />
         ))}
-      </div>
+      </PosterGrid>
     </section>
   );
 }

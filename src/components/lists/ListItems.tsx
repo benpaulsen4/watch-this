@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 
+import { PosterGrid } from "@/components/content/PosterGrid";
 import { Button } from "@/components/ui/Button";
 import { getSessionUser } from "@/lib/auth/session-user";
 import { WatchStatusEnum } from "@/lib/db/schema";
@@ -56,7 +57,7 @@ export default async function ListItems({
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+    <PosterGrid>
       {items.map((item, index) => {
         const { listItemId, createdAt, ...contentData } = item;
         return (
@@ -71,6 +72,6 @@ export default async function ListItems({
           />
         );
       })}
-    </div>
+    </PosterGrid>
   );
 }
