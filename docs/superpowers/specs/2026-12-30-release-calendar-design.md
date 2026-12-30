@@ -84,7 +84,9 @@ Types 1 (premiere) and 5 (physical) are ignored. The date is the first ten
 characters of TMDB's value.
 
 **Writing.** One transaction per title: upsert the rows, then delete episodes TMDB
-no longer lists in the seasons just fetched. TMDB can list an episode twice, so
+has withdrawn. That covers episodes missing from a season just fetched, seasons no
+longer listed or listed with no episodes, and every episode of a show that is now
+a 404. A season that is still listed but too old to fetch is left alone. TMDB can list an episode twice, so
 they are deduplicated first, keeping the last. Upserts make overlapping runs safe.
 
 **Title details.** `refreshTitle` also adds the title to `tmdb_cache`, or updates
@@ -111,7 +113,7 @@ reusing `secretsMatch` from the admin route (moved to `src/lib/auth`), and answe
 1. List the distinct titles that any user has with a status other than Dropped.
 2. Keep those that are due, never-fetched first, then oldest first:
    - after 20 hours: shows that are not Ended or Canceled, movies that are not
-     Released, and movies whose main date is within the last 12 months
+     Released or Canceled, and movies whose main date is within the last 12 months
    - after 30 days: everything else
 3. Refresh them, at most four at a time, and start no new title after 240 seconds.
    The function limit is 300. Whatever is left is first in line the next day.
