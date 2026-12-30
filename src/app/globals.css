@@ -216,7 +216,6 @@ body {
 ::view-transition-group(content-card) {
   overflow: clip;
   border-radius: 0.75rem;
-  background: var(--color-gray-900);
 }
 
 ::view-transition-old(content-card),
