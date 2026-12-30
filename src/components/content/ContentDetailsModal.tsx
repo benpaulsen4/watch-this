@@ -49,6 +49,7 @@ import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { CastTab } from "./CastTab";
 import { EpisodeTracker } from "./EpisodeTracker";
 import { ListSelector } from "./ListSelector";
+import { PosterImage } from "./PosterImage";
 import { ScheduleManager } from "./ScheduleManager";
 import { StatusSegmentedSelector } from "./StatusSegmentedSelector";
 
@@ -80,7 +81,6 @@ export function ContentDetailsModal({
   // Use streaming preferences from context
   const { streamingPreferences } = useStreamingPreferences();
 
-  const posterUrl = getImageUrl(content.posterPath, "w342");
   const backdropUrl = getImageUrl(content.backdropPath, "w780");
   const year = formatReleaseYear(content.releaseDate);
 
@@ -236,12 +236,10 @@ export function ContentDetailsModal({
               <div className="flex flex-col lg:flex-row gap-6">
                 {/* Poster */}
                 <div className="flex-shrink-0 self-center lg:self-start">
-                  {posterUrl ? (
-                    <Image
-                      src={posterUrl}
-                      alt={content.title}
-                      width={200}
-                      height={300}
+                  {content.posterPath ? (
+                    <PosterImage
+                      posterPath={content.posterPath}
+                      title={content.title}
                       className={cn(
                         "rounded-lg shadow-lg w-32 h-48 sm:w-48 sm:h-72 object-cover",
                         isOpen && "content-poster",

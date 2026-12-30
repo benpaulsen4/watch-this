@@ -2,7 +2,6 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { Play, Star } from "lucide-react";
-import Image from "next/image";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { mergeProps, useLongPress, usePress } from "react-aria";
 
@@ -11,10 +10,10 @@ import * as contentStatusApi from "@/lib/content-status/contract";
 import type { WatchStatusEnum } from "@/lib/db/schema";
 import * as episodesApi from "@/lib/episodes/contract";
 import { morph } from "@/lib/morph";
-import { getImageUrl } from "@/lib/tmdb/client";
 import { cn, formatReleaseYear, formatVoteAverage } from "@/lib/utils";
 
 import { ContentDetailsModal } from "./ContentDetailsModal";
+import { PosterImage } from "./PosterImage";
 import { StatusBadge } from "./StatusBadge";
 
 export interface ContentCardProps extends Omit<
@@ -174,8 +173,6 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     const cardElement = () =>
       posterRef.current?.closest<HTMLElement>("[data-morph=card]") ?? null;
 
-    const posterUrl = getImageUrl(content.posterPath, "w342");
-
     return (
       <>
         <div
@@ -198,21 +195,19 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
               data-morph="poster"
               className={cn(
                 "relative h-full w-full overflow-hidden rounded-xl bg-gray-700",
-                posterUrl && !isPosterLoaded && "animate-pulse",
+                content.posterPath && !isPosterLoaded && "animate-pulse",
               )}
             >
-              {posterUrl && !isPosterLoaded && (
+              {content.posterPath && !isPosterLoaded && (
                 <Play className="absolute inset-0 m-auto h-12 w-12 text-gray-400" />
               )}
-              {posterUrl ? (
-                <Image
-                  src={posterUrl}
-                  alt={content.title}
-                  fill
-                  sizes="(min-width: 1280px) 190px, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
+              {content.posterPath ? (
+                <PosterImage
+                  posterPath={content.posterPath}
+                  title={content.title}
                   onLoad={() => setIsPosterLoaded(true)}
                   className={cn(
-                    "object-cover transition-opacity duration-200",
+                    "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
                     isPosterLoaded ? "opacity-100" : "opacity-0",
                   )}
                 />

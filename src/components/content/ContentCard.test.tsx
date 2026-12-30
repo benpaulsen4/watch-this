@@ -159,6 +159,38 @@ describe("ContentCard", () => {
     );
   });
 
+  it("asks for the same poster file in the card and its dialog", async () => {
+    const movie: TMDBContent = {
+      tmdbId: 78,
+      contentType: "movie",
+      title: "One Poster",
+      overview: "Overview",
+      posterPath: "/one.jpg",
+      backdropPath: null,
+      releaseDate: "2024-01-01",
+      voteAverage: 7,
+      voteCount: 10,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: null,
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(<ContentCard content={movie} />);
+    await userEvent.click(screen.getByRole("button", { name: /One Poster/ }));
+    await screen.findByRole("dialog");
+
+    const posters = [
+      ...document.querySelectorAll<HTMLImageElement>("img[alt='One Poster']"),
+    ];
+    expect(posters).toHaveLength(2);
+    // next/image builds the request from exactly these.
+    const request = (img: HTMLImageElement) =>
+      ["src", "width", "height", "sizes"].map((name) => img.getAttribute(name));
+    const [card, dialog] = posters.map(request);
+    expect(dialog).toEqual(card);
+  });
+
   it("keeps the poster slot loading until the image arrives", () => {
     const movie: TMDBContent = {
       tmdbId: 77,
