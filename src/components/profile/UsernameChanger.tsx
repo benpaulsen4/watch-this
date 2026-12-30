@@ -171,7 +171,7 @@ export function UsernameChanger({ user, onUserUpdate }: UsernameChangerProps) {
             </div>
           ) : (
             <div className="space-y-2">
-              <p className="text-lg font-medium text-gray-100">
+              <p className="text-lg font-medium text-gray-100 [overflow-wrap:anywhere]">
                 @{user.username}
               </p>
               <p className="text-sm text-gray-400">
