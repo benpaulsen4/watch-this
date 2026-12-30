@@ -67,6 +67,12 @@ describe("ListCard", () => {
     expect(screen.getByText("collaborator")).toBeInTheDocument();
   });
 
+  it("counts several collaborators in the plural", () => {
+    render(<ListCard list={makeList({ collaborators: 2 })} />);
+
+    expect(screen.getByText("collaborators")).toBeInTheDocument();
+  });
+
   it("marks nothing on a private list of one's own", () => {
     render(
       <ListCard
@@ -120,6 +126,22 @@ describe("ListCard", () => {
     await user.keyboard("{Enter}");
 
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the list on a click", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<ListCard list={makeList()} onClick={onClick} />);
+
+    await user.click(screen.getByRole("heading", { name: "Weekend Picks" }));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not a button when there is nothing to open", () => {
+    render(<ListCard list={makeList()} />);
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("keeps each poster slot loading until its poster arrives", () => {

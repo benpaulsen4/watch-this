@@ -155,9 +155,12 @@ describe("AuthProvider", () => {
     const user = userEvent.setup();
     render(<Host />);
 
-    await waitFor(() => expect(seen.at(-1)).toBeDefined());
+    // The preferences land after the user does, and change the value again.
     await waitFor(() =>
-      expect((seen.at(-1) as { user: unknown }).user).not.toBeNull(),
+      expect(seen.at(-1)).toMatchObject({
+        user: signedIn.user,
+        streamingLoaded: true,
+      }),
     );
 
     const before = seen.at(-1);
@@ -167,6 +170,28 @@ describe("AuthProvider", () => {
     // UI-13: the provider re-renders, but nothing about auth changed, so every
     // consumer must get the same context object back.
     expect(seen.at(-1)).toBe(before);
+  });
+
+  it("ends signed out with an error when the session cannot be loaded", async () => {
+    (getCurrentSession as any).mockRejectedValue(new Error("Network down"));
+
+    function ErrorProbe() {
+      const { user, loading, error } = useAuth();
+      return <output>{JSON.stringify({ user, loading, error })}</output>;
+    }
+    render(
+      <AuthProvider>
+        <ErrorProbe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() =>
+      expect(JSON.parse(screen.getByRole("status").textContent!)).toEqual({
+        user: null,
+        loading: false,
+        error: "Network down",
+      }),
+    );
   });
 
   describe("query cache across sign-ins", () => {

@@ -179,7 +179,8 @@ describe("DataExportImport", () => {
       expect(screen.getByText(/4 episode watch/i)).toBeInTheDocument();
     });
 
-    // Keep results visible; closing is a UI detail and tested elsewhere
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/import completed/i)).not.toBeInTheDocument();
   });
 
   it("shows error on failed import", async () => {
