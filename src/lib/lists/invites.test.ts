@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { results, inserts, conditions, getListAccess } = vi.hoisted(() => ({
   results: [] as unknown[][],
   inserts: [] as { table: unknown; values: Record<string, unknown> }[],
-  conditions: [] as unknown[],
+  conditions: [] as { operation: string; condition: unknown }[],
   getListAccess: vi.fn(),
 }));
 
@@ -15,6 +15,11 @@ vi.mock("../db", async () => {
   const schema =
     await vi.importActual<typeof import("../db/schema")>("../db/schema");
   let table: unknown;
+  let operation = "";
+  const start = (name: string) => {
+    operation = name;
+    return chain;
+  };
   // Every query ends by awaiting the chain, which takes the next result.
   const chain: Record<string, unknown> = {
     values: (values: Record<string, unknown>) => {
@@ -22,7 +27,7 @@ vi.mock("../db", async () => {
       return chain;
     },
     where: (condition: unknown) => {
-      conditions.push(condition);
+      conditions.push({ operation, condition });
       return chain;
     },
     then: (resolve: (rows: unknown[]) => unknown) =>
@@ -42,8 +47,8 @@ vi.mock("../db", async () => {
     chain[method] = () => chain;
   }
   const db = {
-    select: () => chain,
-    delete: () => chain,
+    select: () => start("select"),
+    delete: () => start("delete"),
     insert: (into: unknown) => {
       table = into;
       return chain;
@@ -96,8 +101,10 @@ const expired = { ...joinable, expiresAt: new Date(Date.now() - 1) };
 const insertedInto = (name: string) =>
   inserts.filter(({ table }) => getTableName(table as Table) === name);
 
-const renderCondition = (index: number) =>
-  new PgDialect().sqlToQuery(conditions[index] as SQL);
+const renderCondition = (index: number) => {
+  const { operation, condition } = conditions[index]!;
+  return { operation, ...new PgDialect().sqlToQuery(condition as SQL) };
+};
 
 beforeEach(() => {
   results.length = 0;
@@ -119,6 +126,7 @@ describe("managing invites", () => {
     await expect(createInvite("u1", "l1", input)).resolves.toBe(expected);
     await expect(revokeInvite("u1", "l1", "i1")).resolves.toBe(expected);
     expect(inserts).toEqual([]);
+    expect(conditions).toEqual([]);
   });
 
   it("lists links with their address and how many people joined", async () => {
@@ -138,9 +146,20 @@ describe("managing invites", () => {
   });
 
   it("creates an unguessable link that lasts 7 days", async () => {
-    results.push([], [row]);
+    results.push([], [row], [], [row]);
     const before = Date.now();
-    await createInvite("owner", "l1", { permissionLevel: "viewer", maxUses: 3 });
+    const input = { permissionLevel: "viewer", maxUses: 3 } as const;
+    await expect(createInvite("owner", "l1", input)).resolves.toEqual({
+      invite: {
+        id: "i1",
+        url: "https://watch.test/invite/tok",
+        permissionLevel: "collaborator",
+        maxUses: 5,
+        uses: 0,
+        expiresAt: row.expiresAt.toISOString(),
+      },
+    });
+    await createInvite("owner", "l1", input);
 
     const { values } = insertedInto("list_invites")[0]!;
     expect(values).toMatchObject({
@@ -149,6 +168,9 @@ describe("managing invites", () => {
       maxUses: 3,
     });
     expect(values.token).toMatch(/^[\w-]{22}$/);
+    expect(insertedInto("list_invites")[1]!.values.token).not.toBe(
+      values.token,
+    );
     const lifetime = (values.expiresAt as Date).getTime() - before;
     expect(lifetime / 86_400_000).toBeCloseTo(7, 3);
   });
@@ -164,6 +186,7 @@ describe("managing invites", () => {
   it("revokes a link only through the list it belongs to", async () => {
     await revokeInvite("owner", "l1", "i1");
     expect(renderCondition(0)).toMatchObject({
+      operation: "delete",
       sql: '("list_invites"."id" = $1 and "list_invites"."list_id" = $2)',
       params: ["i1", "l1"],
     });
@@ -175,6 +198,7 @@ describe("managing invites", () => {
     await createInvite("owner", "l1", { permissionLevel: "viewer", maxUses: 1 });
 
     const [live, cleared] = [renderCondition(0), renderCondition(1)];
+    expect([live.operation, cleared.operation]).toEqual(["select", "delete"]);
     expect(live.sql).toBe(
       '("list_invites"."list_id" = $1 and "list_invites"."expires_at" > $2)',
     );
