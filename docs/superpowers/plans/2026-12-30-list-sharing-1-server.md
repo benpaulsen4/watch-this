@@ -12,17 +12,14 @@
 
 ## Where this fits
 
-This is plan 1 of 4. It touches nothing the shared UI foundation changes, so it could be planned first. The other three build screens on components the foundation creates, so they are written once it has merged:
+This is plan 1 of 4. The shared UI foundation (#70) has merged, and this plan is rebased onto it. The other three, which build the screens, are written next:
 
 2. Public list view (sections 2 and 7, including the reduced data for non-members in `getList`)
 3. Invite page and auth page (sections 5 and 6, and the analytics redaction in section 3)
 4. Share dialog (section 4, and the help articles in section 9)
 
 That makes four PRs instead of the three in section 10 of the spec, because the
-server work moves into its own. They still stack on the foundation and merge
-together from the bottom.
-
-Do not start implementing until the shared UI foundation has merged.
+server work moves into its own. They merge together from the bottom.
 
 ## Global Constraints
 
@@ -36,7 +33,7 @@ Do not start implementing until the shared UI foundation has merged.
 - Comments explain why, briefly, and must not go stale.
 - Run commands from the root of your own worktree. Never use bare `git stash`.
 
-All code below comes from a prototype built on 2026-12-30 on top of `10945eb`: 1,965 tests, typecheck and lint passed, and the check in Task 7 passed against a real Postgres 17. A production build was not run. If something fails, the tree has probably moved on, so investigate instead of weakening a test or a type.
+All code below comes from a prototype built on 2026-12-30 and replayed on top of `b0e2ce7`: 2,042 tests, typecheck and lint passed there, and the check in Task 7 passed against a real Postgres 17. A production build was not run. If something fails, the tree has probably moved on, so investigate instead of weakening a test or a type.
 
 ## Order and parallel work
 
@@ -594,7 +591,7 @@ Change `src/components/auth/AuthPageClient.test.tsx`:
 +
  vi.mock("@/lib/auth/client", () => ({
    authenticatePasskey: vi.fn(),
-@@ -20,9 +25,9 @@ vi.mock("@/components/providers/AuthProvider", () => ({
+@@ -19,9 +24,9 @@ vi.mock("@/components/providers/AuthProvider", () => ({ useAuth: () => auth }));
  
  vi.mock("@/hooks/useProgressRouter", () => ({
 -  useProgressRouter: () => ({ push: vi.fn() }),
@@ -606,11 +603,15 @@ Change `src/components/auth/AuthPageClient.test.tsx`:
 +  useSearchParams: () => new URLSearchParams(query.current),
  }));
  
-@@ -81,2 +86,21 @@ describe("AuthPageClient registration errors", () => {
+@@ -108,2 +113,25 @@ describe("AuthPageClient registration errors", () => {
    });
  });
 +
 +describe("AuthPageClient after signing in", () => {
++  beforeEach(() => {
++    push.mockClear();
++  });
++
 +  it.each([
 +    ["redirect=%2Finvite%2Fabc", "/invite/abc"],
 +    ["redirect=https%3A%2F%2Fevil.example", "/dashboard"],
@@ -715,7 +716,7 @@ Change `src/components/auth/AuthPageClient.tsx`:
  
  /** Whether a registration failure is about the username, to show it there. */
 @@ -37,7 +38,5 @@ function AuthPageContent() {
-   const { refreshSession } = useAuth();
+   const { refreshSession, clearAuth } = useAuth();
    const searchParams = useSearchParams();
 -  const redirectTo = decodeURIComponent(
 -    searchParams.get("redirect") || "/dashboard",
@@ -833,7 +834,7 @@ Change `src/lib/db/schema.ts`:
 
 Run: `DATABASE_URL=postgres://unused:unused@127.0.0.1:1/unused pnpm exec drizzle-kit generate --name list_invites`
 
-Generating only compares schema files, so it never connects. Do not write the SQL by hand. If another migration has taken number 0014, the generated number will be higher, which is fine.
+Generating only compares schema files, so it never connects. Do not write the SQL by hand. If another migration has taken number 0014, delete these generated files, take the other migration, and generate again. Never merge `drizzle/meta/_journal.json` by hand.
 
 Expected: a file with exactly this SQL, and nothing about other tables:
 
