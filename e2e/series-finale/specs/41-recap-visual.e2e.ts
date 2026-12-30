@@ -90,17 +90,16 @@ for (const { user, slug, year } of RECAPS) {
       await shot(page, `recap/${name}/full`, { fullPage: true });
       if (!rendered) return;
 
-      // Layout: nothing may push the page sideways, and the header's title
-      // must sit inside the header bar rather than spill out of it -- whole,
-      // not cut to an ellipsis (PageHeader truncates a title that cannot fit).
+      // Layout: nothing may push the page sideways, and the title must sit
+      // clear of the top bar, whole.
       const layout = await page.evaluate(() => {
-        const header = document.querySelector("header")?.getBoundingClientRect();
-        const h1 = document.querySelector("header h1");
+        const bar = document.querySelector("header")?.getBoundingClientRect();
+        const h1 = document.querySelector("h1");
         const title = h1?.getBoundingClientRect();
         return {
           viewportWidth: document.documentElement.clientWidth,
           pageWidth: document.documentElement.scrollWidth,
-          titleInsideHeader: !!header && !!title && title.top >= header.top && title.bottom <= header.bottom,
+          titleBelowBar: !!bar && !!title && title.top >= bar.bottom,
           titleWhole: !!h1 && h1.scrollWidth <= h1.clientWidth,
         };
       });
@@ -112,9 +111,9 @@ for (const { user, slug, year } of RECAPS) {
       );
       check(
         `visual-${name}-header-title-fits`,
-        "the header's 'Series Finale <year>' title fits inside the header bar, whole (not truncated)",
-        { insideHeader: true, whole: true },
-        { insideHeader: layout.titleInsideHeader, whole: layout.titleWhole },
+        "the 'Series Finale <year>' title sits below the top bar, whole",
+        { belowBar: true, whole: true },
+        { belowBar: layout.titleBelowBar, whole: layout.titleWhole },
       );
 
       const shown: Record<string, boolean> = {};

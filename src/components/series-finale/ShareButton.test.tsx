@@ -47,7 +47,7 @@ const stubDownload = () => {
 };
 
 const renderButton = (
-  props: Partial<{ label: string; size: "sm" | "lg" }> = {},
+  props: Partial<{ label: string; size: "default" | "lg" }> = {},
 ) =>
   render(<ShareButton period="2026" username="ben" {...props} />, { wrapper });
 

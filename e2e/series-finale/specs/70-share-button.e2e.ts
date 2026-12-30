@@ -116,9 +116,9 @@ async function directCard(page: Page): Promise<Buffer> {
   return (await page.request.get(CARD_PATH)).body();
 }
 
-/** The recap header's Share button. */
-function headerShare(page: Page): Locator {
-  return page.getByRole("banner").getByRole("button", { name: "Share", exact: true });
+/** The recap heading's Share button. */
+function headingShare(page: Page): Locator {
+  return page.getByRole("button", { name: "Share", exact: true });
 }
 
 /** Opens ava's 2025 recap; logs whether it rendered, and stops the test if it did not. */
@@ -163,7 +163,7 @@ test("desktop: Share downloads series-finale-2025.png, the card prefetched on mo
   );
 
   const downloaded = page.waitForEvent("download", { timeout: 15_000 });
-  await headerShare(page).click();
+  await headingShare(page).click();
   const download = await downloaded.catch(() => null);
   check("share-desktop-download", `clicking Share starts a download named ${CARD_NAME}`, CARD_NAME, download?.suggestedFilename() ?? null);
   if (!download) return;
@@ -188,7 +188,7 @@ test("phone: Share hands navigator.share exactly one PNG file, and nothing else"
   await prefetched;
   check("share-phone-prefetch", "the card was requested as the button mounted, before the tap", 1, cardRequests.length);
 
-  await press(headerShare(page), hasTouch);
+  await press(headingShare(page), hasTouch);
   const called = await shareCalled(page);
   const calls = await shareCalls(page);
   check(
@@ -215,11 +215,11 @@ test("phone: cancelling the share sheet is not a failure", async ({ page, hasTou
   await openAvaRecap(page, "share-cancel-recap");
   await prefetched;
 
-  await press(headerShare(page), hasTouch);
+  await press(headingShare(page), hasTouch);
   check("share-cancel-called", "the tap reached navigator.share, which rejected with an AbortError", true, await shareCalled(page));
   check("share-cancel-no-failure-line", "after the cancel there is no failure line", 0, await failureLineAfterSettling(page));
   check("share-cancel-no-download", "a cancel does not fall back to a download", [], downloads);
-  check("share-cancel-button-enabled", "the button is usable again", true, await headerShare(page).isEnabled());
+  check("share-cancel-button-enabled", "the button is usable again", true, await headingShare(page).isEnabled());
 });
 
 test("a card that cannot be made shows the failure line", async ({ page, hasTouch }) => {
@@ -238,7 +238,7 @@ test("a card that cannot be made shows the failure line", async ({ page, hasTouc
     check("share-failure-prefetch-failed", "the mount-time prefetch got the forced 500", 1, served);
     check("share-failure-no-line-before", "no failure line before anyone asks to share", 0, await page.getByText(FAILURE_LINE).count());
 
-    await press(headerShare(page), hasTouch);
+    await press(headingShare(page), hasTouch);
     const shown = await becomesVisible(page.getByText(FAILURE_LINE), 10_000);
     check("share-failure-line", `after Share: "${FAILURE_LINE}"`, true, shown);
     check("share-failure-refetched", "Share asked for the card again rather than giving up on the failed prefetch", 2, served);
@@ -246,29 +246,28 @@ test("a card that cannot be made shows the failure line", async ({ page, hasTouc
       downloads,
       shareCalls: (await shareCalls(page)).length,
     });
-    // APP FINDING F6, fixed: the line used to sit under the button inside the
-    // header's fixed-height bar, pushing the button off its top. Now the
-    // button stays in the bar and the line is set below the bar, outside it
-    // (RecapClient's ShareFailureNotice), where it is visible.
+    // APP FINDING F6, fixed: the line used to push the button off the top of
+    // the header. It now floats below the button (RecapClient's
+    // ShareFailureNotice).
     const span = async (element: Locator) => {
       const box = await element.boundingBox({ timeout: 2_000 }).catch(() => null);
       return box && { top: Math.round(box.y), bottom: Math.round(box.y + box.height) };
     };
-    const [bar, button, line] = await Promise.all([span(page.getByRole("banner")), span(headerShare(page)), span(page.getByText(FAILURE_LINE))]);
-    const inside = (box: { top: number; bottom: number } | null) => !!bar && !!box && box.top >= bar.top && box.bottom <= bar.bottom;
-    const below = !!bar && !!line && line.top >= bar.bottom;
+    const [bar, button, line] = await Promise.all([span(page.getByRole("banner")), span(headingShare(page)), span(page.getByText(FAILURE_LINE))]);
+    const buttonBelowBar = !!bar && !!button && button.top >= bar.bottom;
+    const lineBelowButton = !!button && !!line && line.top >= button.bottom;
     check(
       "share-failure-layout",
-      "with the failure line shown, the Share button lies inside the header bar and the line sits below the bar, visible",
-      { buttonInsideBar: true, lineBelowBar: true, lineVisible: true },
-      { buttonInsideBar: inside(button), lineBelowBar: below, lineVisible: await page.getByText(FAILURE_LINE).isVisible() },
+      "with the failure line shown, the Share button lies clear of the top bar and the line sits below the button, visible",
+      { buttonBelowBar: true, lineBelowButton: true, lineVisible: true },
+      { buttonBelowBar, lineBelowButton, lineVisible: await page.getByText(FAILURE_LINE).isVisible() },
     );
     note(
       "share-failure-layout-boxes",
-      "vertical extents (CSS px) of the header bar, the Share button and the failure line",
-      "button within the bar, line below it",
+      "vertical extents (CSS px) of the top bar, the Share button and the failure line",
+      "button below the bar, line below the button",
       { bar, button, line },
-      inside(button) && below,
+      buttonBelowBar && lineBelowButton,
     );
     await shot(page, "share/failure-line");
   } finally {

@@ -665,7 +665,7 @@ describe("RecapClient", () => {
     );
   });
 
-  it("folds the header's actions to icons below sm, so the title fits beside them", async () => {
+  it("folds the heading's actions to icons below sm, so the title fits beside them", async () => {
     mockFetch({ payload: payload() });
     renderRecap();
 
@@ -678,7 +678,7 @@ describe("RecapClient", () => {
     expect(screen.getByText("Share")).toHaveClass("sr-only", "sm:not-sr-only");
   });
 
-  it("says a card could not be made below the header, not inside it", async () => {
+  it("says a card could not be made outside the row of actions", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string) =>
@@ -699,11 +699,13 @@ describe("RecapClient", () => {
     expect(alert).toHaveTextContent(
       "That card could not be made. Try again in a moment.",
     );
-    expect(screen.getByRole("banner")).not.toContainElement(alert);
-    // The Share button stays where it was.
-    expect(screen.getByRole("banner")).toContainElement(
+    const actions = screen.getByRole("link", {
+      name: "Play as story",
+    }).parentElement;
+    expect(actions).toContainElement(
       screen.getByRole("button", { name: "Share" }),
     );
+    expect(actions).not.toContainElement(alert);
   });
 
   it("says plainly when the period is not available", async () => {

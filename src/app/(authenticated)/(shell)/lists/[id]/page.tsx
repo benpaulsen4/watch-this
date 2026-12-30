@@ -9,7 +9,7 @@ import ListRecommendations from "@/components/lists/ListRecommendations";
 import { WatchStatusEnum } from "@/lib/db/schema";
 import { getList } from "@/lib/lists/service";
 
-import { requireUser } from "../../requireUser";
+import { requireUser } from "../../../requireUser";
 
 interface ListDetailsPageProps {
   params: Promise<{
@@ -55,10 +55,9 @@ export default async function ListDetailsPage({
     sortOrderParam === "descending" ? "descending" : "ascending";
 
   return (
-    <div className="min-h-screen bg-gray-950">
-      <ListHeader initialList={list} />
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <ListHeader initialList={list} />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <ListFilters listType={list.listType} />
 
         <Suspense
@@ -91,6 +90,5 @@ export default async function ListDetailsPage({
           </Suspense>
         )}
       </main>
-    </div>
   );
 }

@@ -14,7 +14,7 @@ import * as tmdbApi from "@/lib/tmdb/contract";
 
 import { ContentCard } from "../content/ContentCard";
 import { PosterGrid } from "../content/PosterGrid";
-import { PageHeader } from "../ui/PageHeader";
+import { PageHeading } from "../shell/PageHeading";
 
 type ContentType = "all" | "movie" | "tv";
 type SortBy =
@@ -114,19 +114,20 @@ export function SearchClient({ genres, children }: SearchClientProps) {
   const contentLoading = discoverQuery.isLoading && displayContent.length === 0;
 
   return (
-    <div className="min-h-screen bg-gray-950">
-      <PageHeader title="Discover" backLinkHref="/dashboard">
-        <Button
-          variant={showFilters ? "default" : "outline"}
-          size="sm"
-          onClick={() => setShowFilters(!showFilters)}
-        >
-          <Filter className="h-4 w-4 mr-2" />
-          Filters
-        </Button>
-      </PageHeader>
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageHeading
+          title="Discover"
+          actions={
+            <Button
+              variant={showFilters ? "default" : "outline"}
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              <Filter className="mr-2 h-4 w-4" />
+              Filters
+            </Button>
+          }
+        />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Search */}
         <div className="mb-8">
           <SearchInput
@@ -236,13 +237,11 @@ export function SearchClient({ genres, children }: SearchClientProps) {
 
         {/* Results */}
         <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-100">
-              {searchQuery
-                ? `Search Results for "${searchQuery}"`
-                : "Discover Content"}
+          {searchQuery && (
+            <h2 className="mb-6 text-xl font-semibold text-gray-100">
+              {`Search Results for "${searchQuery}"`}
             </h2>
-          </div>
+          )}
 
           {searchLoading || contentLoading ? (
             <PosterGrid skeletonCount={20} />
@@ -284,19 +283,18 @@ export function SearchClient({ genres, children }: SearchClientProps) {
           )}
         </section>
 
-        {/* Trending Sidebar */}
+        {/* Trending */}
         {!searchQuery && children && (
           <section className="mt-12">
             <div className="flex items-center gap-2 mb-6">
               <TrendingUp className="h-5 w-5 text-red-400" />
-              <h3 className="text-xl font-semibold text-gray-100">
+              <h2 className="text-xl font-semibold text-gray-100">
                 Trending Today
-              </h3>
+              </h2>
             </div>
             <PosterGrid>{children}</PosterGrid>
           </section>
         )}
       </main>
-    </div>
   );
 }

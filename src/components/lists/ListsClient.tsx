@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
 import { ListListsResponse } from "@/lib/lists/types";
 
-import { PageHeader } from "../ui/PageHeader";
+import { PageHeading } from "../shell/PageHeading";
 import { ListCard } from "./ListCard";
 
 export default function ListsClient({
@@ -26,31 +26,32 @@ export default function ListsClient({
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gray-950">
-      <PageHeader
-        title={title}
-        backLinkHref={isArchivedView ? "/lists" : "/dashboard"}
-      >
-        {!isArchivedView && (
-          <>
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/lists/archived" aria-label="Archive">
-                <Archive className="h-5 w-5" />
-                <span className="ml-2 hidden sm:block">Archive</span>
-              </Link>
-            </Button>
-            <Button
-              onClick={() => setShowCreateModal(true)}
-              aria-label="Create List"
-            >
-              <Plus className="h-5 w-5" />
-              <span className="ml-2 hidden sm:block">Create List</span>
-            </Button>
-          </>
-        )}
-      </PageHeader>
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageHeading
+          title={title}
+          back={isArchivedView ? { href: "/lists", label: "Back to My Lists" } : undefined}
+          actions={
+            !isArchivedView && (
+              <>
+                <Button
+                  variant="outline"
+                  className="w-10 px-0 sm:w-auto sm:px-4"
+                  asChild
+                >
+                  <Link href="/lists/archived" aria-label="Archive">
+                    <Archive className="h-5 w-5" />
+                    <span className="ml-2 hidden sm:block">Archive</span>
+                  </Link>
+                </Button>
+                <Button onClick={() => setShowCreateModal(true)}>
+                  <Plus className="mr-2 h-5 w-5" />
+                  Create List
+                </Button>
+              </>
+            )
+          }
+        />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <ListSettingsModal
           isOpen={showCreateModal}
           onClose={() => setShowCreateModal(false)}
@@ -102,6 +103,5 @@ export default function ListsClient({
           </div>
         )}
       </main>
-    </div>
   );
 }

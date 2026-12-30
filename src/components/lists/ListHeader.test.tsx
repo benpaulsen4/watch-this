@@ -83,8 +83,22 @@ describe("ListHeader", () => {
     expect(screen.getByText("Desc")).toBeInTheDocument();
     expect(screen.getByText("Public")).toBeInTheDocument();
     expect(screen.getByText("Sync")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument(); // collaborators
-    expect(screen.getByText("5")).toBeInTheDocument(); // items
+    expect(screen.getByText("2 collaborators")).toBeInTheDocument();
+    expect(screen.getByText("5 items")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to My Lists" }),
+    ).toHaveAttribute("href", "/lists");
+  });
+
+  it("counts one collaborator and one item in the singular", () => {
+    render(
+      <ListHeader
+        initialList={{ ...initialList, collaborators: 1, itemCount: 1 } as any}
+      />,
+    );
+
+    expect(screen.getByText("1 collaborator")).toBeInTheDocument();
+    expect(screen.getByText("1 item")).toBeInTheDocument();
   });
 
   it("opens collaboration modal on share click", async () => {
@@ -117,8 +131,7 @@ describe("ListHeader", () => {
     expect(mockRouter.push).toHaveBeenCalledWith("/search");
   });
 
-  // UI-04: Share, Settings and Add Content are icon-only below sm, and their
-  // labels live in `hidden sm:block` spans, so they had no accessible name there.
+  // "Content" is hidden on a phone, so the name cannot come from the text.
   it("names the header actions when their visible labels are hidden", () => {
     render(<ListHeader initialList={initialList as any} />);
     hideLabelsBelowSmBreakpoint();

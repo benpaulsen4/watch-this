@@ -212,7 +212,7 @@ test("one tab: ava signs out, bat signs in, and bat sees only his own recap and 
   mkdirSync(CARDS_DIR, { recursive: true });
   writeFileSync(join(CARDS_DIR, `ava-${YEAR}-before-switch.png`), avaCardBytes);
   const downloaded = page.waitForEvent("download", { timeout: 15_000 });
-  await page.getByRole("banner").getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
   const download = await downloaded.catch(() => null);
   check("switch-bat-download", `Share downloads ${CARD_NAME}`, CARD_NAME, download?.suggestedFilename() ?? null);
   if (download) {

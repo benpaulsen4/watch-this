@@ -13,7 +13,7 @@ import type { User } from "@/lib/auth/client";
 import * as authApi from "@/lib/auth/contract";
 
 import { useAuth } from "../providers/AuthProvider";
-import { PageHeader } from "../ui/PageHeader";
+import { PageHeading } from "../shell/PageHeading";
 import { DataExportImport } from "./DataExportImport";
 import { PasskeyDevicesViewer } from "./PasskeyDevicesViewer";
 import { ProfilePictureManager } from "./ProfilePictureManager";
@@ -73,15 +73,17 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
   const handleUserUpdate = async () => await refreshSession();
 
   return (
-    <div className="min-h-screen bg-gray-950">
-      <PageHeader title="My Profile" backLinkHref="/dashboard">
-        <Button variant="destructive" onClick={handleLogout}>
-          <LogOut className="h-5 w-5 mr-2" />
-          Logout
-        </Button>
-      </PageHeader>
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PageHeading
+          title="My Profile"
+          actions={
+            <Button variant="destructive" onClick={handleLogout}>
+              <LogOut className="mr-2 h-5 w-5" />
+              Logout
+            </Button>
+          }
+        />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Sidebar Navigation */}
           <div className="lg:col-span-1">
@@ -229,6 +231,5 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
           </div>
         </div>
       </main>
-    </div>
   );
 }

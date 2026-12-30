@@ -56,7 +56,7 @@ function hideLabelsBelowSmBreakpoint() {
 }
 
 describe("ListsClient", () => {
-  // UI-04: both header actions are icon-only below sm.
+  // Archive is icon-only below sm.
   it("names the header actions when their visible labels are hidden", () => {
     renderWithClient(<ListsClient initialLists={[initialList]} />);
     hideLabelsBelowSmBreakpoint();
@@ -164,23 +164,19 @@ describe("ListsClient", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders back link correctly in archived view", () => {
+  it("leads back to My Lists from the archive", () => {
     renderWithClient(<ListsClient initialLists={[]} isArchivedView />);
 
-    // PageHeader renders a back button with an arrow icon.
-    // The link inside should point to /lists
-    const backLink = screen
-      .getAllByRole("link")
-      .find((link) => link.getAttribute("href") === "/lists");
-    expect(backLink).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to My Lists" }),
+    ).toHaveAttribute("href", "/lists");
   });
 
-  it("renders back link correctly in normal view", () => {
+  it("has no back link on My Lists, which is in the navigation", () => {
     renderWithClient(<ListsClient initialLists={[]} />);
 
-    const backLink = screen
-      .getAllByRole("link")
-      .find((link) => link.getAttribute("href") === "/dashboard");
-    expect(backLink).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /back/i }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -5,7 +5,7 @@ import TrendingStrip from "@/components/content/TrendingStrip";
 import { SearchClient } from "@/components/search/SearchClient";
 import { tmdbClient } from "@/lib/tmdb/client";
 
-import { requireUser } from "../requireUser";
+import { requireUser } from "../../requireUser";
 
 export default async function SearchPage() {
   const user = await requireUser("/search");
