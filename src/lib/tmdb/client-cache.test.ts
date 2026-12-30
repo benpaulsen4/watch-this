@@ -24,6 +24,7 @@ describe("TMDB response caching", () => {
     expect(await optionsOf(tmdbClient.getTVShowDetails(1))).toMatchObject({
       next: { revalidate: 3600 },
     });
+    expect(fetchMock.mock.lastCall![1].signal).toBeUndefined();
   });
 
   it.each([
@@ -31,8 +32,11 @@ describe("TMDB response caching", () => {
     ["a season", () => tmdbClient.getTVSeasonDetails(1, 2, { fresh: true })],
     ["a film", () => tmdbClient.getMovieReleaseDates(1, { fresh: true })],
   ])("skips the cache for %s when asked", async (_, request) => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
     const options = await optionsOf(request());
     expect(options.cache).toBe("no-store");
     expect(options.next).toBeUndefined();
+    expect(timeout).toHaveBeenCalledWith(15_000);
+    expect(options.signal).toBe(timeout.mock.results.at(-1)!.value);
   });
 });

@@ -274,7 +274,10 @@ class TMDBClient {
         Accept: "application/json",
       },
       // Cached for an hour unless the caller needs today's answer.
-      ...(fresh ? { cache: "no-store" } : { next: { revalidate: 3600 } }),
+      ...(fresh
+        ? // A hung request must not hold up the daily release job.
+          { cache: "no-store", signal: AbortSignal.timeout(15_000) }
+        : { next: { revalidate: 3600 } }),
     });
 
     console.info(

@@ -47,8 +47,8 @@ describe("GET /api/cron/releases", () => {
   );
 
   it("refuses everyone when no secret is configured", async () => {
-    vi.stubEnv("CRON_SECRET", "");
-    expect((await call("Bearer ")).status).toBe(401);
+    vi.stubEnv("CRON_SECRET", undefined);
+    expect((await call("Bearer undefined")).status).toBe(401);
     expect(runReleaseJob).not.toHaveBeenCalled();
   });
 });
