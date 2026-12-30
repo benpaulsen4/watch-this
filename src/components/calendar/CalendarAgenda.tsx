@@ -34,14 +34,14 @@ export function CalendarAgenda({
         id={dayId(day)}
         // So a jump to this day can put focus here.
         tabIndex={-1}
-        className="flex gap-5 border-t border-gray-800 py-3 outline-none lg:gap-14"
+        className="flex gap-5 border-t border-gray-800 py-3 outline-none focus-visible:ring-2 focus-visible:ring-red-500 lg:gap-14"
       >
         <h3
-          aria-label={formatDay(day, {
+          aria-label={`${isToday ? "Today, " : ""}${formatDay(day, {
             weekday: "long",
             day: "numeric",
             month: "long",
-          })}
+          })}`}
           className="flex w-10 flex-none flex-col items-center text-xs text-gray-400"
         >
           <span className={cn(isToday && "text-red-400")}>

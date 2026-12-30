@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { MovieEntry } from "@/lib/calendar/types";
@@ -42,17 +43,19 @@ describe("MonthGrid", () => {
     expect(onPick).toHaveBeenCalledWith("2027-01-08");
   });
 
-  it("stops at the first and last months", async () => {
+  it("stops at the first and last months, keeping focus", async () => {
     setup();
     const previous = screen.getByRole("button", { name: "Previous month" });
     const next = screen.getByRole("button", { name: "Next month" });
 
     await userEvent.click(previous);
     expect(screen.getByRole("grid")).toHaveAccessibleName(/December 2026/);
-    expect(previous).toBeDisabled();
+    expect(previous).toHaveAttribute("aria-disabled", "true");
+    expect(previous).toHaveFocus();
     await userEvent.click(next);
     await userEvent.click(next);
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(next).toHaveFocus();
   });
 
   it("has one tab stop, moved by the arrow keys across months", async () => {
@@ -74,6 +77,62 @@ describe("MonthGrid", () => {
     await userEvent.keyboard("{ArrowLeft}");
     expect(document.activeElement).toHaveAttribute("data-day", "2027-01-01");
   });
+
+  it("ignores a press on a button that is at its end", async () => {
+    setup({ firstMonth: "2027-01" });
+    await userEvent.click(day(/\b20\b.*nothing out/));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Previous month" }),
+    );
+    expect(day(/\b20\b.*nothing out/)).toHaveAttribute("tabindex", "0");
+  });
+
+  it("moves into a range that shrinks past the month shown", async () => {
+    const { rerender, element } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Next month" }));
+    rerender(React.cloneElement(element, { lastMonth: "2027-01" }));
+
+    expect(screen.getByRole("grid")).toHaveAccessibleName(/January 2027/);
+    day(/10.*nothing out/).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toHaveAttribute("data-day", "2027-01-11");
+  });
+
+  it("does not follow a month outside the range", () => {
+    const { rerender, element } = setup();
+    rerender(React.cloneElement(element, { month: "2027-05" }));
+    expect(screen.getByRole("grid")).toHaveAccessibleName(/February 2027/);
+  });
+
+  it("keeps focus on a day when it follows the month being read", () => {
+    const { rerender, element } = setup();
+    day(/10.*nothing out/).focus();
+    rerender(React.cloneElement(element, { month: "2027-02" }));
+    expect(document.activeElement).toHaveAttribute("data-day", "2027-02-01");
+  });
+
+  it("does not take focus back once it has left", () => {
+    const { rerender, element } = setup();
+    day(/10.*nothing out/).focus();
+    day(/10.*nothing out/).blur();
+    rerender(React.cloneElement(element, { month: "2027-02" }));
+    expect(document.body).toHaveFocus();
+  });
+
+  it.each(["altKey", "ctrlKey", "metaKey"])(
+    "leaves arrow keys held with %s to the browser",
+    (modifier) => {
+      setup();
+      const start = day(/10.*nothing out/);
+      start.focus();
+      const unhandled = fireEvent.keyDown(start, {
+        key: "ArrowRight",
+        [modifier]: true,
+      });
+      expect(unhandled).toBe(true);
+      expect(start).toHaveFocus();
+    },
+  );
 
   it("follows the month being read", () => {
     const { rerender, onPick } = setup();

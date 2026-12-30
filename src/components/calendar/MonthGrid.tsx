@@ -37,6 +37,9 @@ const KEY_STEPS: Record<string, number> = {
   ArrowDown: 7,
 };
 
+const END_STYLE =
+  "aria-disabled:pointer-events-none aria-disabled:opacity-50";
+
 const clamp = (value: string, low: string, high: string) =>
   value < low ? low : value > high ? high : value;
 
@@ -52,23 +55,28 @@ export function MonthGrid({
     month === monthOf(today) ? today : `${month}-01`;
 
   // The one day Tab reaches. Its month is the month shown.
-  const [focusedDay, setFocusedDay] = useState(startDay(agendaMonth));
-  const month = monthOf(focusedDay);
-
+  const [storedDay, setFocusedDay] = useState(startDay(agendaMonth));
   const [followed, setFollowed] = useState(agendaMonth);
+
+  let focusedDay = storedDay;
   if (agendaMonth !== followed) {
     setFollowed(agendaMonth);
-    if (agendaMonth !== month) setFocusedDay(startDay(agendaMonth));
+    if (agendaMonth !== monthOf(focusedDay))
+      focusedDay = startDay(agendaMonth);
   }
+  const month = clamp(monthOf(focusedDay), firstMonth, lastMonth);
+  if (month !== monthOf(focusedDay)) focusedDay = startDay(month);
+  if (focusedDay !== storedDay) setFocusedDay(focusedDay);
 
+  // Replacing the month's buttons drops focus without a blur React sees, so
+  // this stays true and focus is put back.
+  const hasFocus = useRef(false);
   const gridRef = useRef<HTMLDivElement>(null);
-  const moveFocus = useRef(false);
   useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
+    if (!hasFocus.current) return;
     gridRef.current
       ?.querySelector<HTMLElement>(`[data-day="${focusedDay}"]`)
-      ?.focus();
+      ?.focus({ preventScroll: true });
   }, [focusedDay]);
 
   const byDay = new Map<string, CalendarEntry[]>();
@@ -79,18 +87,18 @@ export function MonthGrid({
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const step = KEY_STEPS[event.key];
-    if (!step) return;
+    // Alt+Left, for one, is the browser's Back.
+    if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     const day = addDays(focusedDay, step);
     if (monthOf(day) < firstMonth || monthOf(day) > lastMonth) return;
-    moveFocus.current = true;
     setFocusedDay(day);
   };
 
+  const atStart = month <= firstMonth;
+  const atEnd = month >= lastMonth;
   const turn = (count: number) =>
-    setFocusedDay(
-      startDay(clamp(addMonths(month, count), firstMonth, lastMonth)),
-    );
+    setFocusedDay(startDay(addMonths(month, count)));
 
   return (
     <div>
@@ -103,8 +111,10 @@ export function MonthGrid({
             variant="ghost"
             size="icon"
             aria-label="Previous month"
-            disabled={month <= firstMonth}
-            onClick={() => turn(-1)}
+            // Not `disabled`, which would drop focus on reaching the end.
+            aria-disabled={atStart}
+            className={END_STYLE}
+            onClick={() => atStart || turn(-1)}
           >
             <ChevronLeft className="h-5 w-5" />
           </Button>
@@ -112,8 +122,10 @@ export function MonthGrid({
             variant="ghost"
             size="icon"
             aria-label="Next month"
-            disabled={month >= lastMonth}
-            onClick={() => turn(1)}
+            // Not `disabled`, which would drop focus on reaching the end.
+            aria-disabled={atEnd}
+            className={END_STYLE}
+            onClick={() => atEnd || turn(1)}
           >
             <ChevronRight className="h-5 w-5" />
           </Button>
@@ -125,6 +137,8 @@ export function MonthGrid({
         role="grid"
         aria-label={formatMonth(month)}
         onKeyDown={onKeyDown}
+        onFocus={() => (hasFocus.current = true)}
+        onBlur={() => (hasFocus.current = false)}
         className="text-sm"
       >
         <div role="row" className="grid grid-cols-7">

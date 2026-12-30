@@ -51,8 +51,12 @@ export function useBackToClose(isOpen: boolean, onClose: () => void) {
  * restores the scroll position on the way out, undoing any scroll made sooner.
  */
 export function afterBackToClose(callback: () => void) {
-  requestAnimationFrame(() => {
-    if (window.history.state?.wtModal) afterBackToClose(callback);
-    else callback();
-  });
+  // A reload with a modal open leaves a marker that never goes.
+  const giveUpAt = performance.now() + 500;
+  const wait = () =>
+    requestAnimationFrame(() => {
+      if (window.history.state?.wtModal && performance.now() < giveUpAt) wait();
+      else callback();
+    });
+  wait();
 }

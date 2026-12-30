@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useBackToClose } from "./useBackToClose";
+import { afterBackToClose, useBackToClose } from "./useBackToClose";
 
 describe("useBackToClose", () => {
   afterEach(() => {
@@ -89,5 +89,41 @@ describe("useBackToClose", () => {
     await waitFor(() =>
       expect(window.history.state?.wtModal).toEqual(expect.any(String)),
     );
+  });
+});
+
+describe("afterBackToClose", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.history.replaceState({}, "");
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState({}, "");
+  });
+
+  it("waits for the modal's history entry to go", () => {
+    window.history.replaceState({ wtModal: "open" }, "");
+    const callback = vi.fn();
+    afterBackToClose(callback);
+
+    vi.advanceTimersByTime(100);
+    expect(callback).not.toHaveBeenCalled();
+    window.history.replaceState({}, "");
+    vi.advanceTimersByTime(20);
+    expect(callback).toHaveBeenCalledOnce();
+  });
+
+  it("gives up on a marker left behind by a reload", () => {
+    window.history.replaceState({ wtModal: "stale" }, "");
+    const callback = vi.fn();
+    afterBackToClose(callback);
+
+    vi.advanceTimersByTime(450);
+    expect(callback).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    expect(callback).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(500);
+    expect(callback).toHaveBeenCalledOnce();
   });
 });

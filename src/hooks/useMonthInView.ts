@@ -1,31 +1,34 @@
 "use client";
 
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useSyncExternalStore } from "react";
 
-/** The `data-month` of the section being read inside `ref`, or null before any is. */
+function subscribe(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  window.addEventListener("resize", onChange);
+  return () => {
+    window.removeEventListener("scroll", onChange);
+    window.removeEventListener("resize", onChange);
+  };
+}
+
+function readMonth(root: HTMLElement | null): string | null {
+  const sections = [
+    ...(root?.querySelectorAll<HTMLElement>("[data-month]") ?? []),
+  ];
+  const line = window.innerHeight * 0.25;
+  const current =
+    sections.findLast((s) => s.getBoundingClientRect().top <= line) ??
+    sections[0];
+  return current?.dataset.month ?? null;
+}
+
+/** The `data-month` of the section being read inside `ref`, or null if it has none. */
 export function useMonthInView(
   ref: RefObject<HTMLElement | null>,
-  /** Changes whenever the sections do. */
-  sections: unknown,
 ): string | null {
-  const [month, setMonth] = useState<string | null>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (changes) => {
-        for (const { isIntersecting, target } of changes) {
-          if (isIntersecting)
-            setMonth((target as HTMLElement).dataset.month ?? null);
-        }
-      },
-      // A thin band near the top, which one section crosses at a time.
-      { rootMargin: "-20% 0px -79% 0px" },
-    );
-    ref.current
-      ?.querySelectorAll("[data-month]")
-      .forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, [ref, sections]);
-
-  return month;
+  return useSyncExternalStore(
+    subscribe,
+    () => readMonth(ref.current),
+    () => null,
+  );
 }
