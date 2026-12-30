@@ -921,9 +921,12 @@ export async function deleteListCollaborator(
     .where(eq(users.id, collaboratorUserId))
     .limit(1);
 
-  await db
+  const deleted = await db
     .delete(listCollaborators)
-    .where(eq(listCollaborators.id, existingCollaborator.id));
+    .where(eq(listCollaborators.id, existingCollaborator.id))
+    .returning({ id: listCollaborators.id });
+  // No row means another request removed them since the check above.
+  if (deleted.length === 0) return "notFound";
 
   try {
     await db.insert(activityFeed).values({

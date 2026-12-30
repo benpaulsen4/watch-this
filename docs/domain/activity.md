@@ -118,7 +118,7 @@ Key writer locations:
 
 - Content watch status changes: [content-status/service.ts](../../src/lib/content-status/service.ts) (writes `status_changed`)
 - Episode progress: [episodeUtils.ts](../../src/lib/episodes/episodeUtils.ts) (writes `episode_progress`)
-- List and collaborator events: [lists/service.ts](../../src/lib/lists/service.ts)
+- List and collaborator events: [lists/service.ts](../../src/lib/lists/service.ts), and [lists/invites.ts](../../src/lib/lists/invites.ts) when someone joins with a link
 - Profile import: [profile/data/service.ts](../../src/lib/profile/data/service.ts) (writes `profile_import`)
 - Passkey claim + passkey deletion: [profile/devices/service.ts](../../src/lib/profile/devices/service.ts)
 - Claim consumption (verify flow): [claim verify route](../../src/app/api/auth/claim/verify/route.ts)

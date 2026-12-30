@@ -83,6 +83,7 @@ vi.mock("../seo/site", () => ({
   getSiteUrl: (path: string) => `https://watch.test${path}`,
 }));
 
+import { db } from "../db";
 import {
   acceptInvite,
   createInvite,
@@ -91,10 +92,11 @@ import {
   revokeInvite,
 } from "./invites";
 
+const token = "AbCdEfGhIjKlMnOpQr_-12";
 const row = {
   id: "i1",
   listId: "l1",
-  token: "tok",
+  token,
   permissionLevel: "collaborator",
   maxUses: 5,
   expiresAt: new Date(Date.now() + 60_000),
@@ -150,7 +152,7 @@ describe("managing invites", () => {
       invites: [
         {
           id: "i1",
-          url: "https://watch.test/invite/tok",
+          url: `https://watch.test/invite/${token}`,
           permissionLevel: "collaborator",
           maxUses: 5,
           uses: 2,
@@ -167,7 +169,7 @@ describe("managing invites", () => {
     await expect(createInvite("owner", "l1", input)).resolves.toEqual({
       invite: {
         id: "i1",
-        url: "https://watch.test/invite/tok",
+        url: `https://watch.test/invite/${token}`,
         permissionLevel: "collaborator",
         maxUses: 5,
         uses: 0,
@@ -224,10 +226,34 @@ describe("managing invites", () => {
   });
 });
 
+// Postgres throws on a NUL byte, so these must never reach a query.
+describe.each([
+  ["empty", ""],
+  ["too short", token.slice(1)],
+  ["too long", `${token}A`],
+  ["followed by a newline", `${token}\n`],
+  ["holding a NUL byte", `${token.slice(1)}\0`],
+  ["holding another character", `${token.slice(1)}+`],
+])("a token that is %s", (_name, malformed) => {
+  it("is invalid without a query", async () => {
+    const transaction = vi.spyOn(db, "transaction");
+    // An owner's link is queued so that a skipped check would answer otherwise.
+    results.push([joinable], [joinable]);
+
+    await expect(acceptInvite("owner", malformed)).resolves.toBe("invalid");
+    await expect(getInvitePreview("owner", malformed)).resolves.toEqual({
+      state: "invalid",
+    });
+    expect(transaction).not.toHaveBeenCalled();
+    expect(conditions).toEqual([]);
+    transaction.mockRestore();
+  });
+});
+
 describe("acceptInvite", () => {
   it("adds the person, uses a place and tells the list", async () => {
     results.push([joinable], [], [{ userId: "u2" }], [{ id: "c1" }]);
-    await expect(acceptInvite("u1", "tok")).resolves.toEqual({ listId: "l1" });
+    await expect(acceptInvite("u1", token)).resolves.toEqual({ listId: "l1" });
 
     expect(insertedInto("list_collaborators")[0]!.values).toEqual({
       listId: "l1",
@@ -249,7 +275,7 @@ describe("acceptInvite", () => {
 
   it("locks the link and joins inside the transaction", async () => {
     results.push([joinable], [], [], [{ id: "c1" }]);
-    await acceptInvite("u1", "tok");
+    await acceptInvite("u1", token);
 
     expect(
       locks.map((lock) => ({ ...lock, of: getTableName(lock.of as Table) })),
@@ -268,17 +294,17 @@ describe("acceptInvite", () => {
     failing.activity = true;
     results.push([joinable], [], [], [{ id: "c1" }]);
 
-    await expect(acceptInvite("u1", "tok")).resolves.toEqual({ listId: "l1" });
+    await expect(acceptInvite("u1", token)).resolves.toEqual({ listId: "l1" });
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
   });
 
   it("looks up the link, then this person's membership, then its uses", async () => {
     results.push([joinable], [], [], [{ id: "c1" }]);
-    await acceptInvite("u1", "tok");
+    await acceptInvite("u1", token);
 
     expect([0, 1, 2].map(renderCondition)).toMatchObject([
-      { sql: '"list_invites"."token" = $1', params: ["tok"] },
+      { sql: '"list_invites"."token" = $1', params: [token] },
       {
         sql: '("list_collaborators"."list_id" = $1 and "list_collaborators"."user_id" = $2)',
         params: ["l1", "u1"],
@@ -298,7 +324,7 @@ describe("acceptInvite", () => {
     ],
   ])("takes %s to the list without using a place", async (_n, user, rows) => {
     results.push(...rows);
-    await expect(acceptInvite(user, "tok")).resolves.toEqual({ listId: "l1" });
+    await expect(acceptInvite(user, token)).resolves.toEqual({ listId: "l1" });
     expect(insertedInto("list_invite_uses")).toEqual([]);
     expect(insertedInto("activity_feed")).toEqual([]);
   });
@@ -310,7 +336,7 @@ describe("acceptInvite", () => {
     ["already used by this person", [[joinable], [], [{ userId: "u1" }]]],
   ])("gives the same answer when the link is %s", async (_name, rows) => {
     results.push(...rows);
-    await expect(acceptInvite("u1", "tok")).resolves.toBe("invalid");
+    await expect(acceptInvite("u1", token)).resolves.toBe("invalid");
     expect(inserts).toEqual([]);
   });
 });
@@ -331,7 +357,7 @@ describe("getInvitePreview", () => {
       [summary],
       [{ posterPath: "/2.jpg" }, { posterPath: "/3.jpg" }],
     );
-    await expect(getInvitePreview(null, "tok")).resolves.toEqual({
+    await expect(getInvitePreview(null, token)).resolves.toEqual({
       state: "open",
       permissionLevel: "collaborator",
       listName: "Movies",
@@ -350,21 +376,21 @@ describe("getInvitePreview", () => {
 
   it("offers the list to someone signed in who has not joined", async () => {
     results.push([joinable], [], [], [summary], []);
-    await expect(getInvitePreview("u1", "tok")).resolves.toMatchObject({
+    await expect(getInvitePreview("u1", token)).resolves.toMatchObject({
       state: "open",
     });
   });
 
   it("is invalid for someone who already used the link", async () => {
     results.push([joinable], [], [{ userId: "u1" }], [summary]);
-    await expect(getInvitePreview("u1", "tok")).resolves.toEqual({
+    await expect(getInvitePreview("u1", token)).resolves.toEqual({
       state: "invalid",
     });
   });
 
   it("sends the owner to the list", async () => {
     results.push([joinable]);
-    await expect(getInvitePreview("owner", "tok")).resolves.toEqual({
+    await expect(getInvitePreview("owner", token)).resolves.toEqual({
       state: "member",
       listId: "l1",
     });
@@ -372,14 +398,14 @@ describe("getInvitePreview", () => {
 
   it("is invalid when the list is deleted while it is being read", async () => {
     results.push([joinable], [], []);
-    await expect(getInvitePreview(null, "tok")).resolves.toEqual({
+    await expect(getInvitePreview(null, token)).resolves.toEqual({
       state: "invalid",
     });
   });
 
   it("sends a member to the list, even from an expired link", async () => {
     results.push([expired], [{ id: "c1" }]);
-    await expect(getInvitePreview("u1", "tok")).resolves.toEqual({
+    await expect(getInvitePreview("u1", token)).resolves.toEqual({
       state: "member",
       listId: "l1",
     });
@@ -392,7 +418,7 @@ describe("getInvitePreview", () => {
     ["full", [[joinable], [{ userId: "u2" }, { userId: "u3" }], [summary]]],
   ])("says only that a link is invalid when it is %s", async (_name, rows) => {
     results.push(...rows);
-    await expect(getInvitePreview(null, "tok")).resolves.toEqual({
+    await expect(getInvitePreview(null, token)).resolves.toEqual({
       state: "invalid",
     });
   });

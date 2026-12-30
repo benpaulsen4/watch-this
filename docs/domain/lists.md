@@ -115,7 +115,7 @@ Service: [invites.ts](../../src/lib/lists/invites.ts). Tables: `list_invites` an
 
 - The token is 128 random bits, stored as is so the owner can show the link again. It only ever allows joining one list.
 - Accepting locks the invite row, so two people cannot take the last place.
-- Members and the owner are sent to the list without using a place, even when the link has expired.
+- Members and the owner are sent to the list without using a place, even when the link has expired, until the expired link is cleared up (see below).
 - Unknown, revoked, expired, full and already-used links all answer `invalid`. A response never says why a link does not work.
 - Each person can use a link once, so someone who joined with it and then left or was removed cannot return with the same one. A different active link still works.
 - Creating a link deletes that list's expired ones. There is no scheduled clean-up.
@@ -170,7 +170,7 @@ Lists emit activity items to `activity_feed` for core user-visible actions:
 - `LIST_ITEM_ADDED`, `LIST_ITEM_REMOVED`
 - `COLLABORATOR_ADDED`, `COLLABORATOR_REMOVED`
 
-See: [lists/service.ts](../../src/lib/lists/service.ts) and the activity domain: [activity.md](./activity.md).
+See: [lists/service.ts](../../src/lib/lists/service.ts), [lists/invites.ts](../../src/lib/lists/invites.ts) (joining with a link) and the activity domain: [activity.md](./activity.md).
 
 ### Recommendations (Cached Per List)
 

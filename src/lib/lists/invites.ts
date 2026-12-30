@@ -37,6 +37,9 @@ import type {
 
 const INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** Checked before any query, because Postgres throws on a NUL byte. */
+const TOKEN_FORMAT = /^[\w-]{22}$/;
+
 type InviteRow = typeof invitesTable.$inferSelect;
 
 function toListInvite(row: InviteRow, uses: number): ListInvite {
@@ -198,6 +201,8 @@ export async function acceptInvite(
   userId: string,
   token: string,
 ): Promise<{ listId: string } | "invalid"> {
+  if (!TOKEN_FORMAT.test(token)) return "invalid";
+
   const result = await db.transaction(async (tx) => {
     // The lock stops two people taking the last place.
     const [invite] = await selectInvite(tx, token).for("update", {
@@ -275,6 +280,8 @@ export async function getInvitePreview(
   userId: string | null,
   token: string,
 ): Promise<InvitePreview> {
+  if (!TOKEN_FORMAT.test(token)) return { state: "invalid" };
+
   const [invite] = await selectInvite(db, token);
   if (!invite) return { state: "invalid" };
   if (userId && (await isMember(db, userId, invite))) {

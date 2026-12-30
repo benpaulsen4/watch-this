@@ -782,7 +782,7 @@ describe("lists service", () => {
     const listRow = [{ ownerId: userId, name: "List" }];
     const collabRow = [{ id: "c3" }];
     const userInfo = [{ username: "carol" }];
-    (db as any).__setMockResults([listRow, collabRow, userInfo, undefined]);
+    (db as any).__setMockResults([listRow, collabRow, userInfo, collabRow]);
     const res = await deleteListCollaborator(userId, "list-9", "u3");
     if (typeof res === "string") throw new Error("unexpected error");
     expect(res.message).toMatch(/removed/i);
@@ -803,7 +803,7 @@ describe("lists service", () => {
       [{ ownerId: "owner-2", name: "List" }],
       [{ id: "c3" }],
       [{ username: "me" }],
-      undefined,
+      [{ id: "c3" }],
     ]);
     const res = await deleteListCollaborator(userId, "list-9", userId);
     expect(res).toEqual({ message: "You left List" });
@@ -830,7 +830,7 @@ describe("lists service", () => {
       [{ ownerId: "owner-2", name: "List" }],
       [{ id: "c3" }],
       [{ username: "me" }],
-      undefined,
+      [{ id: "c3" }],
     ]);
     (db as any).__setActivityInsertShouldFail(true);
 
@@ -840,6 +840,25 @@ describe("lists service", () => {
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
   });
+
+  // Two simultaneous requests both find the row, but only one deletes it.
+  it.each([
+    ["the owner removes a member", userId, "u3"],
+    ["a member leaves", "owner-2", userId],
+  ])(
+    "deleteListCollaborator returns notFound when the row is already gone as %s",
+    async (_name, ownerId, target) => {
+      (db as any).__setMockResults([
+        [{ ownerId, name: "List" }],
+        [{ id: "c3" }],
+        [{ username: "carol" }],
+        [],
+      ]);
+      const res = await deleteListCollaborator(userId, "list-9", target);
+      expect(res).toBe("notFound");
+      expect((db as any).__getInsertCalls()).toEqual([]);
+    }
+  );
 
   it("deleteListCollaborator does not let the owner leave", async () => {
     (db as any).__setMockResults([[{ ownerId: userId, name: "List" }], []]);
