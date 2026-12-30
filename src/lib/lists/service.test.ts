@@ -699,6 +699,44 @@ describe("lists service", () => {
     expect(activity.payload.metadata.collaboratorUsername).toBe("carol");
   });
 
+  it("deleteListCollaborator lets a member leave", async () => {
+    (db as any).__setMockResults([
+      [{ ownerId: "owner-2", name: "List" }],
+      [{ id: "c3" }],
+      [{ username: "me" }],
+      undefined,
+    ]);
+    const res = await deleteListCollaborator(userId, "list-9", userId);
+    expect(res).toEqual({ message: "You left List" });
+
+    // The membership lookup, whose row gets deleted, is the leaver's own.
+    const lookup = (db as any).__getWhereCalls()[1];
+    expect(new PgDialect().sqlToQuery(lookup).params).toEqual([
+      "list-9",
+      userId,
+    ]);
+
+    const inserts = (db as any).__getInsertCalls();
+    const activity = inserts.find((c: any) => c.table === activityFeed);
+    expect(activity.payload).toMatchObject({
+      userId,
+      isCollaborative: true,
+      metadata: { listName: "List", self: true },
+    });
+  });
+
+  it("deleteListCollaborator stops a member removing someone else", async () => {
+    (db as any).__setMockResults([[{ ownerId: "owner-2", name: "List" }]]);
+    const res = await deleteListCollaborator(userId, "list-9", "u3");
+    expect(res).toBe("forbidden");
+  });
+
+  it("deleteListCollaborator does not let the owner leave", async () => {
+    (db as any).__setMockResults([[{ ownerId: userId, name: "List" }], []]);
+    const res = await deleteListCollaborator(userId, "list-9", userId);
+    expect(res).toBe("notFound");
+  });
+
   it("getList returns metadata without items", async () => {
     const listData = [
       {

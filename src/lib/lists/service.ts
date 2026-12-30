@@ -881,6 +881,7 @@ export async function updateListCollaborator(
   };
 }
 
+/** The owner can remove anyone; a member can remove themselves, which is leaving. */
 export async function deleteListCollaborator(
   userId: string,
   listId: string,
@@ -892,7 +893,8 @@ export async function deleteListCollaborator(
     .where(eq(lists.id, listId))
     .limit(1);
   if (!existingList) return "notFound";
-  if (existingList.ownerId !== userId) return "forbidden";
+  const isLeaving = collaboratorUserId === userId;
+  if (existingList.ownerId !== userId && !isLeaving) return "forbidden";
 
   const [existingCollaborator] = await db
     .select({ id: listCollaborators.id })
@@ -925,12 +927,17 @@ export async function deleteListCollaborator(
         listName: existingList.name,
         collaboratorUsername: userInfo?.username || "",
         collaboratorUserId,
+        ...(isLeaving && { self: true }),
       },
+      // The owner did not do this, so it has to reach their feed.
+      isCollaborative: isLeaving,
       createdAt: new Date(),
     });
   } catch (error) {
     console.error("Error in deleteListCollaborator activity:", error);
   }
+
+  if (isLeaving) return { message: `You left ${existingList.name}` };
 
   return {
     message: `${userInfo?.username || "User"} has been removed from ${

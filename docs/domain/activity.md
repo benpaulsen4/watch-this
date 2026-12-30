@@ -70,9 +70,10 @@ Although the DB stores `activityType` as a string, UI rendering is keyed off the
 - `list_deleted`:
   - `{ listName, listType }`
 - `collaborator_added`:
-  - `{ listName, collaboratorUsername, collaboratorUserId, permissionLevel }`
+  - `{ listName, collaboratorUsername, collaboratorUserId, permissionLevel }` when the owner adds someone
+  - `{ listName, permissionLevel, via: "invite" }` when someone joins with a link; the actor is the person who joined
 - `collaborator_removed`:
-  - `{ listName, collaboratorUsername, collaboratorUserId }`
+  - `{ listName, collaboratorUsername, collaboratorUserId, self? }`; `self` is true when a member leaves, and the actor is that member
 - `profile_import`:
   - `{ lists, listItems, contentStatus, episodeStatus, tvShowSchedules, errors }`
 - `claim_generated`:
@@ -101,6 +102,8 @@ The timeline is intentionally “collaboration aware”:
 - Additionally, list-scoped collaborative entries are included when:
   - `activity_feed.list_id` belongs to any list you own or collaborate on, and
   - `activity_feed.is_collaborative == true`
+
+Joining with a link and leaving a list are written this way, which is how an owner finds out.
 
 This lets list collaboration create “shared context” entries without requiring every viewer to be explicitly listed in `collaborators`.
 
