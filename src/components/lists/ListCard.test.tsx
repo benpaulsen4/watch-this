@@ -41,33 +41,73 @@ function makeList(
   } as unknown as ListListsResponse;
 }
 
+const images = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll("img"));
+
 describe("ListCard", () => {
-  it("renders name, type badge, posters and meta", () => {
-    const list = makeList();
-    render(<ListCard list={list} />);
+  it("names the list and its type and size", () => {
+    const { rerender } = render(<ListCard list={makeList()} />);
+    expect(
+      screen.getByRole("heading", { name: "Weekend Picks" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Mixed · 3 items")).toBeInTheDocument();
 
-    // Title and type badge
-    expect(screen.getByText("Weekend Picks")).toBeInTheDocument();
-    expect(screen.getByText("Mixed")).toBeInTheDocument();
+    rerender(<ListCard list={makeList({ listType: "tv", itemCount: 1 })} />);
+    expect(screen.getByText("TV Shows · 1 item")).toBeInTheDocument();
 
-    // Posters
-    const imgs = screen.getAllByRole("img");
-    expect(imgs.length).toBe(3);
-    expect(imgs[0]).toHaveAttribute("src", expect.stringContaining("/a.jpg"));
-
-    // Meta
-    expect(screen.getByText(/Public/i)).toBeInTheDocument();
-    expect(screen.getByText(/Sync/i)).toBeInTheDocument();
-    expect(screen.getByText(/collaborators/i)).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument(); // items count visible
+    rerender(<ListCard list={makeList({ listType: "movies" })} />);
+    expect(screen.getByText("Movies · 3 items")).toBeInTheDocument();
   });
 
-  it("renders private state and empty posters", () => {
-    const list = makeList({ isPublic: false, posterPaths: [] });
-    render(<ListCard list={list} />);
+  it("marks a list as public, synced and shared", () => {
+    render(<ListCard list={makeList({ collaborators: 1 })} />);
 
-    expect(screen.getByText(/Private/i)).toBeInTheDocument();
-    expect(screen.getByText(/Nothing here/i)).toBeInTheDocument();
+    expect(screen.getByText("Public")).toBeInTheDocument();
+    expect(screen.getByText("Sync")).toBeInTheDocument();
+    expect(screen.getByText("collaborator")).toBeInTheDocument();
+  });
+
+  it("marks nothing on a private list of one's own", () => {
+    render(
+      <ListCard
+        list={makeList({
+          isPublic: false,
+          syncWatchStatus: false,
+          collaborators: 0,
+        })}
+      />,
+    );
+
+    expect(screen.queryByText("Public")).not.toBeInTheDocument();
+    expect(screen.queryByText("Private")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sync")).not.toBeInTheDocument();
+    expect(screen.queryByText(/collaborator/)).not.toBeInTheDocument();
+  });
+
+  it("shows four posters with nothing behind them", () => {
+    const { container } = render(
+      <ListCard
+        list={makeList({ posterPaths: ["/a.jpg", "/b.jpg", "/c.jpg", "/d.jpg"] })}
+      />,
+    );
+
+    expect(images(container)).toHaveLength(4);
+    expect(screen.queryByTestId("poster-backdrop")).not.toBeInTheDocument();
+  });
+
+  it.each([1, 3])("sets %i posters over a backdrop of the same art", (count) => {
+    const posterPaths = ["/a.jpg", "/b.jpg", "/c.jpg"].slice(0, count);
+    render(<ListCard list={makeList({ posterPaths })} />);
+
+    const backdrop = screen.getByTestId("poster-backdrop");
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    expect(images(backdrop)).toHaveLength(count);
+    expect(images(backdrop.parentElement!)).toHaveLength(count * 2);
+  });
+
+  it("says when a list is empty", () => {
+    render(<ListCard list={makeList({ posterPaths: [], itemCount: 0 })} />);
+    expect(screen.getByText("Nothing here")).toBeInTheDocument();
   });
 
   // UI-03: opening a list was mouse-only - the card was a bare div with onClick.
@@ -76,30 +116,24 @@ describe("ListCard", () => {
     const onClick = vi.fn();
     render(<ListCard list={makeList()} onClick={onClick} />);
 
-    const card = screen.getByRole("button", { name: /Open list Weekend Picks/i });
-    card.focus();
+    screen.getByRole("button", { name: "Open list Weekend Picks" }).focus();
     await user.keyboard("{Enter}");
 
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps each collage slot loading until its poster arrives", () => {
-    render(<ListCard list={makeList({ posterPaths: ["/a.jpg"] })} />);
-    const poster = screen.getByAltText("/a.jpg");
+  it("keeps each poster slot loading until its poster arrives", () => {
+    const { container } = render(
+      <ListCard
+        list={makeList({ posterPaths: ["/a.jpg", "/b.jpg", "/c.jpg", "/d.jpg"] })}
+      />,
+    );
+    const poster = images(container)[0]!;
     expect(poster.parentElement).toHaveClass("animate-pulse");
-    expect(poster).toHaveClass("opacity-0");
 
     fireEvent.load(poster);
 
     expect(poster.parentElement).not.toHaveClass("animate-pulse");
     expect(poster).toHaveClass("opacity-100");
-  });
-
-  it("shows correct type labels for movies and tv", () => {
-    render(<ListCard list={makeList({ listType: "movies" as any })} />);
-    expect(screen.getByText(/Movies/i)).toBeInTheDocument();
-
-    render(<ListCard list={makeList({ listType: "tv" as any })} />);
-    expect(screen.getByText(/TV Shows/i)).toBeInTheDocument();
   });
 });
