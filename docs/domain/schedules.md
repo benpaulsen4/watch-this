@@ -127,11 +127,11 @@ The service lives in [service.ts](../../src/lib/schedules/service.ts) and owns t
 
 ## Collaboration Sync
 
-Schedules participate in the “sync watch status” collaboration feature used by lists. When a user schedules (or deletes a schedule for) a show that is present on a list with `lists.syncWatchStatus = true`, the schedule change is replicated to list collaborators and the list owner (excluding the initiating user).
+Schedules participate in the “sync watch status” collaboration feature used by lists. When the owner of a list with `lists.syncWatchStatus = true`, or a member who can edit it, schedules (or deletes a schedule for) a show on that list, the change is replicated to list collaborators and the list owner (excluding the initiating user).
 
 Create sync behavior (best-effort):
 
-- Discovers all sync-enabled lists containing the show
+- Discovers all sync-enabled lists containing the show that the user owns or can edit
 - For each collaborator/owner, ensures they have a `user_content_status` row for the show (inserts one if missing)
 - Skips collaborators whose status is `completed` or `dropped`
 - Avoids creating duplicates if a schedule already exists
