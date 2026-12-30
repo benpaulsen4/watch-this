@@ -103,9 +103,9 @@ The timeline is intentionally “collaboration aware”:
   - `activity_feed.list_id` belongs to any list you own or collaborate on, and
   - `activity_feed.is_collaborative == true`
 
-Joining with a link and leaving a list are written this way, which is how an owner finds out.
-
 This lets list collaboration create “shared context” entries without requiring every viewer to be explicitly listed in `collaborators`.
+
+Joining with a link and leaving a list are written this way, which is how an owner finds out.
 
 ## Writers: Where Entries Are Created
 

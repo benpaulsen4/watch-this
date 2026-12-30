@@ -785,7 +785,7 @@ export async function createListCollaborator(
     .limit(1);
   if (existingCollaborator) return "conflict";
 
-  // No row means an accepted invite added them since the check above.
+  // No row means they became a member since the check above.
   const [newCollaborator] = await db
     .insert(listCollaborators)
     .values({

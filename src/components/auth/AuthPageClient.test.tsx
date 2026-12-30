@@ -134,4 +134,13 @@ describe("AuthPageClient after signing in", () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(expected));
   });
+
+  it("ignores an off-site redirect after registering", async () => {
+    query.current = "redirect=https%3A%2F%2Fevil.example";
+    mockedRegister.mockResolvedValue({});
+
+    await submitRegistration("sam");
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+  });
 });

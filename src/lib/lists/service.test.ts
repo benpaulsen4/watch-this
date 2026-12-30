@@ -747,6 +747,8 @@ describe("lists service", () => {
     );
     expect(activity.payload.listId).toBe("list-9");
     expect(activity.payload.metadata.collaboratorUsername).toBe("carol");
+    expect(activity.payload.isCollaborative).toBe(false);
+    expect(activity.payload.metadata).not.toHaveProperty("self");
   });
 
   it("deleteListCollaborator lets a member leave", async () => {
@@ -773,6 +775,23 @@ describe("lists service", () => {
       isCollaborative: true,
       metadata: { listName: "List", self: true },
     });
+  });
+
+  it("deleteListCollaborator still lets a member leave when the activity write fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    (db as any).__setMockResults([
+      [{ ownerId: "owner-2", name: "List" }],
+      [{ id: "c3" }],
+      [{ username: "me" }],
+      undefined,
+    ]);
+    (db as any).__setActivityInsertShouldFail(true);
+
+    const res = await deleteListCollaborator(userId, "list-9", userId);
+
+    expect(res).toEqual({ message: "You left List" });
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it("deleteListCollaborator stops a member removing someone else", async () => {
