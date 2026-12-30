@@ -13,6 +13,7 @@ import {
   ListType,
   tmdbCache,
 } from "../db";
+import { isMemberList } from "./access";
 import { getList } from "./service";
 
 // `runtime` is deliberately optional here. The recommendations writer has no
@@ -223,9 +224,12 @@ function scoreCandidate(
   return score;
 }
 
+/** Members only, so a visitor to a public list cannot set off the TMDB work. */
 export async function getListRecommendations(userId: string, listId: string) {
   const list = await getList(userId, listId);
-  if (list === "notFound") return "notFound" as const;
+  if (list === "notFound" || !isMemberList(list)) {
+    return "notFound" as const;
+  }
 
   const [itemAgg] = await db
     .select({

@@ -3,16 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { beforeEach,describe, expect, it, vi } from "vitest";
 
-import { useUser } from "../providers/AuthProvider";
 import ListHeader from "./ListHeader";
 
 // Mock hooks
 vi.mock("next/navigation", () => ({
   useRouter: vi.fn(),
-}));
-
-vi.mock("../providers/AuthProvider", () => ({
-  useUser: vi.fn(),
 }));
 
 // Mock modals
@@ -26,9 +21,10 @@ vi.mock("./CollaborationModal", () => ({
 }));
 
 vi.mock("./ListSettingsModal", () => ({
-  default: ({ isOpen, onClose, onListUpdate, onListDelete }: any) =>
+  default: ({ isOpen, isOwner, onClose, onListUpdate, onListDelete }: any) =>
     isOpen ? (
       <div data-testid="settings-modal">
+        {isOwner && <p>Owner controls</p>}
         <button onClick={onClose}>Close</button>
         <button onClick={() => onListUpdate({ name: "Updated Name" })}>
           Update
@@ -51,9 +47,9 @@ function hideLabelsBelowSmBreakpoint() {
 
 describe("ListHeader", () => {
   const mockRouter = { push: vi.fn(), refresh: vi.fn() };
-  const mockUser = { id: "user-1", username: "me" };
 
   const initialList = {
+    access: "owner",
     id: "list-1",
     name: "My List",
     description: "Desc",
@@ -73,7 +69,6 @@ describe("ListHeader", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (useRouter as any).mockReturnValue(mockRouter);
-    (useUser as any).mockReturnValue(mockUser);
   });
 
   it("renders list details correctly", () => {
@@ -119,6 +114,18 @@ describe("ListHeader", () => {
     await user.click(settingsBtn);
 
     expect(screen.getByTestId("settings-modal")).toBeInTheDocument();
+    expect(screen.getByText("Owner controls")).toBeInTheDocument();
+  });
+
+  it("gives a member no owner controls", async () => {
+    const user = userEvent.setup();
+    render(
+      <ListHeader initialList={{ ...initialList, access: "viewer" } as any} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /settings/i }));
+
+    expect(screen.queryByText("Owner controls")).not.toBeInTheDocument();
   });
 
   it("navigates to search on add content click", async () => {

@@ -29,6 +29,7 @@ vi.mock("@/lib/lists/service", () => ({
   listArchivedLists: vi.fn(),
   listLists: vi.fn(),
 }));
+vi.mock("@/lib/lists/access", () => ({ isMemberList: vi.fn() }));
 vi.mock("@/lib/tmdb/client", () => ({
   tmdbClient: { getMovieGenres: vi.fn(), getTVGenres: vi.fn() },
 }));

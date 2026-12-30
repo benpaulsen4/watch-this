@@ -179,8 +179,15 @@ describe("getListRecommendations", () => {
     expect(res).toBe("notFound");
   });
 
+  it("returns notFound for a visitor to a public list", async () => {
+    (getList as any).mockResolvedValue({ access: "visitor" });
+    const res = await getListRecommendations(userId, listId);
+    expect(res).toBe("notFound");
+    expect(db.select).not.toHaveBeenCalled();
+  });
+
   it("serves cached recommendations when cache is fresh and list unchanged", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.MOVIE });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.MOVIE });
 
     const cachedKeys = [
       { tmdbId: 101, contentType: "movie" },
@@ -211,7 +218,7 @@ describe("getListRecommendations", () => {
   });
 
   it("bypasses cache when cached recommendations are older than 14 days", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.MOVIE });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.MOVIE });
 
     const cachedKeys = [{ tmdbId: 999, contentType: "movie" }];
 
@@ -263,7 +270,7 @@ describe("getListRecommendations", () => {
   });
 
   it("bypasses cache when list items changed after cache was generated", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.MOVIE });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.MOVIE });
 
     const cachedKeys = [{ tmdbId: 999, contentType: "movie" }];
 
@@ -315,7 +322,7 @@ describe("getListRecommendations", () => {
   });
 
   it("returns empty array when list has no items", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.MOVIE });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.MOVIE });
 
     (db as any).__setMockResults([[{ latestCreatedAt: null }], [], []]);
 
@@ -325,7 +332,7 @@ describe("getListRecommendations", () => {
   });
 
   it("writes an empty cache when there is not enough metadata to discover candidates", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.MOVIE });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.MOVIE });
 
     (db as any).__setMockResults([
       [{ latestCreatedAt: null }],
@@ -350,7 +357,7 @@ describe("getListRecommendations", () => {
   });
 
   it("filters out discovered items already present in the list and caches empty results", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.MOVIE });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.MOVIE });
 
     (tmdbClient.discoverMovies as any).mockResolvedValue({
       results: [{ id: 1 }, { id: 2 }],
@@ -388,7 +395,7 @@ describe("getListRecommendations", () => {
   });
 
   it("discovers candidates, upserts TMDB cache rows, stores recommendation keys, and returns hydrated content", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.MOVIE });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.MOVIE });
 
     (tmdbClient.discoverMovies as any).mockImplementation(
       async ({ page }: any) => {
@@ -452,7 +459,7 @@ describe("getListRecommendations", () => {
   });
 
   it("deduplicates discovered results across pages and mixed content types", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.MIXED });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.MIXED });
 
     (tmdbClient.discoverMovies as any).mockImplementation(
       async ({ page }: any) => {
@@ -536,7 +543,7 @@ describe("getListRecommendations", () => {
   });
 
   it("writes an empty cache when list type is tv but there are no genre/keyword tallies", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.TV });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.TV });
 
     (db as any).__setMockResults([
       [{ latestCreatedAt: null }],
@@ -557,7 +564,7 @@ describe("getListRecommendations", () => {
   });
 
   it("uses TV discovery and TV details when list type is tv", async () => {
-    (getList as any).mockResolvedValue({ listType: ListType.TV });
+    (getList as any).mockResolvedValue({ access: "owner", listType: ListType.TV });
 
     (tmdbClient.discoverTVShows as any).mockImplementation(
       async ({ page }: any) => {

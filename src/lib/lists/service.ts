@@ -191,65 +191,63 @@ export async function listArchivedLists(
   return fetchLists(userId, true);
 }
 
+/** A null user is a signed-out visitor. Only members get the full details. */
 export async function getList(
-  userId: string,
+  userId: string | null,
   listId: string
 ): Promise<GetListResponse | "notFound"> {
   try {
-    // Check if user has access to this list (owner or collaborator)
-    const [listData] = await db
-      .select({
-        id: lists.id,
-        name: lists.name,
-        description: lists.description,
-        listType: lists.listType,
-        isPublic: lists.isPublic,
-        isArchived: lists.isArchived,
-        syncWatchStatus: lists.syncWatchStatus,
-        ownerId: lists.ownerId,
-        ownerUsername: users.username,
-        ownerProfilePictureUrl: users.profilePictureUrl,
-        createdAt: lists.createdAt,
-        updatedAt: lists.updatedAt,
-      })
-      .from(lists)
-      .innerJoin(users, eq(users.id, lists.ownerId))
-      .leftJoin(listCollaborators, eq(listCollaborators.listId, lists.id))
-      .where(
-        and(
-          eq(lists.id, listId),
-          or(
-            eq(lists.ownerId, userId),
-            eq(listCollaborators.userId, userId),
-            eq(lists.isPublic, true)
-          )
-        )
-      )
-      .limit(1);
+    const access = await getListAccess(userId, listId);
+    if (!access) return "notFound";
 
-    if (!listData) {
-      return "notFound";
-    }
-
-    // Get item count and collaborator count
-    const [itemCountResult, collaboratorCountResult] = await Promise.all([
+    const [[listData], [itemCountRow]] = await Promise.all([
+      db
+        .select({
+          id: lists.id,
+          name: lists.name,
+          description: lists.description,
+          listType: lists.listType,
+          isPublic: lists.isPublic,
+          isArchived: lists.isArchived,
+          syncWatchStatus: lists.syncWatchStatus,
+          ownerId: lists.ownerId,
+          ownerUsername: users.username,
+          ownerProfilePictureUrl: users.profilePictureUrl,
+          createdAt: lists.createdAt,
+          updatedAt: lists.updatedAt,
+        })
+        .from(lists)
+        .innerJoin(users, eq(users.id, lists.ownerId))
+        .where(eq(lists.id, listId))
+        .limit(1),
       db
         .select({ count: count() })
         .from(listItems)
         .where(eq(listItems.listId, listId)),
-      db
-        .select({ count: count() })
-        .from(listCollaborators)
-        .where(eq(listCollaborators.listId, listId)),
     ]);
+    if (!listData) return "notFound";
+
+    const listType = listData.listType as ListTypeEnum;
+    const itemCount = itemCountRow?.count ?? 0;
+
+    if (!isListMember(access)) {
+      const { name, description, ownerUsername } = listData;
+      return { access, name, description, listType, itemCount, ownerUsername };
+    }
+
+    const [collaboratorCountRow] = await db
+      .select({ count: count() })
+      .from(listCollaborators)
+      .where(eq(listCollaborators.listId, listId));
 
     return {
       ...listData,
-      listType: listData.listType as ListTypeEnum,
+      access,
+      listType,
       createdAt: listData.createdAt.toISOString(),
       updatedAt: listData.updatedAt.toISOString(),
-      itemCount: itemCountResult[0]?.count || 0,
-      collaborators: collaboratorCountResult[0]?.count || 0,
+      itemCount,
+      collaborators: collaboratorCountRow?.count ?? 0,
     };
   } catch (error) {
     console.error("Error in getList:", error);

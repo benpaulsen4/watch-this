@@ -15,21 +15,20 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
-import { GetListResponse } from "@/lib/lists/types";
+import type { MemberList } from "@/lib/lists/types";
 
-import { useUser } from "../providers/AuthProvider";
 import { PageHeading } from "../shell/PageHeading";
 import CollaborationModal from "./CollaborationModal";
 import ListSettingsModal from "./ListSettingsModal";
 
 interface ListHeaderProps {
-  initialList: GetListResponse;
+  initialList: MemberList;
 }
 
 export default function ListHeader({ initialList }: ListHeaderProps) {
   const router = useProgressRouter();
-  const user = useUser();
-  const [list, setList] = useState<GetListResponse>(initialList);
+  const [list, setList] = useState(initialList);
+  const isOwner = list.access === "owner";
   const [showCollaborationModal, setShowCollaborationModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
@@ -88,7 +87,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
         onClose={() => setShowCollaborationModal(false)}
         listId={list.id}
         listName={list?.name || ""}
-        isOwner={user?.id === list?.ownerId}
+        isOwner={isOwner}
         ownerUsername={list?.ownerUsername}
         ownerProfilePictureUrl={list?.ownerProfilePictureUrl}
       />
@@ -99,7 +98,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
           isOpen={showSettingsModal}
           onClose={() => setShowSettingsModal(false)}
           list={list}
-          isOwner={user?.id === list.ownerId}
+          isOwner={isOwner}
           onListUpdate={handleListUpdate}
           onListDelete={handleListDelete}
         />
@@ -108,7 +107,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
   );
 }
 
-function ListFacts({ list }: { list: GetListResponse }) {
+function ListFacts({ list }: { list: MemberList }) {
   const facts = [
     list.isArchived && { icon: Archive, text: "Archived" },
     list.isPublic

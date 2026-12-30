@@ -6,7 +6,9 @@ import { ListFilters } from "@/components/lists/ListFilters";
 import ListHeader from "@/components/lists/ListHeader";
 import ListItems from "@/components/lists/ListItems";
 import ListRecommendations from "@/components/lists/ListRecommendations";
+import { PublicListHeader } from "@/components/lists/PublicListHeader";
 import { WatchStatusEnum } from "@/lib/db/schema";
+import { isMemberList } from "@/lib/lists/access";
 import { getList } from "@/lib/lists/service";
 
 import { requireUser } from "../../../requireUser";
@@ -56,7 +58,11 @@ export default async function ListDetailsPage({
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <ListHeader initialList={list} />
+      {isMemberList(list) ? (
+        <ListHeader initialList={list} />
+      ) : (
+        <PublicListHeader list={list} />
+      )}
 
       <ListFilters listType={list.listType} />
 
@@ -75,7 +81,7 @@ export default async function ListDetailsPage({
         />
       </Suspense>
 
-      {list.isArchived == false && (
+      {isMemberList(list) && !list.isArchived && (
         <Suspense
           fallback={
             <div className="mt-12">
