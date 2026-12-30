@@ -34,6 +34,8 @@ There are no database, API or TMDB changes in this PR.
   heading until that spec ships.
 - Signed-out and non-member list access, the Share dialog, the auth page (list
   sharing work).
+- Dialog headers and a back button in `ui/Modal`. List sharing owns the agreed
+  36px round back and close buttons. The calendar and Discover dialogs reuse them.
 - The public landing page and Help Center. They keep their own headers.
 - The Series Finale story. It is full screen and stays without navigation.
 
@@ -65,6 +67,16 @@ layout and the page would each call it, so add `getSessionUser()` in
 is wrapped in React's `cache`. The layout, `requireUser`, `ListItems` and
 `ListRecommendations` use it. API routes are unchanged.
 
+`getCurrentSession` (`src/lib/auth/client.ts`) currently returns null for every
+failure, so a dropped connection, a 500 or a 429 looks the same as being signed
+out. With navigation depending on it, a signed-in person would see Sign In. It
+will return null only when the server says there is no session (`unauthenticated`
+or `invalidSession`) and rethrow anything else, which `AuthProvider` already
+catches and records in `error`.
+
+The layout carries a comment saying it must never redirect, because
+`lists/[id]` will become readable without an account.
+
 ### `AppShell`
 
 `src/components/shell/AppShell.tsx` takes `user: ClientUser | null` and
@@ -72,20 +84,24 @@ is wrapped in React's `cache`. The layout, `requireUser`, `ListItems` and
 
 - **Top bar:** sticky, 64px, the current header's border, background and blur.
   The WatchThis logo on the left links to `/dashboard`, or `/` when signed out.
+  It is its own component, `TopBar`, with an optional centre and right side, so
+  the auth and invite pages can use it with the logo alone.
 - **Top nav, from `md`:** centred, icon plus label: Home, Lists, Discover.
 - **Profile button, right:** today's secondary button with the picture, and the
-  username from `sm`. Links to `/profile`.
+  username from `sm`. Links to `/profile` and is always named "Profile for
+  <username>".
 - **Tab bar, below `md`:** fixed to the bottom, 68px plus
   `env(safe-area-inset-bottom)`, the same items with icon over label. This needs
   `viewportFit: "cover"` in the root `viewport` export.
 - **Signed out:** the logo and an outline Sign In button linking to
-  `/auth?redirect=<current path>`. No nav, no tab bar.
+  `/auth?redirect=<current path and query>`. No nav, no tab bar.
 
 The shell adds bottom padding below `md` so the tab bar never covers content.
 Its layers stay below modals (`z-50`).
 
-Once `AuthProvider` has loaded, its user decides both whether the bar is signed in
-and what the profile button shows. Until then the layout's user does. A layout
+Once `AuthProvider` has loaded without an error, its user decides both whether the
+bar is signed in and what the profile button shows. While it is loading, or if the
+check failed, the layout's user does. A layout
 does not re-render on client navigation, so without this a changed picture, or a
 sign-in from a public page, would stay stale until a reload.
 
@@ -102,9 +118,10 @@ Selected uses the My Profile sidebar's style: `bg-red-500/20`,
 `border-red-500/30`, `text-red-400`, plus `aria-current="page"`. Each list has
 an accessible name, and only the visible one is exposed to assistive technology.
 
-When a signed-in person views a public list they have not joined, no item should
-be selected. That state does not exist yet, so `AppShell` only has to allow it:
-the list-sharing work decides how the page reports it.
+The selected item is worked out in one place and passed to both navs, and it can be
+overridden, including with "none". Links do not check the path themselves. List
+sharing needs this for signed-in people viewing a public list they have not
+joined, and owns how that page reports it.
 
 ## 2. Page heading
 
@@ -174,8 +191,9 @@ long-press to complete, and the completion overlay. Its look changes:
 unscheduled title can show "1970" today. The card shows "TBA" for the epoch and
 for an invalid date.
 
-**`readOnly`.** A new prop for signed-out visitors: no status badge and no
-long-press, but the card still opens its details. Nothing uses it in this PR. It
+**`readOnly`.** A new prop for signed-out visitors: no status badge, no
+long-press and no long-press description for screen readers, but the card still
+opens its details. Nothing uses it in this PR. It
 is included because the list-sharing work needs it and it is only a condition on
 code being rewritten here.
 
@@ -245,8 +263,11 @@ current order, so the status filter fits beside it.
 Test-driven, following [the testing overview](../../testing/overview.md).
 
 - **`AppShell`:** selected item for each route in the table; none on an unknown
-  route; signed-out bar and its redirect; the profile button updates when
-  `AuthProvider`'s user changes.
+  route; the override; signed-out bar and its redirect, query included; the
+  profile button's name, and its update when `AuthProvider`'s user changes; the
+  navigation stays when the session check fails on a signed-in page.
+- **`getCurrentSession`:** null for a 401, rethrows a 500, a 429 and a network
+  failure.
 - **`PageHeading`:** back link name, actions, description toggle only when the
   text overflows.
 - **`ContentCard`:** existing behaviour tests keep passing. New: hidden rating,
@@ -293,4 +314,6 @@ homepage spec ships.
 | Moving pages into a route group breaks a path or import | URLs do not change; the build, the typecheck and the end-to-end suite cover it. |
 | The tab bar covers content or a focused input on phones | Shell padding, plus a check on a real device. |
 | Large blurred images are slow on old phones | Only lists with one to three items use it, and it never animates. |
-| List sharing needs something this PR misses | That thread reviews this spec before planning starts. |
+| `ListHeader` is changed twice in a row | Only its layout changes here. List sharing replaces its ownership check with a server-side access level, so nothing new is built on it. |
+
+The list-sharing thread has reviewed this spec and its points are included.
