@@ -197,7 +197,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
               ref={posterRef}
               data-morph="poster"
               className={cn(
-                "relative h-full w-full bg-gray-700",
+                "relative h-full w-full overflow-hidden rounded-xl bg-gray-700",
                 posterUrl && !isPosterLoaded && "animate-pulse",
               )}
             >

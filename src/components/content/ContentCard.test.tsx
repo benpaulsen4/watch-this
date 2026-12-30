@@ -178,7 +178,7 @@ describe("ContentCard", () => {
     };
     const { container } = renderWithQuery(<ContentCard content={movie} />);
     const slot = container.querySelector("[data-morph=poster]")!;
-    expect(slot).toHaveClass("animate-pulse");
+    expect(slot).toHaveClass("animate-pulse", "overflow-hidden", "rounded-xl");
 
     fireEvent.load(screen.getByAltText("Slow Poster"));
 
