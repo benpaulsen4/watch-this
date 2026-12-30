@@ -102,7 +102,7 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
           {/* A row of tabs, then a sidebar from lg. */}
           <nav
             aria-label="Profile sections"
-            className="flex h-fit rounded-lg border border-gray-600 bg-gray-800 p-1 lg:col-span-1 lg:flex-col lg:gap-2 lg:border-gray-800 lg:bg-gray-900 lg:p-4"
+            className="flex h-fit rounded-lg border border-gray-600 bg-gray-800 p-1 lg:col-span-1 lg:flex-col lg:gap-2 lg:rounded-xl lg:border-gray-700 lg:bg-gray-800/50 lg:p-4 lg:shadow-xl lg:shadow-black/25 lg:backdrop-blur-sm"
           >
             {TABS.map(({ key, label, more, icon: Icon }) => (
               <button
@@ -112,10 +112,10 @@ export function ProfileClient({ initialUser }: { initialUser: User }) {
                 aria-current={activeTab === key ? "true" : undefined}
                 className={cn(
                   "flex flex-1 items-center justify-center rounded-md px-2 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none",
-                  "lg:justify-start lg:gap-3 lg:rounded-lg lg:border lg:px-3 lg:py-2 lg:text-base lg:font-normal",
+                  "lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:py-2 lg:text-base lg:font-normal",
                   activeTab === key
-                    ? "bg-red-600 text-white lg:border-red-500/30 lg:bg-red-500/20 lg:text-red-400"
-                    : "text-gray-300 hover:text-white lg:border-transparent lg:hover:bg-gray-800",
+                    ? "bg-red-600 text-white lg:border lg:border-red-500/30 lg:bg-red-500/20 lg:text-red-400"
+                    : "text-gray-300 hover:bg-gray-700 hover:text-white lg:hover:bg-gray-800 lg:hover:text-gray-100",
                 )}
               >
                 <Icon aria-hidden="true" className="hidden h-4 w-4 lg:block" />
