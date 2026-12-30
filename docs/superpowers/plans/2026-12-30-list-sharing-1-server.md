@@ -2635,10 +2635,10 @@ import assert from "node:assert/strict";
 import { eq } from "drizzle-orm";
 
 import { listActivityTimeline } from "@/lib/activity/service";
-import { db, listCollaborators, listInvites, listInviteUses, lists, users } from "@/lib/db";
+import { db, listCollaborators, listInvites, listInviteUses, listItems, lists, tmdbCache, users } from "@/lib/db";
 import { getListAccess } from "@/lib/lists/access";
 import { acceptInvite, createInvite, getInvitePreview, listInvites as listLinks, revokeInvite } from "@/lib/lists/invites";
-import { deleteListCollaborator, getListItems, listListCollaborators } from "@/lib/lists/service";
+import { createListCollaborator, deleteList, deleteListCollaborator, getListItems, listListCollaborators } from "@/lib/lists/service";
 
 async function main() {
 const url = new URL(process.env.DATABASE_URL!);
@@ -2678,6 +2678,32 @@ const [a, b] = [await link(1), await link(1)];
 await Promise.all([acceptInvite(guests[1]!.id, a.token), acceptInvite(guests[1]!.id, b.token)]);
 assert.equal((await uses(a.id)) + (await uses(b.id)), 1);
 
+// The owner adds someone by username while they accept: one membership, no errors.
+for (let round = 0; round < 20; round++) {
+  const guest = guests[9]!;
+  const { token } = await link(1);
+  const [accepted, added] = await Promise.all([
+    acceptInvite(guest.id, token),
+    createListCollaborator(owner.id, id, { username: guest.username, permissionLevel: "viewer" }),
+  ]);
+  assert.deepEqual(accepted, { listId: id });
+  assert(added === "conflict" || typeof added !== "string");
+  await db.delete(listCollaborators).where(eq(listCollaborators.userId, guest.id));
+}
+
+// The owner deletes the list, or revokes the link, while people accept: no deadlocks.
+for (let round = 0; round < 40; round++) {
+  const [doomed] = await db.insert(lists).values({ ownerId: owner.id, name: "Doomed" }).returning();
+  const made = await createInvite(owner.id, doomed!.id, { permissionLevel: "viewer", maxUses: 5 });
+  assert(typeof made !== "string");
+  const token = made.invite.url.split("/").pop()!;
+  await Promise.all([
+    ...guests.slice(0, 5).map((g) => acceptInvite(g.id, token)),
+    round % 2 ? deleteList(owner.id, doomed!.id) : revokeInvite(owner.id, doomed!.id, made.invite.id),
+  ]);
+  await db.delete(lists).where(eq(lists.id, doomed!.id));
+}
+
 // Leaving, then the same link again.
 assert.deepEqual(await deleteListCollaborator(guests[0]!.id, id, guests[0]!.id), { message: "You left Race" });
 assert.equal(await acceptInvite(guests[0]!.id, twice.token), "invalid");
@@ -2692,6 +2718,20 @@ assert(kinds.some((m) => m?.self === true) && kinds.some((m) => m?.via === "invi
 // Preview, listing, expiry and revoking.
 const open = await getInvitePreview(null, twice.token);
 assert(open.state === "open" && open.peopleCount === 2 && open.itemCount === 0);
+
+// Posters: newest four that have one, straight from the cache.
+const tmdbIds = [1, 2, 3, 4, 5, 6].map((n) => -(Date.now() % 1_000_000) * 10 - n);
+for (const [index, tmdbId] of tmdbIds.entries()) {
+  await db.insert(tmdbCache).values({
+    tmdbId, contentType: "movie", title: "T", overview: "", releaseDate: new Date(), voteAverage: "0", voteCount: 0,
+    popularity: "0", posterPath: index === 5 ? null : `/${index}.jpg`,
+  });
+  await db.insert(listItems).values({ listId: id, tmdbId, contentType: "movie", title: "T", createdAt: new Date(index * 1000) } as never);
+}
+const withPosters = await getInvitePreview(null, twice.token);
+assert(withPosters.state === "open");
+assert.deepEqual(withPosters.posterPaths, ["/4.jpg", "/3.jpg", "/2.jpg", "/1.jpg"]);
+await db.delete(listItems).where(eq(listItems.listId, id));
 assert.equal((await getInvitePreview(guests[1]!.id, twice.token)).state, "member");
 const links = await listLinks(owner.id, id);
 assert(typeof links !== "string");
@@ -2736,7 +2776,10 @@ Expected: `all checks passed`, in a couple of seconds.
 - [ ] **Step 4: Prove the check would catch a missing lock**
 
 In `acceptInvite`, remove `.for("update", { of: invitesTable })` and run `pnpm exec tsx invite-check.ts` again.
-Expected: it fails, with more than 3 people accepted for 3 places. Put the line back, run it once more, and see it pass.
+Expected: it fails, with more than 3 people accepted for 3 places. Put the line back.
+
+Then, in `deleteList`, remove the statement that deletes the invites before the list, and run the script again.
+Expected: it fails with "deadlock detected". The timing varies, so run it up to five times. If it never fails, say so in the report. Put the line back, run the script once more, and see it pass.
 
 - [ ] **Step 5: Clean up**
 
