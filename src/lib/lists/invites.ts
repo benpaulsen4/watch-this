@@ -1,17 +1,30 @@
 import { randomBytes } from "node:crypto";
 
-import { and, asc, count, eq, gt, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, lte, sql } from "drizzle-orm";
 
 import {
+  activityFeed,
+  ActivityType,
+  type ContentTypeEnum,
   db,
+  listCollaborators,
   listInvites as invitesTable,
   listInviteUses,
+  listItems,
+  lists,
   type PermissionLevelEnum,
+  users,
 } from "../db";
 import { expectRow } from "../db/expectRow";
 import { getSiteUrl } from "../seo/site";
+import { getAllCachedContent } from "../tmdb/cache-utils";
 import { getListAccess } from "./access";
-import type { CreateInviteInput, DeleteResponse, ListInvite } from "./types";
+import type {
+  CreateInviteInput,
+  DeleteResponse,
+  InvitePreview,
+  ListInvite,
+} from "./types";
 
 const INVITE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -111,4 +124,183 @@ export async function revokeInvite(
     .returning({ id: invitesTable.id });
 
   return deleted.length > 0 ? { message: "Invite link revoked" } : "notFound";
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+function selectInvite(source: typeof db | Tx, token: string) {
+  return source
+    .select({
+      id: invitesTable.id,
+      listId: invitesTable.listId,
+      permissionLevel: invitesTable.permissionLevel,
+      maxUses: invitesTable.maxUses,
+      expiresAt: invitesTable.expiresAt,
+      ownerId: lists.ownerId,
+      listName: lists.name,
+    })
+    .from(invitesTable)
+    .innerJoin(lists, eq(lists.id, invitesTable.listId))
+    .where(eq(invitesTable.token, token))
+    .limit(1);
+}
+
+type JoinableInvite = Awaited<ReturnType<typeof selectInvite>>[number];
+
+async function isMember(
+  source: typeof db | Tx,
+  userId: string,
+  invite: JoinableInvite,
+): Promise<boolean> {
+  if (invite.ownerId === userId) return true;
+  const rows = await source
+    .select({ id: listCollaborators.id })
+    .from(listCollaborators)
+    .where(
+      and(
+        eq(listCollaborators.listId, invite.listId),
+        eq(listCollaborators.userId, userId),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+async function hasPlaceFor(
+  source: typeof db | Tx,
+  userId: string | null,
+  invite: JoinableInvite,
+): Promise<boolean> {
+  if (invite.expiresAt <= new Date()) return false;
+  const uses = await source
+    .select({ userId: listInviteUses.userId })
+    .from(listInviteUses)
+    .where(eq(listInviteUses.inviteId, invite.id));
+  return (
+    uses.length < invite.maxUses && !uses.some((use) => use.userId === userId)
+  );
+}
+
+/**
+ * "invalid" covers unknown, revoked, expired, full and already-used links alike,
+ * so an answer never says why a link does not work.
+ */
+export async function acceptInvite(
+  userId: string,
+  token: string,
+): Promise<{ listId: string } | "invalid"> {
+  const result = await db.transaction(async (tx) => {
+    // The lock stops two people taking the last place.
+    const [invite] = await selectInvite(tx, token).for("update", {
+      of: invitesTable,
+    });
+    if (!invite) return "invalid" as const;
+
+    // Before the checks below, so a double tap or a member opening an old link
+    // still reaches the list.
+    if (await isMember(tx, userId, invite)) return { invite, joined: false };
+    if (!(await hasPlaceFor(tx, userId, invite))) return "invalid" as const;
+
+    // Empty when the owner added this person by username a moment ago.
+    const added = await tx
+      .insert(listCollaborators)
+      .values({
+        listId: invite.listId,
+        userId,
+        permissionLevel: invite.permissionLevel,
+      })
+      .onConflictDoNothing()
+      .returning({ id: listCollaborators.id });
+    if (added.length === 0) return { invite, joined: false };
+
+    await tx.insert(listInviteUses).values({ inviteId: invite.id, userId });
+    return { invite, joined: true };
+  });
+
+  if (result === "invalid") return "invalid";
+
+  const { invite, joined } = result;
+  if (joined) {
+    try {
+      await db.insert(activityFeed).values({
+        userId,
+        activityType: ActivityType.COLLABORATOR_ADDED,
+        listId: invite.listId,
+        metadata: {
+          listName: invite.listName,
+          permissionLevel: invite.permissionLevel,
+          via: "invite",
+        },
+        // This is how the owner learns that someone joined.
+        isCollaborative: true,
+      });
+    } catch (error) {
+      console.error("Error in acceptInvite activity:", error);
+    }
+  }
+
+  return { listId: invite.listId };
+}
+
+/** Newest first, skipping titles without a poster. */
+async function newestPosters(listId: string): Promise<string[]> {
+  const items = await db
+    .select({ tmdbId: listItems.tmdbId, contentType: listItems.contentType })
+    .from(listItems)
+    .where(eq(listItems.listId, listId))
+    .orderBy(desc(listItems.createdAt))
+    .limit(6);
+  const content = await getAllCachedContent(
+    items as { tmdbId: number; contentType: ContentTypeEnum }[],
+    null,
+  );
+  return content
+    .flatMap(({ posterPath }) => (posterPath ? [posterPath] : []))
+    .slice(0, 4);
+}
+
+/** What the invite page shows. Reading it never uses up the link. */
+export async function getInvitePreview(
+  userId: string | null,
+  token: string,
+): Promise<InvitePreview> {
+  const [invite] = await selectInvite(db, token);
+  if (!invite) return { state: "invalid" };
+  if (userId && (await isMember(db, userId, invite))) {
+    return { state: "member", listId: invite.listId };
+  }
+  if (!(await hasPlaceFor(db, userId, invite))) return { state: "invalid" };
+
+  const summary = expectRow(
+    await db
+      .select({
+        ownerUsername: users.username,
+        ownerProfilePictureUrl: users.profilePictureUrl,
+        syncWatchStatus: lists.syncWatchStatus,
+        itemCount: sql<number>`(
+          SELECT COUNT(*)::int FROM ${listItems}
+          WHERE ${listItems.listId} = ${lists.id}
+        )`,
+        memberCount: sql<number>`(
+          SELECT COUNT(*)::int FROM ${listCollaborators}
+          WHERE ${listCollaborators.listId} = ${lists.id}
+        )`,
+      })
+      .from(lists)
+      .innerJoin(users, eq(users.id, lists.ownerId))
+      .where(eq(lists.id, invite.listId)),
+    "getInvitePreview select lists",
+  );
+
+  return {
+    state: "open",
+    permissionLevel: invite.permissionLevel as PermissionLevelEnum,
+    listName: invite.listName,
+    ownerUsername: summary.ownerUsername,
+    ownerProfilePictureUrl: summary.ownerProfilePictureUrl,
+    syncWatchStatus: summary.syncWatchStatus,
+    itemCount: summary.itemCount,
+    peopleCount: summary.memberCount + 1,
+    posterPaths: await newestPosters(invite.listId),
+  };
 }

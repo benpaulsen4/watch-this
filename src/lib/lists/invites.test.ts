@@ -31,9 +31,13 @@ vi.mock("../db", async () => {
   for (const method of [
     "from",
     "leftJoin",
+    "innerJoin",
     "groupBy",
     "orderBy",
+    "limit",
+    "for",
     "returning",
+    "onConflictDoNothing",
   ]) {
     chain[method] = () => chain;
   }
@@ -44,6 +48,7 @@ vi.mock("../db", async () => {
       table = into;
       return chain;
     },
+    transaction: (run: (tx: unknown) => unknown) => run(db),
   };
   return { ...schema, db };
 });
@@ -52,8 +57,21 @@ vi.mock("./access", () => ({ getListAccess }));
 vi.mock("../seo/site", () => ({
   getSiteUrl: (path: string) => `https://watch.test${path}`,
 }));
+vi.mock("../tmdb/cache-utils", () => ({
+  getAllCachedContent: vi.fn(async (items: { tmdbId: number }[]) =>
+    items.map(({ tmdbId }) => ({
+      posterPath: tmdbId === 1 ? null : `/${tmdbId}.jpg`,
+    })),
+  ),
+}));
 
-import { createInvite, listInvites, revokeInvite } from "./invites";
+import {
+  acceptInvite,
+  createInvite,
+  getInvitePreview,
+  listInvites,
+  revokeInvite,
+} from "./invites";
 
 const row = {
   id: "i1",
@@ -64,6 +82,16 @@ const row = {
   expiresAt: new Date(Date.now() + 60_000),
   createdAt: new Date(),
 };
+const joinable = {
+  id: "i1",
+  listId: "l1",
+  permissionLevel: "collaborator",
+  maxUses: 2,
+  expiresAt: new Date(Date.now() + 60_000),
+  ownerId: "owner",
+  listName: "Movies",
+};
+const expired = { ...joinable, expiresAt: new Date(Date.now() - 1) };
 
 const insertedInto = (name: string) =>
   inserts.filter(({ table }) => getTableName(table as Table) === name);
@@ -154,5 +182,119 @@ describe("managing invites", () => {
       '("list_invites"."list_id" = $1 and "list_invites"."expires_at" <= $2)',
     );
     expect([live.params[0], cleared.params[0]]).toEqual(["l1", "l1"]);
+  });
+});
+
+describe("acceptInvite", () => {
+  it("adds the person, uses a place and tells the list", async () => {
+    results.push([joinable], [], [{ userId: "u2" }], [{ id: "c1" }]);
+    await expect(acceptInvite("u1", "tok")).resolves.toEqual({ listId: "l1" });
+
+    expect(insertedInto("list_collaborators")[0]!.values).toEqual({
+      listId: "l1",
+      userId: "u1",
+      permissionLevel: "collaborator",
+    });
+    expect(insertedInto("list_invite_uses")[0]!.values).toEqual({
+      inviteId: "i1",
+      userId: "u1",
+    });
+    expect(insertedInto("activity_feed")[0]!.values).toMatchObject({
+      userId: "u1",
+      activityType: "collaborator_added",
+      listId: "l1",
+      isCollaborative: true,
+      metadata: { listName: "Movies", via: "invite" },
+    });
+  });
+
+  it("looks up the link, then this person's membership, then its uses", async () => {
+    results.push([joinable], [], [], [{ id: "c1" }]);
+    await acceptInvite("u1", "tok");
+
+    expect([0, 1, 2].map(renderCondition)).toMatchObject([
+      { sql: '"list_invites"."token" = $1', params: ["tok"] },
+      {
+        sql: '("list_collaborators"."list_id" = $1 and "list_collaborators"."user_id" = $2)',
+        params: ["l1", "u1"],
+      },
+      { sql: '"list_invite_uses"."invite_id" = $1', params: ["i1"] },
+    ]);
+  });
+
+  it.each<[string, string, unknown[][]]>([
+    ["the owner", "owner", [[joinable]]],
+    ["a member", "u1", [[joinable], [{ id: "c1" }]]],
+    ["a member whose link has expired", "u1", [[expired], [{ id: "c1" }]]],
+    [
+      "someone added by username at the same moment",
+      "u1",
+      [[joinable], [], [], []],
+    ],
+  ])("takes %s to the list without using a place", async (_n, user, rows) => {
+    results.push(...rows);
+    await expect(acceptInvite(user, "tok")).resolves.toEqual({ listId: "l1" });
+    expect(insertedInto("list_invite_uses")).toEqual([]);
+    expect(insertedInto("activity_feed")).toEqual([]);
+  });
+
+  it.each<[string, unknown[][]]>([
+    ["unknown or revoked", [[]]],
+    ["expired", [[expired], []]],
+    ["full", [[joinable], [], [{ userId: "u2" }, { userId: "u3" }]]],
+    ["already used by this person", [[joinable], [], [{ userId: "u1" }]]],
+  ])("gives the same answer when the link is %s", async (_name, rows) => {
+    results.push(...rows);
+    await expect(acceptInvite("u1", "tok")).resolves.toBe("invalid");
+    expect(inserts).toEqual([]);
+  });
+});
+
+describe("getInvitePreview", () => {
+  const summary = {
+    ownerUsername: "harper",
+    ownerProfilePictureUrl: null,
+    syncWatchStatus: true,
+    itemCount: 24,
+    memberCount: 2,
+  };
+
+  it("describes the list to someone signed out", async () => {
+    results.push(
+      [joinable],
+      [{ userId: "u2" }],
+      [summary],
+      [1, 2, 3, 4, 5, 6].map((tmdbId) => ({ tmdbId, contentType: "movie" })),
+    );
+    await expect(getInvitePreview(null, "tok")).resolves.toEqual({
+      state: "open",
+      permissionLevel: "collaborator",
+      listName: "Movies",
+      ownerUsername: "harper",
+      ownerProfilePictureUrl: null,
+      syncWatchStatus: true,
+      itemCount: 24,
+      peopleCount: 3,
+      posterPaths: ["/2.jpg", "/3.jpg", "/4.jpg", "/5.jpg"],
+    });
+  });
+
+  it("sends a member to the list, even from an expired link", async () => {
+    results.push([expired], [{ id: "c1" }]);
+    await expect(getInvitePreview("u1", "tok")).resolves.toEqual({
+      state: "member",
+      listId: "l1",
+    });
+  });
+
+  it.each<[string, unknown[][]]>([
+    ["unknown", [[]]],
+    ["expired", [[expired]]],
+    ["full", [[joinable], [{ userId: "u2" }, { userId: "u3" }]]],
+  ])("says only that a link is invalid when it is %s", async (_name, rows) => {
+    results.push(...rows);
+    await expect(getInvitePreview(null, "tok")).resolves.toEqual({
+      state: "invalid",
+    });
   });
 });

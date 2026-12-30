@@ -1,5 +1,6 @@
 import { defineContract, schemas, type } from "../api/contract";
 import type {
+  acceptInviteSchemas,
   createInviteSchemas,
   createListCollaboratorSchemas,
   createListItemSchemas,
@@ -231,5 +232,16 @@ export const revokeInvite = defineContract({
   errors: {
     notFound: { status: 404, message: "Invite link not found" },
     forbidden: INVITES_FORBIDDEN,
+  },
+});
+
+export const acceptInvite = defineContract({
+  method: "POST",
+  path: "/api/invites/[token]/accept",
+  label: "Join list",
+  schemas: schemas<typeof acceptInviteSchemas>(),
+  response: type<{ listId: string }>(),
+  errors: {
+    invalid: { status: 404, message: "This invite no longer works" },
   },
 });

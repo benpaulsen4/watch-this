@@ -109,6 +109,22 @@ export interface ListInvite {
   expiresAt: string;
 }
 
+export type InvitePreview =
+  | { state: "invalid" }
+  | { state: "member"; listId: string }
+  | {
+      state: "open";
+      permissionLevel: PermissionLevelEnum;
+      listName: string;
+      ownerUsername: string;
+      ownerProfilePictureUrl: string | null;
+      syncWatchStatus: boolean;
+      itemCount: number;
+      /** Members plus the owner. */
+      peopleCount: number;
+      posterPaths: string[];
+    };
+
 export interface CreateInviteInput {
   permissionLevel: PermissionLevelEnum;
   maxUses: number;

@@ -145,3 +145,7 @@ export const revokeInviteSchemas = {
     inviteId: z.uuid("Invalid invite ID"),
   }),
 };
+
+export const acceptInviteSchemas = {
+  params: z.object({ token: z.string() }),
+};
