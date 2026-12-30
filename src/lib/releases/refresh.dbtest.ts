@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, episodeReleases, titleReleases } from "@/lib/db";
 import { ensureCached } from "@/lib/tmdb/cache-utils";
 import { tmdbClient } from "@/lib/tmdb/client";
-import { emptyDatabase } from "@/test/db/fixtures";
+import { addEpisode, emptyDatabase } from "@/test/db/fixtures";
 import { tmdbError } from "@/test/tmdb-error";
 
 import { refreshTitle, refreshTitles } from "./refresh";
@@ -44,6 +44,14 @@ const episodesInDb = () =>
 
 const titlesInDb = () => db.select().from(titleReleases);
 
+const storedSeasons = async () =>
+  (
+    await db
+      .select({ season: episodeReleases.seasonNumber })
+      .from(episodeReleases)
+      .orderBy(asc(episodeReleases.seasonNumber))
+  ).map((row) => row.season);
+
 describe("refreshTitle", () => {
   const details = vi.spyOn(tmdbClient, "getTVShowDetails");
   const season = vi.spyOn(tmdbClient, "getTVSeasonDetails");
@@ -72,6 +80,8 @@ describe("refreshTitle", () => {
     ]);
     expect(await titlesInDb()).toHaveLength(1);
     expect(details).toHaveBeenCalledWith(100, { fresh: true });
+    expect(season).toHaveBeenCalledWith(100, 1, { fresh: true });
+    expect(ensureCached).toHaveBeenCalledWith(100, "tv");
   });
 
   it("empties a season TMDB no longer has", async () => {
@@ -82,6 +92,45 @@ describe("refreshTitle", () => {
     await refreshTitle(SHOW);
 
     expect(await episodesInDb()).toEqual([]);
+  });
+
+  it.each([
+    ["emptied", [{ season_number: 3, air_date: null, episode_count: 0 }]],
+    ["no longer listed", []],
+  ])("removes the episodes of a season %s", async (_, third) => {
+    // Season 1 is too old to fetch but still listed.
+    await addEpisode(100, 1, 1, "2019-01-01");
+    await addEpisode(100, 3, 1, "2027-02-01");
+    details.mockResolvedValue(
+      show({
+        last_episode_to_air: { season_number: 2 },
+        seasons: [
+          { season_number: 1, air_date: "2019-01-01", episode_count: 1 },
+          { season_number: 2, air_date: "2020-01-01", episode_count: 1 },
+          ...third,
+        ],
+      }),
+    );
+    season.mockResolvedValue({ episodes: [episode(1)] } as any);
+    await refreshTitle(SHOW);
+
+    expect(await storedSeasons()).toEqual([1, 2]);
+  });
+
+  it("removes every episode of a show TMDB no longer has", async () => {
+    await addEpisode(100, 1, 1, "2027-01-01");
+    details.mockRejectedValue(tmdbError(404));
+    await refreshTitle(SHOW);
+
+    expect(await storedSeasons()).toEqual([]);
+  });
+
+  it("leaves a show's episodes when a film with the same id is gone", async () => {
+    await addEpisode(100, 1, 1, "2027-01-01");
+    movie.mockRejectedValue(tmdbError(404));
+    await refreshTitle({ tmdbId: 100, contentType: "movie" });
+
+    expect(await storedSeasons()).toEqual([1]);
   });
 
   it("stores a film's dates by country", async () => {
@@ -108,6 +157,8 @@ describe("refreshTitle", () => {
         countryDates: { US: { cinema: "2026-12-18", home: null } },
       },
     ]);
+    expect(movie).toHaveBeenCalledWith(200, { fresh: true });
+    expect(ensureCached).toHaveBeenCalledWith(200, "movie");
   });
 
   it("records a title TMDB does not have, so it is not asked about daily", async () => {
@@ -145,6 +196,25 @@ describe("refreshTitle", () => {
       failed: 1,
       leftOver: 0,
     });
+  });
+
+  it("has at most four titles in progress at once", async () => {
+    let running = 0;
+    let peak = 0;
+    details.mockImplementation(async () => {
+      peak = Math.max(peak, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      running -= 1;
+      throw tmdbError(404);
+    });
+
+    const titles = Array.from({ length: 10 }, (_, i) => ({
+      tmdbId: i + 1,
+      contentType: "tv" as const,
+    }));
+    await refreshTitles(titles);
+
+    expect(peak).toBe(4);
   });
 
   it("starts nothing after the deadline", async () => {

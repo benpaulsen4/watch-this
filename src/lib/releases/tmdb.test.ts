@@ -68,7 +68,7 @@ describe("toEpisodeDays", () => {
     expect(
       toEpisodeDays(2, [
         episode(1, { name: "First copy" }),
-        episode(1, { name: "" , air_date: ""}),
+        episode(1, { name: "", air_date: "" }),
         episode(2, { episode_type: "finale" }),
         episode(3, { episode_type: "mid_season" }),
       ]),

@@ -43,6 +43,8 @@ async function saveTitle(
   dates: TitleDates,
   seasons: number[] = [],
   episodes: EpisodeDay[] = [],
+  /** Shows only: every other season's episodes are deleted. */
+  liveSeasons: number[] = [],
 ): Promise<void> {
   const now = new Date();
   const row = {
@@ -80,6 +82,19 @@ async function saveTitle(
             updatedAt: now,
           },
         });
+    }
+
+    if (contentType === ContentType.TV) {
+      await tx
+        .delete(episodeReleases)
+        .where(
+          and(
+            eq(episodeReleases.tmdbId, tmdbId),
+            liveSeasons.length > 0
+              ? notInArray(episodeReleases.seasonNumber, liveSeasons)
+              : undefined,
+          ),
+        );
     }
 
     // Episodes TMDB has since removed.
@@ -120,6 +135,14 @@ async function refreshShow(title: TitleKey): Promise<void> {
     episodes.push(...toEpisodeDays(seasonNumber, season?.episodes ?? []));
   }
 
+  // A season's episode count can lag behind its episode list.
+  const liveSeasons = [
+    ...show.seasons
+      .filter((season) => season.episode_count > 0)
+      .map((season) => season.season_number),
+    ...episodes.map((e) => e.seasonNumber),
+  ];
+
   await ensureCached(title.tmdbId, title.contentType);
   await saveTitle(
     title,
@@ -129,6 +152,7 @@ async function refreshShow(title: TitleKey): Promise<void> {
     },
     seasons,
     episodes,
+    liveSeasons,
   );
 }
 
