@@ -280,7 +280,7 @@ export function StreamingPreferences() {
 
             {/* Pagination controls */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
                 <div className="text-sm text-gray-400">
                   Showing {(currentPage - 1) * PROVIDERS_PER_PAGE + 1} to{" "}
                   {Math.min(
@@ -292,7 +292,6 @@ export function StreamingPreferences() {
                 <div className="flex items-center gap-2">
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => setCurrentPage(currentPage - 1)}
                     disabled={currentPage === 1}
                     className="flex items-center gap-1"
@@ -305,7 +304,6 @@ export function StreamingPreferences() {
                   </span>
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => setCurrentPage(currentPage + 1)}
                     disabled={currentPage === totalPages}
                     className="flex items-center gap-1"
@@ -332,7 +330,6 @@ export function StreamingPreferences() {
           {streamingError && (
             <Button
               variant="outline"
-              size="sm"
               onClick={() => {
                 setError("");
                 refreshStreamingPreferences();

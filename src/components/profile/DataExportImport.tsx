@@ -164,10 +164,10 @@ export function DataExportImport() {
       <Card variant="outline">
         <CardContent>
           <div className="flex items-start gap-4">
-            <div className="p-3 bg-green-500/20 rounded-lg">
+            <div className="hidden p-3 sm:block bg-green-500/20 rounded-lg">
               <Download className="h-6 w-6 text-green-400" />
             </div>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <h4 className="text-lg font-medium text-gray-100 mb-2">
                 Export Data
               </h4>
@@ -175,22 +175,21 @@ export function DataExportImport() {
                 Download all your data in JSON format or as a ZIP file
                 containing CSV files for backup or migration.
               </p>
-              <div className="flex gap-3 flex-col sm:flex-row">
+              <div className="flex flex-wrap gap-3">
                 <Button
                   onClick={() => handleExport("json")}
                   disabled={exportLoading}
                   loading={exportLoading}
-                  size="sm"
                 >
                   <Database className="h-4 w-4 mr-2" />
                   Export as JSON
                 </Button>
                 <Button
                   variant="outline"
+                  className="h-auto min-h-10 whitespace-normal"
                   onClick={() => handleExport("csv")}
                   disabled={exportLoading}
                   loading={exportLoading}
-                  size="sm"
                 >
                   <FileText className="h-4 w-4 mr-2" />
                   Export as ZIP (CSV files)
@@ -205,10 +204,10 @@ export function DataExportImport() {
       <Card variant="outline">
         <CardContent>
           <div className="flex items-start gap-4">
-            <div className="p-3 bg-blue-500/20 rounded-lg">
+            <div className="hidden p-3 sm:block bg-blue-500/20 rounded-lg">
               <Upload className="h-6 w-6 text-blue-400" />
             </div>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <h4 className="text-lg font-medium text-gray-100 mb-2">
                 Import Data
               </h4>
@@ -246,7 +245,6 @@ export function DataExportImport() {
                     <Button
                       onClick={handleImport}
                       disabled={importStatus === "uploading"}
-                      size="sm"
                     >
                       {importStatus === "uploading" ? (
                         <LoadingSpinner size="sm" className="mr-2" />
@@ -325,7 +323,12 @@ export function DataExportImport() {
                   )}
                 </div>
               </div>
-              <Button variant="ghost" size="sm" onClick={clearImportResult}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Dismiss"
+                onClick={clearImportResult}
+              >
                 <X className="h-4 w-4" />
               </Button>
             </div>

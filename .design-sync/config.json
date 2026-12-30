@@ -26,6 +26,8 @@
     "LoadingSpinner": "src/components/ui/LoadingSpinner.tsx",
     "Modal": "src/components/ui/Modal.tsx",
     "PageHeader": "src/components/ui/PageHeader.tsx",
+    "PageHeading": "src/components/shell/PageHeading.tsx",
+    "PosterGrid": "src/components/content/PosterGrid.tsx",
     "ProfileImage": "src/components/ui/ProfileImage.tsx",
     "QRCode": "src/components/ui/QRCode.tsx",
     "Switch": "src/components/ui/Switch.tsx",
@@ -62,6 +64,7 @@
     "CardContent": ".design-sync/docs/CardContent.md",
     "CardFooter": ".design-sync/docs/CardFooter.md",
     "PageHeader": ".design-sync/docs/PageHeader.md",
+    "PageHeading": ".design-sync/docs/PageHeading.md",
     "Modal": ".design-sync/docs/Modal.md",
     "Dropdown": ".design-sync/docs/Dropdown.md",
     "BrandLogo": ".design-sync/docs/BrandLogo.md",
@@ -79,6 +82,12 @@
       "viewport": "900x620"
     },
     "PageHeader": {
+      "cardMode": "column"
+    },
+    "PageHeading": {
+      "cardMode": "column"
+    },
+    "PosterGrid": {
       "cardMode": "column"
     },
     "ProfileImage": {

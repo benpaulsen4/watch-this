@@ -1,9 +1,9 @@
 import { Plus } from "lucide-react";
-import { cookies } from "next/headers";
 import Link from "next/link";
 
+import { PosterGrid } from "@/components/content/PosterGrid";
 import { Button } from "@/components/ui/Button";
-import { getCurrentUser } from "@/lib/auth/webauthn";
+import { getSessionUser } from "@/lib/auth/session-user";
 import { WatchStatusEnum } from "@/lib/db/schema";
 import { getListItems } from "@/lib/lists/service";
 
@@ -20,9 +20,7 @@ export default async function ListItems({
   watchStatus,
   sortOrder,
 }: ListItemsProps) {
-  const resolvedCookies = await cookies();
-  const sessionCookie = resolvedCookies.get("session");
-  const user = await getCurrentUser(sessionCookie?.value);
+  const user = await getSessionUser();
 
   if (!user) return null;
 
@@ -59,7 +57,7 @@ export default async function ListItems({
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+    <PosterGrid>
       {items.map((item, index) => {
         const { listItemId, createdAt, ...contentData } = item;
         return (
@@ -74,6 +72,6 @@ export default async function ListItems({
           />
         );
       })}
-    </div>
+    </PosterGrid>
   );
 }

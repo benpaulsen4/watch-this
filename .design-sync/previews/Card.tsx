@@ -26,10 +26,8 @@ export function Composed() {
         </div>
       </CardContent>
       <CardFooter className="gap-2">
-        <Button size="sm">Open list</Button>
-        <Button size="sm" variant="outline">
-          Share
-        </Button>
+        <Button>Open list</Button>
+        <Button variant="outline">Share</Button>
       </CardFooter>
     </Card>
   );

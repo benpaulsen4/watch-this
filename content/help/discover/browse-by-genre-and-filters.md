@@ -9,7 +9,7 @@ Filters help you narrow down what you see in **Discover** when you’re browsing
 
 ## Open Filters
 
-1. Go to **Discover** (`/search`).
+1. Select **Discover** in the navigation.
 2. Click **Filters** to open the filter panel.
 
 ![Filters Panel](/help/discover/discover-filters.png)

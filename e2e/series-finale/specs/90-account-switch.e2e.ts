@@ -102,15 +102,15 @@ async function clickThroughToRecap(page: Page, username: string): Promise<boolea
 /**
  * From now until the page leaves /profile, records every distinct error line
  * the profile shows: the red text its panels use for a failed load (the
- * passkey list's box, the streaming panel's line), outside the tab bar --
- * whose active tab is red too. Also samples them once right away.
+ * passkey list's box, the streaming panel's line), outside the tabs and
+ * Logout, which are red too. Also samples them once right away.
  */
 async function watchProfileErrors(page: Page): Promise<void> {
   await page.evaluate(() => {
     const store = window as unknown as { __e2eProfileErrors: string[]; __e2eProfileErrorsNow: () => string[] };
     store.__e2eProfileErrorsNow = () =>
       Array.from(document.querySelectorAll("main .text-red-400"))
-        .filter((element) => !element.closest("nav") && element.getClientRects().length > 0)
+        .filter((element) => !element.closest("nav, button") && element.getClientRects().length > 0)
         .map((element) => element.textContent?.replace(/\s+/g, " ").trim() ?? "")
         .filter((text) => text !== "");
     store.__e2eProfileErrors = [];
@@ -212,7 +212,7 @@ test("one tab: ava signs out, bat signs in, and bat sees only his own recap and 
   mkdirSync(CARDS_DIR, { recursive: true });
   writeFileSync(join(CARDS_DIR, `ava-${YEAR}-before-switch.png`), avaCardBytes);
   const downloaded = page.waitForEvent("download", { timeout: 15_000 });
-  await page.getByRole("banner").getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
   const download = await downloaded.catch(() => null);
   check("switch-bat-download", `Share downloads ${CARD_NAME}`, CARD_NAME, download?.suggestedFilename() ?? null);
   if (download) {

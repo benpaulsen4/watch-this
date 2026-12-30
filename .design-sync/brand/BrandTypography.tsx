@@ -1,7 +1,7 @@
 const SCALE = [
   ["text-3xl", "font-bold", "Page title", "1.875rem / 30px"],
   ["text-2xl", "font-semibold", "Modal + section heading", "1.5rem / 24px"],
-  ["text-xl", "font-bold", "Card heading, PageHeader title", "1.25rem / 20px"],
+  ["text-xl", "font-bold", "Card heading", "1.25rem / 20px"],
   ["text-lg", "font-semibold", "Sub-heading, large button", "1.125rem / 18px"],
   ["text-base", "font-normal", "Input text, long-form body", "1rem / 16px"],
   ["text-sm", "font-medium", "Default UI text — the workhorse", "0.875rem / 14px"],

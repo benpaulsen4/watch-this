@@ -16,6 +16,7 @@ import { useProgressRouter } from "@/hooks/useProgressRouter";
 import { api, ApiError, errorMessage } from "@/lib/api/client";
 import { getCurrentSession, User } from "@/lib/auth/client";
 import * as authApi from "@/lib/auth/contract";
+import { isSignedOut } from "@/lib/auth/signed-out";
 import * as streamingApi from "@/lib/profile/streaming/contract";
 import { StreamingPreferences } from "@/lib/profile/streaming/types";
 
@@ -40,14 +41,6 @@ interface AuthContextType extends AuthState {
   clearAuth: () => void;
 }
 
-/** The answer to a request made without a valid session. */
-function isSignedOut(error: unknown) {
-  return (
-    error instanceof ApiError &&
-    (error.code === "unauthenticated" || error.code === "invalidSession")
-  );
-}
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -61,10 +54,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     streamingError: null,
   });
 
+  // Counts checks and sign-outs, so an answer that either has overtaken is
+  // ignored.
+  const latestCheck = useRef(0);
+
   const refreshSession = useCallback(async () => {
+    const check = ++latestCheck.current;
     try {
       setState((prev) => ({ ...prev, loading: true, error: null }));
       const session = await getCurrentSession();
+      if (check !== latestCheck.current) return;
       setState((prev) => {
         const user = session?.user || null;
         // A different user must not inherit the previous one's preferences, and
@@ -85,10 +84,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       });
     } catch (error) {
+      if (check !== latestCheck.current) return;
       console.error("Failed to refresh session:", error);
+      // Says nothing about who is signed in, so any user already held stays.
       setState((prev) => ({
         ...prev,
-        user: null,
         loading: false,
         error: errorMessage(error, "Failed to load session"),
       }));
@@ -128,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearAuth = useCallback(() => {
+    latestCheck.current++;
     setState({
       user: null,
       loading: false,
@@ -160,7 +161,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (state.loading) return;
     const previous = cacheOwner.current;
     cacheOwner.current = userId;
-    if (previous !== undefined && previous !== userId) queryClient.clear();
+    if (previous === undefined || previous === userId) return;
+    if (userId === null) {
+      queryClient.clear();
+      return;
+    }
+    // A page may already be loading for the new user. `clear` would cancel its
+    // requests and leave it waiting, so what is on screen is refetched instead.
+    queryClient.getMutationCache().clear();
+    queryClient.removeQueries({
+      predicate: (query) => query.getObserversCount() === 0,
+    });
+    void queryClient.resetQueries();
   }, [state.loading, userId, queryClient]);
 
   // A query or mutation answered 401: the session may have expired, or been
@@ -187,7 +199,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       checkingSession.current = true;
       try {
         const { user } = await api(authApi.getSession);
-        if (user.id !== heldUserId.current) void refreshSession();
+        if (user.id !== heldUserId.current) {
+          // A failed refresh keeps the held user, who is no longer signed in.
+          clearAuth();
+          void refreshSession();
+        }
       } catch (sessionError) {
         // Only the server saying so ends the session; a failed check does not.
         if (isSignedOut(sessionError)) {

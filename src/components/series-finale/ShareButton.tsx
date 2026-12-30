@@ -61,18 +61,12 @@ interface ShareButtonProps {
   period: string;
   /** The viewer's username, which the server draws on the card. */
   username: string;
-  /** "Share" in the recap header, "Share your card" on the story's close. */
+  /** "Share" in the recap heading, "Share your card" on the story's close. */
   label?: string;
-  size?: "sm" | "lg";
-  /**
-   * Below `sm`, show only the icon; the label stays the button's accessible
-   * name. For the recap header, where a phone has no room for the words.
-   */
-  collapse?: boolean;
+  size?: "default" | "lg";
   /**
    * When given, a failure is the caller's to show (with
-   * `SHARE_FAILURE_LINE`), and the button draws no line of its own: the recap
-   * header's bar has a fixed height, so the line goes below it. Called with
+   * `SHARE_FAILURE_LINE`), and the button draws no line of its own. Called with
    * true on a failure and false when the next attempt starts.
    */
   onFailureChange?: (failed: boolean) => void;
@@ -95,8 +89,7 @@ export function ShareButton({
   period,
   username,
   label = "Share",
-  size = "sm",
-  collapse = false,
+  size = "default",
   onFailureChange,
 }: ShareButtonProps) {
   const queryClient = useQueryClient();
@@ -162,19 +155,12 @@ export function ShareButton({
       <Button
         variant="gradient"
         size={size}
-        className={cn(collapse && "px-2.5 sm:px-3")}
+        className={cn(size === "default" && "w-full sm:w-auto")}
         onClick={() => void share()}
         disabled={busy}
       >
-        <Share2
-          aria-hidden="true"
-          className={cn("h-4 w-4", collapse ? "sm:mr-2" : "mr-2")}
-        />
-        {collapse ? (
-          <span className="sr-only sm:not-sr-only">{label}</span>
-        ) : (
-          label
-        )}
+        <Share2 aria-hidden="true" className="mr-2 h-4 w-4" />
+        {label}
       </Button>
       {failed && !onFailureChange && (
         <span className="mt-1 text-xs text-gray-500">{SHARE_FAILURE_LINE}</span>

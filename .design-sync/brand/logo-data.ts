@@ -3,7 +3,7 @@
 // Brand marks, inlined as data URIs straight from the repo's own assets so
 // designs can actually place them. Rendered designs receive only the bundle
 // and the styles.css import closure -- a <img src="/logo-master.svg"> would
-// 404 there, which is exactly why PageHeader's default logo was broken.
+// 404 there.
 //
 // `ICON` is the standalone glyph, extracted from logo-master.svg's `layer1`
 // group and tight-cropped to its painted pixels. It is the same mark the

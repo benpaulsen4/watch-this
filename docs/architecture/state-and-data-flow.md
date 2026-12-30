@@ -58,6 +58,12 @@ In addition to `user/loading/error`, the provider also manages streaming prefere
 
 It also watches React Query for expired sessions. When a query or mutation fails with `unauthenticated` or `invalidSession` while a user is held, it asks `GET /api/auth/session`, one check at a time. If the server confirms the session is gone, it drops the user, which clears the query cache, and refreshes the route so the page's `requireUser` redirects to `/auth`. A failed check, or a 401 seen by an anonymous visitor, changes nothing.
 
+`refreshSession` follows the same rule: if the check fails, it sets `error` and keeps any user already held. Only the server answering that nobody is signed in clears the user. Where the held user is known to be out of date, after a sign-in or when another account has taken over the session, `clearAuth` runs first, so a failed check cannot keep them. An answer overtaken by a newer check or a sign-out is ignored.
+
+When the signed-in user changes, the previous user's cached data is dropped. Signing out clears the React Query cache. A new user signing in resets it instead, so queries already on screen are fetched again.
+
+The provider can also be behind the server, for example after a sign-in in another tab. When [AppShell](../../src/components/shell/AppShell.tsx) receives a user from the server while the provider has settled on nobody, it calls `refreshSession` once for that user.
+
 ### Local Component State (UI Only)
 
 Short-lived UI state (modal open/closed, input values, tab selection) lives in component state and should not be persisted unless it’s meaningful domain state.
@@ -103,7 +109,7 @@ If a session expires while a page is open, `AuthProvider` refreshes the route on
 
 Server pages also use the resolved user to prefetch initial data during the server render:
 
-- Example: [lists/page.tsx](../../src/app/%28authenticated%29/lists/page.tsx)
+- Example: [lists/page.tsx](../../src/app/%28authenticated%29/%28shell%29/lists/page.tsx)
 
 ### Session Read Path
 

@@ -15,6 +15,26 @@
   --duration-morph: 250ms;
 }
 
+/* Keeps what the browser scrolls to, such as a focused link, clear of the top bar and the tab bar. */
+html {
+  scroll-padding-top: 4.5rem;
+}
+
+@media (width < 48rem) {
+  html {
+    scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom) + 0.5rem);
+  }
+}
+
+@layer base {
+  button:not(:disabled, [aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+}
+
 body {
   font-family: var(--font-geist-sans);
 }
@@ -205,7 +225,6 @@ body {
 ::view-transition-group(content-card) {
   overflow: clip;
   border-radius: 0.75rem;
-  background: var(--color-gray-900);
 }
 
 ::view-transition-old(content-card),

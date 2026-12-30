@@ -11,8 +11,8 @@ Use **Discover** to find movies and TV shows, then open any title to add it to a
 
 You can reach Discover from:
 
-- The dashboard (**Discover**)
-- A list page (**Add Content**)
+- **Discover** in the navigation, at the top of the page or along the bottom on a phone
+- A list page (**Add Content**, or **Add** on a phone)
 
 ## Search by Title
 

@@ -421,12 +421,11 @@ test("compare: the closest peer first, then every peer swapped in, each with the
   }
 });
 
-test("header actions and the TMDB footer", async ({ page }) => {
+test("heading actions and the TMDB footer", async ({ page }) => {
   await openAvaRecap(page);
-  const header = page.getByRole("banner");
-  const story = header.getByRole("link", { name: "Play as story" });
-  check("recap-header-play-as-story", "the header links 'Play as story' to the 2025 story", "/series-finale/2025/story", await story.getAttribute("href", { timeout: 1_000 }).catch(() => null));
-  check("recap-header-share", "the header has a 'Share' button", true, await header.getByRole("button", { name: "Share" }).isVisible());
+  const story = page.getByRole("link", { name: "Play as story" });
+  check("recap-header-play-as-story", "the heading links 'Play as story' to the 2025 story", "/series-finale/2025/story", await story.getAttribute("href", { timeout: 1_000 }).catch(() => null));
+  check("recap-header-share", "the heading has a 'Share' button", true, await page.getByRole("button", { name: "Share" }).isVisible());
 
   const footer = recapSection(page, "footer");
   check("recap-footer-tmdb-logo", "the footer carries the TMDB logo", true, await footer.getByRole("img", { name: "TMDB" }).isVisible());

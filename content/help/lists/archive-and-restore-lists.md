@@ -21,8 +21,8 @@ When a list is archived:
 
 ## View Archived Lists
 
-1. Go to **My Lists** (`/lists`).
-2. Click **Archive** to open **Archived Lists**.
+1. Select **Lists** in the navigation.
+2. Click **Archive** (a box icon on a phone) to open **Archived Lists**.
 
 ## Restore an Archived List
 

@@ -9,7 +9,7 @@ Lists are how you organize movies and TV shows in WatchThis. You can keep lists 
 
 ## Create a List
 
-1. Go to **My Lists** (`/lists`).
+1. Select **Lists** in the navigation.
 2. Click **Create List**.
 3. Fill out the list settings:
    - **List Name** (required)

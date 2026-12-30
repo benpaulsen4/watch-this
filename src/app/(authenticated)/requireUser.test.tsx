@@ -7,15 +7,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getCurrentUser } from "@/lib/auth/webauthn";
 
-import ActivityPage from "./activity/page";
-import DashboardPage from "./dashboard/page";
-import ListDetailsPage from "./lists/[id]/page";
-import ArchivedListsPage from "./lists/archived/page";
-import ListsPage from "./lists/page";
-import ProfilePage from "./profile/page";
+import ActivityPage from "./(shell)/activity/page";
+import DashboardPage from "./(shell)/dashboard/page";
+import ListDetailsPage from "./(shell)/lists/[id]/page";
+import ArchivedListsPage from "./(shell)/lists/archived/page";
+import ListsPage from "./(shell)/lists/page";
+import ProfilePage from "./(shell)/profile/page";
+import SearchPage from "./(shell)/search/page";
+import SeriesFinalePage from "./(shell)/series-finale/[period]/page";
 import { requireUser, toClientUser } from "./requireUser";
-import SearchPage from "./search/page";
-import SeriesFinalePage from "./series-finale/[period]/page";
 import SeriesFinaleStoryPage from "./series-finale/[period]/story/page";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
@@ -187,13 +187,14 @@ describe("authenticated pages with no session", () => {
     };
     walk(groupRoot);
 
-    // Normalise to a route path: strip the group root, drop "/page.tsx", and
-    // leave dynamic segments as their bracket form.
+    // Normalise to a route path: strip the group root and the nested group,
+    // drop "/page.tsx", and leave dynamic segments as their bracket form.
     const discovered = pageFiles
       .map((file) =>
         file
           .slice(groupRoot.length)
           .replace(/\\/g, "/")
+          .replace("/(shell)", "")
           .replace(/\/page\.tsx$/, ""),
       )
       .map((route) => (route === "" ? "/" : route))

@@ -1,6 +1,6 @@
 import { ProfileClient } from "@/components/profile/ProfileClient";
 
-import { requireUser, toClientUser } from "../requireUser";
+import { requireUser, toClientUser } from "../../requireUser";
 
 export default async function ProfilePage() {
   // The resolved user is handed down as a prop rather than discarded. Without

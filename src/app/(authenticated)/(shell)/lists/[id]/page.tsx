@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { ContentCardSkeleton } from "@/components/content/ContentCardSkeleton";
+import { PosterGrid } from "@/components/content/PosterGrid";
 import { ListFilters } from "@/components/lists/ListFilters";
 import ListHeader from "@/components/lists/ListHeader";
 import ListItems from "@/components/lists/ListItems";
@@ -9,7 +9,7 @@ import ListRecommendations from "@/components/lists/ListRecommendations";
 import { WatchStatusEnum } from "@/lib/db/schema";
 import { getList } from "@/lib/lists/service";
 
-import { requireUser } from "../../requireUser";
+import { requireUser } from "../../../requireUser";
 
 interface ListDetailsPageProps {
   params: Promise<{
@@ -55,50 +55,40 @@ export default async function ListDetailsPage({
     sortOrderParam === "descending" ? "descending" : "ascending";
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <ListHeader initialList={list} />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <ListFilters listType={list.listType} />
+      <ListFilters listType={list.listType} />
 
+      <Suspense
+        key={JSON.stringify({ watchStatus, sortOrder })}
+        fallback={
+          <PosterGrid
+            skeletonCount={Math.max(1, Math.min(list.itemCount || 12, 12))}
+          />
+        }
+      >
+        <ListItems
+          listId={id}
+          watchStatus={watchStatus}
+          sortOrder={sortOrder}
+        />
+      </Suspense>
+
+      {list.isArchived == false && (
         <Suspense
-          key={JSON.stringify({ watchStatus, sortOrder })}
           fallback={
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-              {Array.from({
-                length: Math.max(1, Math.min(list.itemCount || 12, 12)),
-              }).map((_, i) => (
-                <ContentCardSkeleton key={i} index={i} />
-              ))}
+            <div className="mt-12">
+              <h2 className="text-xl font-semibold text-gray-100 mb-6">
+                Recommended
+              </h2>
+              <PosterGrid skeletonCount={6} />
             </div>
           }
         >
-          <ListItems
-            listId={id}
-            watchStatus={watchStatus}
-            sortOrder={sortOrder}
-          />
+          <ListRecommendations listId={id} />
         </Suspense>
-
-        {list.isArchived == false && (
-          <Suspense
-            fallback={
-              <div className="mt-12">
-                <h2 className="text-xl font-semibold text-gray-100 mb-6">
-                  Recommended
-                </h2>
-                <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <ContentCardSkeleton key={i} index={i} />
-                  ))}
-                </div>
-              </div>
-            }
-          >
-            <ListRecommendations listId={id} />
-          </Suspense>
-        )}
-      </main>
-    </div>
+      )}
+    </main>
   );
 }

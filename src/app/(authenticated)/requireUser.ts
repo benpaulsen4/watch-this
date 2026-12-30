@@ -1,8 +1,7 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import type { User as ClientUser } from "@/lib/auth/client";
-import { getCurrentUser } from "@/lib/auth/webauthn";
+import { getSessionUser } from "@/lib/auth/session-user";
 import type { User as DbUser } from "@/lib/db";
 
 /**
@@ -15,9 +14,7 @@ import type { User as DbUser } from "@/lib/db";
  * also have to narrow `user` to non-null before they can use it.
  */
 export async function requireUser(pathname: string) {
-  const resolvedCookies = await cookies();
-  const sessionCookie = resolvedCookies.get("session");
-  const user = await getCurrentUser(sessionCookie?.value);
+  const user = await getSessionUser();
 
   if (user === null) {
     redirect(`/auth?redirect=${encodeURIComponent(pathname)}`);

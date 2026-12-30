@@ -34,7 +34,7 @@ type AuthMode = "signin" | "register";
 
 function AuthPageContent() {
   const router = useProgressRouter();
-  const { refreshSession } = useAuth();
+  const { refreshSession, clearAuth } = useAuth();
   const searchParams = useSearchParams();
   const redirectTo = decodeURIComponent(
     searchParams.get("redirect") || "/dashboard",
@@ -83,6 +83,8 @@ function AuthPageContent() {
           os.name ?? "Unknown OS"
         } ${os.version}`,
       });
+      // A failed refresh keeps the held user, who may be someone else.
+      clearAuth();
       await refreshSession();
       router.push(redirectTo);
     } catch (err) {
@@ -103,6 +105,8 @@ function AuthPageContent() {
 
     try {
       await authenticatePasskey();
+      // A failed refresh keeps the held user, who may be someone else.
+      clearAuth();
       await refreshSession();
       router.push(redirectTo);
     } catch (err) {

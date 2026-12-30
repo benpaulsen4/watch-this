@@ -13,10 +13,8 @@ export function InCard() {
         <CardTitle>Weekend Watchlist</CardTitle>
       </CardHeader>
       <CardFooter className="gap-2">
-        <Button size="sm">Open list</Button>
-        <Button size="sm" variant="outline">
-          Share
-        </Button>
+        <Button>Open list</Button>
+        <Button variant="outline">Share</Button>
       </CardFooter>
     </Card>
   );
@@ -30,9 +28,7 @@ export function SpaceBetween() {
       </CardHeader>
       <CardFooter className="justify-between">
         <span className="text-xs text-gray-400">Expires in 3 days</span>
-        <Button size="sm" variant="ghost">
-          Reset link
-        </Button>
+        <Button variant="ghost">Reset link</Button>
       </CardFooter>
     </Card>
   );

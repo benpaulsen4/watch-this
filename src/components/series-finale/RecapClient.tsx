@@ -11,11 +11,11 @@ import {
   useState,
 } from "react";
 
+import { PageHeading } from "@/components/shell/PageHeading";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { usePhoneViewport } from "@/hooks/usePhoneViewport";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
 import {
@@ -116,44 +116,42 @@ export function RecapClient({ period, user }: RecapClientProps) {
     if (handOver) router.replace(`/series-finale/${period}/story`);
   }, [handOver, router, period]);
 
-  // The header's bar is a fixed height, so a failed share is said below it.
   const [shareFailed, setShareFailed] = useState(false);
 
-  // The header is there from the first render, a full page load's included;
+  // The heading is there from the first render, a full page load's included;
   // its actions wait for a year to act on, and never appear for a phone being
   // handed on to the story (Share would prefetch a card for nothing).
   const actions = showPage && payload !== undefined && !payload.thin;
 
   return (
     <>
-      <PageHeader
-        title={`Series Finale ${period}`}
-        backLinkHref={PROFILE_DATA_TAB}
-        backLinkLabel="Back to profile"
-      >
-        {actions ? (
-          <>
-            {/* Below sm, both fold to icons so the title keeps its line. */}
-            <Button
-              variant="outline"
-              size="sm"
-              className="px-2.5 sm:px-3"
-              asChild
-            >
-              <Link href={`/series-finale/${period}/story`}>
-                <Play aria-hidden="true" className="h-4 w-4 sm:hidden" />
-                <span className="sr-only sm:not-sr-only">Play as story</span>
-              </Link>
-            </Button>
-            <ShareButton
-              period={period}
-              username={user.username}
-              collapse
-              onFailureChange={setShareFailed}
-            />
-          </>
-        ) : null}
-      </PageHeader>
+      <Container className="pt-8">
+        <PageHeading
+          title={`Series Finale ${period}`}
+          back={{ href: PROFILE_DATA_TAB, label: "Back to profile" }}
+          stackActions
+          actions={
+            actions && (
+              <>
+                {/* In a div, as Share is, so the two halves come out equal. */}
+                <div>
+                  <Button variant="outline" className="w-full sm:w-auto" asChild>
+                    <Link href={`/series-finale/${period}/story`}>
+                      <Play aria-hidden="true" className="mr-2 h-4 w-4" />
+                      Play as story
+                    </Link>
+                  </Button>
+                </div>
+                <ShareButton
+                  period={period}
+                  username={user.username}
+                  onFailureChange={setShareFailed}
+                />
+              </>
+            )
+          }
+        />
+      </Container>
       {actions && shareFailed ? <ShareFailureNotice /> : null}
       {showPage ? (
         <main>
@@ -184,21 +182,20 @@ function PageSpinner() {
 }
 
 /**
- * A failed share, said just under the header and kept there as the page
- * scrolls. It takes no room in the page: it floats over the hero's top
- * padding, or over whatever has scrolled beneath the header.
+ * A failed share, said under the heading and kept clear of the top bar as the
+ * page scrolls. It takes no room in the page: it floats over whatever is there.
  */
 function ShareFailureNotice() {
   return (
     <div className="pointer-events-none sticky top-16 z-40 h-0">
-      <div className="mx-auto flex max-w-7xl justify-end px-4 sm:px-6 lg:px-8">
+      <Container className="flex justify-end">
         <p
           role="alert"
           className="pointer-events-auto mt-2 rounded-md border border-gray-700 bg-gray-900/95 px-3 py-1.5 text-xs text-gray-300 shadow-lg shadow-black/25"
         >
           {SHARE_FAILURE_LINE}
         </p>
-      </div>
+      </Container>
     </div>
   );
 }

@@ -60,12 +60,11 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
     },
     ref,
   ) => {
-    // A Card carrying a click handler is the whole interaction target for cards
-    // like ContentCard and ListCard, so it has to be focusable and operable from
-    // the keyboard. The semantics are added only when a handler is present: a
-    // decorative Card must stay out of the tab order, and this module has no
-    // "use client" boundary, so it must not hand a function to a DOM element
-    // when it is rendered from a server component.
+    // A Card carrying a click handler is the whole interaction target, so it has
+    // to be focusable and operable from the keyboard. The semantics are added
+    // only when a handler is present: a decorative Card must stay out of the tab
+    // order, and this module has no "use client" boundary, so it must not hand a
+    // function to a DOM element when it is rendered from a server component.
     const isInteractive = typeof onClick === "function";
 
     return (

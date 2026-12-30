@@ -14,12 +14,11 @@ import {
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
 import { GetListResponse } from "@/lib/lists/types";
 
 import { useUser } from "../providers/AuthProvider";
-import { PageHeader } from "../ui/PageHeader";
+import { PageHeading } from "../shell/PageHeading";
 import CollaborationModal from "./CollaborationModal";
 import ListSettingsModal from "./ListSettingsModal";
 
@@ -52,89 +51,36 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
 
   return (
     <>
-      <PageHeader
+      <PageHeading
         title={list.name}
-        backLinkHref="/lists"
-        subheaderSlot={
-          <div className="flex items-center gap-2 text-sm text-gray-400">
-            {list.isArchived && (
-              <>
-                <Archive className="h-3 w-3" />
-                <span className="hidden sm:block">Archived</span>
-                <span>•</span>
-              </>
-            )}
-            {list.isPublic ? (
-              <>
-                <Globe className="h-3 w-3" />
-                <span className="hidden sm:block">Public</span>
-              </>
-            ) : (
-              <>
-                <Lock className="h-3 w-3" />
-                <span className="hidden sm:block">Private</span>
-              </>
-            )}
-            {list.syncWatchStatus && (
-              <>
-                <span>•</span>
-                <div className="flex items-center gap-1">
-                  <RefreshCw className="h-3 w-3" />
-                  <span className="hidden sm:block">Sync</span>
-                </div>
-              </>
-            )}
-            {list.collaborators > 0 && (
-              <>
-                <span>•</span>
-                <div className="flex items-center gap-1">
-                  <Users className="h-3 w-3" />
-                  <span>{list.collaborators}</span>
-                  <span className="hidden sm:block">collaborators</span>
-                </div>
-              </>
-            )}
-            <span>•</span>
-            <div className="flex items-center gap-1">
-              <FileStack className="h-3 w-3" />
-              <span>{list.itemCount}</span>
-              <span className="hidden sm:block">items</span>
-            </div>
-          </div>
+        back={{ href: "/lists", label: "Back to My Lists" }}
+        meta={<ListFacts list={list} />}
+        description={list.description}
+        stackActions
+        actions={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setShowCollaborationModal(true)}
+            >
+              <Share className="mr-2 h-4 w-4" />
+              Share
+            </Button>
+            <Button variant="outline" onClick={() => setShowSettingsModal(true)}>
+              <Settings className="mr-2 h-4 w-4" />
+              Settings
+            </Button>
+            <Button
+              onClick={() => router.push("/search")}
+              aria-label="Add Content"
+            >
+              <Plus className="mr-2 h-5 w-5" />
+              Add
+              <span className="ml-1 hidden sm:inline">Content</span>
+            </Button>
+          </>
         }
-      >
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setShowCollaborationModal(true)}
-          aria-label="Share"
-        >
-          <Share className="h-4 w-4" />
-          <span className="ml-2 hidden sm:block">Share</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setShowSettingsModal(true)}
-          aria-label="Settings"
-        >
-          <Settings className="h-4 w-4" />
-          <span className="ml-2 hidden sm:block">Settings</span>
-        </Button>
-        <Button onClick={() => router.push("/search")} aria-label="Add Content">
-          <Plus className="h-5 w-5" />
-          <span className="ml-2 hidden sm:block">Add Content</span>
-        </Button>
-      </PageHeader>
-
-      {/* List Description */}
-      {list.description && (
-        <Card className="sm:max-w-7xl sm:mx-auto mx-4 mt-6 bg-gray-900 border-gray-800">
-          <CardContent>
-            <p className="text-gray-300">{list.description}</p>
-          </CardContent>
-        </Card>
-      )}
+      />
 
       {/* Collaboration Modal */}
       <CollaborationModal
@@ -159,5 +105,34 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
         />
       )}
     </>
+  );
+}
+
+function ListFacts({ list }: { list: GetListResponse }) {
+  const facts = [
+    list.isArchived && { icon: Archive, text: "Archived" },
+    list.isPublic
+      ? { icon: Globe, text: "Public" }
+      : { icon: Lock, text: "Private" },
+    list.syncWatchStatus && { icon: RefreshCw, text: "Sync" },
+    list.collaborators > 0 && {
+      icon: Users,
+      text: `${list.collaborators} ${list.collaborators === 1 ? "collaborator" : "collaborators"}`,
+    },
+    {
+      icon: FileStack,
+      text: `${list.itemCount} ${list.itemCount === 1 ? "item" : "items"}`,
+    },
+  ].filter((fact) => !!fact);
+
+  return (
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-400">
+      {facts.map(({ icon: Icon, text }) => (
+        <li key={text} className="flex items-center gap-1.5">
+          <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+          {text}
+        </li>
+      ))}
+    </ul>
   );
 }

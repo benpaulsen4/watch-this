@@ -165,7 +165,7 @@ This keeps schedules lightweight while making “what’s up next” available a
 The activity UI is split into:
 
 - Dashboard widget: [ActivityFeed.tsx](../../src/components/activity/ActivityFeed.tsx) (fetches `/api/activity` with `limit=5` on small screens and `limit=10` on `md+`)
-- Full timeline page: [activity/page.tsx](../../src/app/%28authenticated%29/activity/page.tsx) + [ActivityTimelineClient.tsx](../../src/components/activity/ActivityTimelineClient.tsx) (infinite pagination using `nextCursor`)
+- Full timeline page: [activity/page.tsx](../../src/app/%28authenticated%29/%28shell%29/activity/page.tsx) + [ActivityTimelineClient.tsx](../../src/components/activity/ActivityTimelineClient.tsx) (infinite pagination using `nextCursor`)
 - Entry rendering: [ActivityEntry.tsx](../../src/components/activity/ActivityEntry.tsx)
   - Converts `activityType + metadata` into human-readable text
   - Renders multi-user entries when `isCollaborative` and `collaborators` are present

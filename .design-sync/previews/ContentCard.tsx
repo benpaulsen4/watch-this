@@ -1,4 +1,4 @@
-import { ContentCard } from "watch-this";
+import { ContentCard, PosterGrid } from "watch-this";
 
 const base = {
   backdropPath: null,
@@ -53,7 +53,7 @@ export function WithWatchStatus() {
 
 export function Grid() {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <PosterGrid>
       <ContentCard content={dune} />
       <ContentCard content={severance} showWatchStatus />
       <ContentCard
@@ -71,6 +71,6 @@ export function Grid() {
         }}
         showWatchStatus
       />
-    </div>
+    </PosterGrid>
   );
 }

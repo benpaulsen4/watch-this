@@ -115,10 +115,80 @@ describe("ContentCard", () => {
 
     renderWithQuery(<ContentCard content={movie} />);
     expect(screen.getByText(/Test Movie/i)).toBeInTheDocument();
-    expect(screen.getByText("2024")).toBeInTheDocument();
-    const genreLabels = screen.getAllByText(/Movie/i);
-    expect(genreLabels.length).toBeGreaterThan(0);
+    expect(screen.getByText("Movie · 2024")).toBeInTheDocument();
     expect(screen.getByText("83%")).toBeInTheDocument();
+    expect(screen.getByText("Planning")).toBeInTheDocument();
+  });
+
+  const unreleased: TMDBContent = {
+    tmdbId: 5,
+    contentType: "movie",
+    title: "Someday",
+    overview: "",
+    posterPath: null,
+    backdropPath: null,
+    releaseDate: new Date(0).toISOString(),
+    voteAverage: 0,
+    voteCount: 0,
+    genreIds: [],
+    popularity: 0,
+    adult: false,
+    watchStatus: "planning",
+    statusUpdatedAt: null,
+  };
+
+  it("shows no rating and no year for an undated, unrated title", () => {
+    renderWithQuery(<ContentCard content={unreleased} />);
+
+    expect(screen.getByText("Movie · TBA")).toBeInTheDocument();
+    expect(screen.queryByText("N/A")).not.toBeInTheDocument();
+  });
+
+  it("neither shows nor changes a status when read-only", () => {
+    renderWithQuery(<ContentCard content={unreleased} readOnly />);
+    const card = screen.getByRole("button", { name: "Someday, movie" });
+
+    expect(screen.queryByText("Planning")).not.toBeInTheDocument();
+    expect(card).not.toHaveAccessibleDescription();
+
+    longPress(card);
+
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/status"),
+      expect.anything(),
+    );
+  });
+
+  it("asks for the same poster file in the card and its dialog", async () => {
+    const movie: TMDBContent = {
+      tmdbId: 78,
+      contentType: "movie",
+      title: "One Poster",
+      overview: "Overview",
+      posterPath: "/one.jpg",
+      backdropPath: null,
+      releaseDate: "2024-01-01",
+      voteAverage: 7,
+      voteCount: 10,
+      genreIds: [],
+      popularity: 0,
+      adult: false,
+      watchStatus: null,
+      statusUpdatedAt: null,
+    };
+    renderWithQuery(<ContentCard content={movie} />);
+    await userEvent.click(screen.getByRole("button", { name: /One Poster/ }));
+    await screen.findByRole("dialog");
+
+    const posters = [
+      ...document.querySelectorAll<HTMLImageElement>("img[alt='One Poster']"),
+    ];
+    expect(posters).toHaveLength(2);
+    // next/image builds the request from exactly these.
+    const request = (img: HTMLImageElement) =>
+      ["src", "width", "height", "sizes"].map((name) => img.getAttribute(name));
+    const [card, dialog] = posters.map(request);
+    expect(dialog).toEqual(card);
   });
 
   it("keeps the poster slot loading until the image arrives", () => {
@@ -140,7 +210,7 @@ describe("ContentCard", () => {
     };
     const { container } = renderWithQuery(<ContentCard content={movie} />);
     const slot = container.querySelector("[data-morph=poster]")!;
-    expect(slot).toHaveClass("animate-pulse");
+    expect(slot).toHaveClass("animate-pulse", "overflow-hidden", "rounded-xl");
 
     fireEvent.load(screen.getByAltText("Slow Poster"));
 

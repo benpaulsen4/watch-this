@@ -145,7 +145,9 @@ describe("SearchClient", () => {
       </SearchClient>
     );
 
-    expect(screen.getByText(/Discover Content/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Discover" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Trending Today/i)).toBeInTheDocument();
     expect(screen.getByText(/Mock Trending Content/i)).toBeInTheDocument();
 

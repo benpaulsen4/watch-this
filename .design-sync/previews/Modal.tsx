@@ -12,12 +12,8 @@ export function ConfirmDialog() {
       subtitle="Dune: Part Two will be removed from Weekend Watchlist."
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm">
-            Cancel
-          </Button>
-          <Button variant="destructive" size="sm">
-            Remove
-          </Button>
+          <Button variant="ghost">Cancel</Button>
+          <Button variant="destructive">Remove</Button>
         </div>
       }
     >
@@ -39,10 +35,8 @@ export function FormDialog() {
       subtitle="Lists are private until you invite someone."
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm">
-            Cancel
-          </Button>
-          <Button size="sm">Create list</Button>
+          <Button variant="ghost">Cancel</Button>
+          <Button>Create list</Button>
         </div>
       }
     >

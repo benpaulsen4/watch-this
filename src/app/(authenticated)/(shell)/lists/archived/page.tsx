@@ -1,7 +1,7 @@
 import ListsClient from "@/components/lists/ListsClient";
 import { listArchivedLists } from "@/lib/lists/service";
 
-import { requireUser } from "../../requireUser";
+import { requireUser } from "../../../requireUser";
 
 export default async function ArchivedListsPage() {
   const user = await requireUser("/lists/archived");

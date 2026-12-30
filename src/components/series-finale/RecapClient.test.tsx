@@ -665,20 +665,24 @@ describe("RecapClient", () => {
     );
   });
 
-  it("folds the header's actions to icons below sm, so the title fits beside them", async () => {
+  it("gives the heading's actions, words and all, their own row on a phone", async () => {
     mockFetch({ payload: payload() });
     renderRecap();
 
     const story = await screen.findByRole("link", { name: "Play as story" });
-    expect(screen.getByText("Play as story")).toHaveClass(
-      "sr-only",
-      "sm:not-sr-only",
+    expect(story.querySelector("svg")).not.toHaveClass("sm:hidden");
+    expect(story.querySelector(".sr-only")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Share" }).querySelector(".sr-only"),
+    ).toBeNull();
+    expect(story).toHaveClass("w-full", "sm:w-auto");
+    expect(story.parentElement?.parentElement).toHaveClass(
+      "w-full",
+      "sm:w-auto",
     );
-    expect(story.querySelector("svg")).toHaveClass("sm:hidden");
-    expect(screen.getByText("Share")).toHaveClass("sr-only", "sm:not-sr-only");
   });
 
-  it("says a card could not be made below the header, not inside it", async () => {
+  it("says a card could not be made outside the row of actions", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string) =>
@@ -699,11 +703,13 @@ describe("RecapClient", () => {
     expect(alert).toHaveTextContent(
       "That card could not be made. Try again in a moment.",
     );
-    expect(screen.getByRole("banner")).not.toContainElement(alert);
-    // The Share button stays where it was.
-    expect(screen.getByRole("banner")).toContainElement(
+    const actions = screen.getByRole("link", {
+      name: "Play as story",
+    }).parentElement?.parentElement;
+    expect(actions).toContainElement(
       screen.getByRole("button", { name: "Share" }),
     );
+    expect(actions).not.toContainElement(alert);
   });
 
   it("says plainly when the period is not available", async () => {

@@ -273,13 +273,13 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
     (hero, tiles and the zone-edge precondition, months, type and its
     picture, top show, niche, shame, the big day's date and clock -- hour
     ticks, titled points, listed episodes -- crew, compare for every peer
-    swapped in, header, footer); the crew-cap rule (F3, fixed) checks that
+    swapped in, heading, footer); the crew-cap rule (F3, fixed) checks that
     jon's stored crew is his 8 most active.
   - `41-recap-visual` (desktop, phone; webkit-phone skips where WebKit does
     not launch) -- full-page and per-section screenshots,
     `recap/<user>-<year>/<section>`, for ava 2025/2024/2023, bo, bat and flo
     2025 and flo 2024; which sections render is checked against the oracle,
-    plus no sideways scroll (F1), a header title that fits whole (F2), each
+    plus no sideways scroll (F1), a title whole below the top bar (F2), each
     type panel's after-21:00 share (ava's shown, bat's absent), the
     archetype's picture and the weekday strip under the months against the
     oracle, and (desktop) the top-titles card's natural height within 40 px
@@ -317,13 +317,13 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
     rows against the oracle (newest first and highlighted, each opening its
     recap, the thin 2023 listed), a forced list failure, the crew switch on
     with its consent text, and a forced failed save that reverts.
-  - `70-share-button` (desktop, phone) -- the recap header's Share: the
+  - `70-share-button` (desktop, phone) -- the recap heading's Share: the
     mount-time prefetch; on desktop the download (saved as
     `cards/ava-2025-downloaded.png`); on the phone `navigator.share`
     (stubbed with `addInitScript`) handed exactly one PNG file, a cancel
     that is not a failure, and the story summary's Share; on both a forced
-    card failure and its line, set below the header bar with the button
-    still in it (F6).
+    card failure and its line, set below the button, which stays clear of
+    the top bar (F6).
   - `80-consent-and-rename` (desktop-mutating) -- cy opts out of crew
     comparisons; ava's recap withholds her on read while the stored
     snapshot still names her; bo renames himself `e2e_bo_renamed`, and

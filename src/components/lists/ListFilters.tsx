@@ -77,17 +77,16 @@ export function ListFilters({ listType }: ListFiltersProps) {
 
       <Button
         variant="ghost"
-        size="sm"
         onClick={toggleSortOrder}
-        className="flex items-center gap-2 text-gray-400 hover:text-white"
+        className="flex-none gap-2 px-3 text-gray-400 sm:px-4"
       >
-        <span>
+        <span className="sr-only sm:not-sr-only">
           {currentSortOrder === "ascending" ? "Oldest first" : "Newest first"}
         </span>
         {currentSortOrder === "ascending" ? (
-          <ArrowUp className="h-4 w-4" />
+          <ArrowUp aria-hidden="true" className="h-4 w-4" />
         ) : (
-          <ArrowDown className="h-4 w-4" />
+          <ArrowDown aria-hidden="true" className="h-4 w-4" />
         )}
       </Button>
     </div>

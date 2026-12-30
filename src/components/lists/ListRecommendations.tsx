@@ -1,6 +1,5 @@
-import { cookies } from "next/headers";
-
-import { getCurrentUser } from "@/lib/auth/webauthn";
+import { PosterGrid } from "@/components/content/PosterGrid";
+import { getSessionUser } from "@/lib/auth/session-user";
 import { getListRecommendations } from "@/lib/lists/recommendations";
 
 import { ListItemWrapper } from "./ListItemWrapper";
@@ -12,9 +11,7 @@ interface ListRecommendationsProps {
 export default async function ListRecommendations({
   listId,
 }: ListRecommendationsProps) {
-  const resolvedCookies = await cookies();
-  const sessionCookie = resolvedCookies.get("session");
-  const user = await getCurrentUser(sessionCookie?.value);
+  const user = await getSessionUser();
 
   if (!user) return null;
 
@@ -33,7 +30,7 @@ export default async function ListRecommendations({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+      <PosterGrid>
         {recommendations.map((content) => (
           <ListItemWrapper
             key={`${content.contentType}:${content.tmdbId}`}
@@ -42,7 +39,7 @@ export default async function ListRecommendations({
             showWatchStatus={true}
           />
         ))}
-      </div>
+      </PosterGrid>
     </section>
   );
 }

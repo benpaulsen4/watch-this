@@ -14,7 +14,11 @@ export default async function HelpLayout({
 
   return (
     <div className="min-h-screen">
-      <PageHeader title="Help Center" backLinkHref="/" />
+      <PageHeader
+        title="Help Center"
+        backLinkHref="/"
+        backLinkLabel="Back to home"
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8">
           <aside className="md:sticky md:top-24 h-fit rounded-lg border border-gray-800 bg-gray-900/30 p-4">

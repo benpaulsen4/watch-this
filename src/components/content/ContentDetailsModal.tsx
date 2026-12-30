@@ -40,7 +40,7 @@ import type {
 } from "@/lib/tmdb/client";
 import { getImageUrl } from "@/lib/tmdb/client";
 import * as tmdbApi from "@/lib/tmdb/contract";
-import { cn, formatVoteAverage } from "@/lib/utils";
+import { cn, formatReleaseYear, formatVoteAverage } from "@/lib/utils";
 
 import { useStreamingPreferences } from "../providers/AuthProvider";
 import { Badge } from "../ui/Badge";
@@ -49,6 +49,7 @@ import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { CastTab } from "./CastTab";
 import { EpisodeTracker } from "./EpisodeTracker";
 import { ListSelector } from "./ListSelector";
+import { PosterImage } from "./PosterImage";
 import { ScheduleManager } from "./ScheduleManager";
 import { StatusSegmentedSelector } from "./StatusSegmentedSelector";
 
@@ -80,9 +81,8 @@ export function ContentDetailsModal({
   // Use streaming preferences from context
   const { streamingPreferences } = useStreamingPreferences();
 
-  const posterUrl = getImageUrl(content.posterPath, "w342");
   const backdropUrl = getImageUrl(content.backdropPath, "w780");
-  const year = new Date(content.releaseDate).getFullYear();
+  const year = formatReleaseYear(content.releaseDate);
 
   // Type-specific data from detailed content
   const detailsQuery = useQuery({
@@ -193,7 +193,7 @@ export function ContentDetailsModal({
       isOpen={isOpen}
       onOpenChange={onClose}
       isDismissable
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 data-entering:animate-fade-in data-exiting:animate-fade-out"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] data-entering:animate-fade-in data-exiting:animate-fade-out"
     >
       <Modal
         data-details-panel
@@ -236,12 +236,10 @@ export function ContentDetailsModal({
               <div className="flex flex-col lg:flex-row gap-6">
                 {/* Poster */}
                 <div className="flex-shrink-0 self-center lg:self-start">
-                  {posterUrl ? (
-                    <Image
-                      src={posterUrl}
-                      alt={content.title}
-                      width={200}
-                      height={300}
+                  {content.posterPath ? (
+                    <PosterImage
+                      posterPath={content.posterPath}
+                      title={content.title}
                       className={cn(
                         "rounded-lg shadow-lg w-32 h-48 sm:w-48 sm:h-72 object-cover",
                         isOpen && "content-poster",
@@ -277,7 +275,7 @@ export function ContentDetailsModal({
                     style={staggerIndex(0)}
                   >
                     <Badge variant="year" size="sm">
-                      {year || "TBA"}
+                      {year}
                     </Badge>
                     <Badge variant="genre" size="sm">
                       {content.contentType === "movie" ? "Movie" : "TV Show"}
@@ -304,11 +302,13 @@ export function ContentDetailsModal({
                       </span>
                     </div>
 
-                    {content.releaseDate && (
+                    {year !== "TBA" && (
                       <div className="flex items-center gap-1 text-gray-400">
                         <Calendar className="h-4 w-4" />
                         <span className="text-xs sm:text-sm">
-                          {new Date(content.releaseDate).toLocaleDateString()}
+                          {new Date(content.releaseDate).toLocaleDateString(undefined, {
+                            timeZone: "UTC",
+                          })}
                         </span>
                       </div>
                     )}

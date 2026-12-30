@@ -61,7 +61,7 @@ It **never** shows your hours, the rest of your history, or anything about you o
 You're included in crew comparisons by default, because the people you share lists with can already see your activity on those lists. To leave everyone else's Series Finale:
 
 1. Go to your **Profile**.
-2. Open the **Data Management** tab.
+2. Open the **Data Management** tab (**Data** on a phone).
 3. In the **Series Finale** section, turn off **Include me in crew comparisons**.
 
 ![The Series Finale section of your profile, with the crew comparison switch](/help/series-finale/profile-archive.webp)

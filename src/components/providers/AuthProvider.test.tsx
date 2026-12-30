@@ -1,18 +1,33 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import { render as rtlRender, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactElement, useLayoutEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import AuthPageClient from "@/components/auth/AuthPageClient";
+import { AppShell } from "@/components/shell/AppShell";
 import { ApiError } from "@/lib/api/client";
 import { getCurrentSession } from "@/lib/auth/client";
 
 import { AuthProvider, useAuth, useStreamingPreferences } from "./AuthProvider";
 
-vi.mock("@/lib/auth/client", () => ({ getCurrentSession: vi.fn() }));
+vi.mock("@/lib/auth/client", () => ({
+  getCurrentSession: vi.fn(),
+  authenticatePasskey: async () => ({}),
+  isPasskeySupported: () => true,
+  isPlatformAuthenticatorAvailable: async () => true,
+}));
 
 const router = { refresh: vi.fn(), push: vi.fn(), replace: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => "/dashboard",
+  useSearchParams: () => new URLSearchParams("redirect=/lists"),
+}));
 
 const signedIn = {
   user: {
@@ -155,9 +170,12 @@ describe("AuthProvider", () => {
     const user = userEvent.setup();
     render(<Host />);
 
-    await waitFor(() => expect(seen.at(-1)).toBeDefined());
+    // The preferences land after the user does, and change the value again.
     await waitFor(() =>
-      expect((seen.at(-1) as { user: unknown }).user).not.toBeNull(),
+      expect(seen.at(-1)).toMatchObject({
+        user: signedIn.user,
+        streamingLoaded: true,
+      }),
     );
 
     const before = seen.at(-1);
@@ -169,18 +187,41 @@ describe("AuthProvider", () => {
     expect(seen.at(-1)).toBe(before);
   });
 
+  it("ends signed out with an error when the session cannot be loaded", async () => {
+    (getCurrentSession as any).mockRejectedValue(new Error("Network down"));
+
+    function ErrorProbe() {
+      const { user, loading, error } = useAuth();
+      return <output>{JSON.stringify({ user, loading, error })}</output>;
+    }
+    render(
+      <AuthProvider>
+        <ErrorProbe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() =>
+      expect(JSON.parse(screen.getByRole("status").textContent!)).toEqual({
+        user: null,
+        loading: false,
+        error: "Network down",
+      }),
+    );
+  });
+
   describe("query cache across sign-ins", () => {
     // Something cached for whoever was signed in: a stand-in for the recap
     // payload or the share card, both of which are keyed without a user.
     const SEEDED = ["cached-for-the-previous-user"];
 
     function SessionProbe() {
-      const { user, loading, refreshSession, clearAuth } = useAuth();
+      const { user, loading, error, refreshSession, clearAuth } = useAuth();
       return (
         <div>
           <span data-testid="who">
             {loading ? "loading" : (user?.username ?? "signed-out")}
           </span>
+          <span>{error}</span>
           <button onClick={() => void refreshSession()}>refresh</button>
           <button onClick={clearAuth}>sign out</button>
         </div>
@@ -267,6 +308,143 @@ describe("AuthProvider", () => {
       await userEvent.click(screen.getByRole("button", { name: "refresh" }));
       await waitFor(() => expect(who()).toBe("alice-renamed"));
 
+      expect(client.getQueryData(SEEDED)).toBe("alice's card");
+    });
+
+    // The page's request starts before the session answers and ends after it.
+    // Waiting inside act() would hide a query that never finishes.
+    it("still loads a page that opened during the check", async () => {
+      (getCurrentSession as any).mockResolvedValue(null);
+      const client = new QueryClient();
+      const after = <T,>(ms: number, value: T) =>
+        new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+
+      function Feed() {
+        const { data } = useQuery({
+          queryKey: ["feed"],
+          queryFn: () => after(100, "alice's feed"),
+        });
+        return <p>{data ?? "Loading feed"}</p>;
+      }
+      function App() {
+        const [open, setOpen] = useState(false);
+        return (
+          <AuthProvider>
+            <SessionProbe />
+            <button onClick={() => setOpen(true)}>open</button>
+            {open && (
+              <AppShell
+                user={{ ...signedIn.user, shareStatsWithCollaborators: true }}
+              >
+                <Feed />
+              </AppShell>
+            )}
+          </AuthProvider>
+        );
+      }
+      render(<App />, client);
+      await waitFor(() => expect(who()).toBe("signed-out"));
+
+      (getCurrentSession as any).mockImplementation(() => after(20, signedIn));
+      await userEvent.click(screen.getByRole("button", { name: "open" }));
+
+      await waitFor(() => expect(who()).toBe("alice"));
+      expect(await screen.findByText("alice's feed")).toBeInTheDocument();
+    });
+
+    it("drops the previous user's mutations when a different user signs in", async () => {
+      const client = new QueryClient();
+      renderSession(client);
+      await waitFor(() => expect(who()).toBe("alice"));
+      await client
+        .getMutationCache()
+        .build(client, { mutationFn: async () => "alice's change" })
+        .execute(undefined);
+      expect(client.getMutationCache().getAll()).toHaveLength(1);
+
+      (getCurrentSession as any).mockResolvedValue(signedInAs("u2", "bob"));
+      await userEvent.click(screen.getByRole("button", { name: "refresh" }));
+      await waitFor(() => expect(who()).toBe("bob"));
+
+      expect(client.getMutationCache().getAll()).toHaveLength(0);
+    });
+
+    it("keeps nothing of the previous user when the check after a sign-in fails", async () => {
+      const client = new QueryClient();
+      render(
+        <AuthProvider>
+          <SessionProbe />
+          <AuthPageClient />
+        </AuthProvider>,
+        client,
+      );
+      await waitFor(() => expect(who()).toBe("alice"));
+      client.setQueryData(SEEDED, "alice's card");
+
+      (getCurrentSession as any).mockRejectedValue(new Error("Network down"));
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Sign In with Passkey" }),
+      );
+
+      expect(await screen.findByText("Network down")).toBeInTheDocument();
+      expect(who()).toBe("signed-out");
+      expect(client.getQueryData(SEEDED)).toBeUndefined();
+      // The page they were heading for is not lost.
+      expect(router.push).toHaveBeenCalledExactlyOnceWith("/lists");
+      expect(router.refresh).not.toHaveBeenCalled();
+    });
+
+    it("ignores a check that a sign-out overtook", async () => {
+      renderSession(new QueryClient());
+      await waitFor(() => expect(who()).toBe("alice"));
+
+      let answer!: (session: typeof signedIn) => void;
+      (getCurrentSession as any).mockReturnValue(
+        new Promise((resolve) => (answer = resolve)),
+      );
+      await userEvent.click(screen.getByRole("button", { name: "refresh" }));
+      await userEvent.click(screen.getByRole("button", { name: "sign out" }));
+      answer(signedIn);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(who()).toBe("signed-out");
+    });
+
+    it.each([
+      ["answers", (settle: any) => settle.resolve(signedIn)],
+      ["fails", (settle: any) => settle.reject(new Error("Too late"))],
+    ])("ignores an older check that %s after a newer one", async (_name, finish) => {
+      renderSession(new QueryClient());
+      await waitFor(() => expect(who()).toBe("alice"));
+
+      const older: any = {};
+      (getCurrentSession as any).mockReturnValueOnce(
+        new Promise((resolve, reject) =>
+          Object.assign(older, { resolve, reject }),
+        ),
+      );
+      await userEvent.click(screen.getByRole("button", { name: "refresh" }));
+      (getCurrentSession as any).mockResolvedValue(signedInAs("u2", "bob"));
+      await userEvent.click(screen.getByRole("button", { name: "refresh" }));
+      await waitFor(() => expect(who()).toBe("bob"));
+      finish(older);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(who()).toBe("bob");
+      expect(screen.queryByText("Too late")).not.toBeInTheDocument();
+    });
+
+    it("keeps the user and the cache when a later check fails", async () => {
+      const client = new QueryClient();
+      renderSession(client);
+      await waitFor(() => expect(who()).toBe("alice"));
+      client.setQueryData(SEEDED, "alice's card");
+
+      (getCurrentSession as any).mockRejectedValue(new Error("Network down"));
+      await userEvent.click(screen.getByRole("button", { name: "refresh" }));
+
+      expect(await screen.findByText("Network down")).toBeInTheDocument();
+      expect(who()).toBe("alice");
       expect(client.getQueryData(SEEDED)).toBe("alice's card");
     });
   });
@@ -380,6 +558,18 @@ describe("AuthProvider", () => {
 
       await waitFor(() => expect(who()).toBe("bob"));
       expect(router.refresh).not.toHaveBeenCalled();
+    });
+
+    it("keeps nothing of the previous user when the other account cannot be loaded", async () => {
+      stubFetch({ ok: true, status: 200, body: signedInAs("u2", "bob") });
+      const client = await renderSignedIn();
+      client.setQueryData(SEEDED, "alice's data");
+
+      (getCurrentSession as any).mockRejectedValue(new Error("Network down"));
+      await failQuery(client, "lists", expired());
+
+      await waitFor(() => expect(who()).toBe("signed-out"));
+      expect(client.getQueryData(SEEDED)).toBeUndefined();
     });
 
     it("keeps the user when the session check itself fails", async () => {

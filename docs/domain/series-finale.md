@@ -21,7 +21,7 @@ Primary references:
 - Runtime cache (TMDB per-episode runtimes): [runtime.ts](../../src/lib/series-finale/runtime.ts), [runtime-math.ts](../../src/lib/series-finale/runtime-math.ts)
 - Share image: [share.ts](../../src/lib/series-finale/share.ts), [share-card.tsx](../../src/lib/series-finale/share-card.tsx), [card/route.tsx](../../src/app/api/series-finale/[period]/card/route.tsx)
 - API routes: [src/app/api/series-finale/](../../src/app/api/series-finale/)
-- Pages: [series-finale/[period]/page.tsx](../../src/app/%28authenticated%29/series-finale/[period]/page.tsx) (recap), [story/page.tsx](../../src/app/%28authenticated%29/series-finale/[period]/story/page.tsx) (story)
+- Pages: [series-finale/[period]/page.tsx](../../src/app/%28authenticated%29/%28shell%29/series-finale/[period]/page.tsx) (recap), [story/page.tsx](../../src/app/%28authenticated%29/series-finale/[period]/story/page.tsx) (story)
 - UI components: [src/components/series-finale/](../../src/components/series-finale/)
 - Client data hooks: [useSeriesFinale.ts](../../src/hooks/useSeriesFinale.ts)
 - Shared timezone helpers: [time.ts](../../src/lib/time.ts)
@@ -253,7 +253,7 @@ It is reported only once the cohort holds at least `PERCENTILE_COHORT_MINIMUM` (
 | --- | --- | --- |
 | Dashboard banner | `SeriesFinaleBanner` | Promotes only the newest period, and never a thin one. It goes away once the year has been seen or put aside: "Not now" (sets `dismissed_at`, updating the list cache optimistically), reaching the story's summary card (`story_completed_at`), or scrolling the recap page to its foot (`RecapEnd` sets `dismissed_at` when the footer is scrolled into view). Opening the recap alone does not clear it, even when a short year's footer is in view from the start, so a misclick keeps the banner. |
 | Profile → Data Management | `ProfileFinaleRows`, `CrewComparisonToggle` | The permanent archive, thin years included, newest highlighted. The consent toggle sits under it. |
-| Recap page | `RecapClient` | Desktop default: hero, stat row, then bands of panels. Panels with nothing to say are omitted, and a lone panel takes the full width. The header has "Play as story" and "Share". |
+| Recap page | `RecapClient` | Desktop default: hero, stat row, then bands of panels. Panels with nothing to say are omitted, and a lone panel takes the full width. The heading has "Play as story" and "Share". |
 | Story | `StoryReel`, `story-cards/*` | `REEL_ORDER` holds 14 cards; cards with no content are removed (`hasContent`). Tap the right two-thirds or press ArrowRight to advance; tap the left third or press ArrowLeft to go back. Escape or × closes. |
 | Share | `ShareButton` | Prefetches the PNG on mount, then shares it with `navigator.share({ files })`, falling back to a download. |
 

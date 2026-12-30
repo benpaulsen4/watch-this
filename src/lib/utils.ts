@@ -19,3 +19,13 @@ export function formatVoteAverage(
   }
   return `${Math.round(voteAverage * 10)}%`;
 }
+
+/**
+ * The year of a release, or "TBA" without one. A cached title with no date is
+ * stored as the epoch.
+ */
+export function formatReleaseYear(releaseDate: string): string {
+  const date = new Date(releaseDate);
+  const time = date.getTime();
+  return Number.isNaN(time) || time === 0 ? "TBA" : `${date.getUTCFullYear()}`;
+}

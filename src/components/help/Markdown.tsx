@@ -24,7 +24,7 @@ export function Markdown({ markdown }: { markdown: string }) {
             return (
               <div className="group flex items-center mb-4">
                 <h1
-                  className="scroll-mt-24 text-3xl font-semibold tracking-tight text-white"
+                  className="scroll-mt-6 text-3xl font-semibold tracking-tight text-white"
                   {...props}
                 >
                   {id ? (
@@ -52,7 +52,7 @@ export function Markdown({ markdown }: { markdown: string }) {
             return (
               <div className="group flex items-center mt-10 mb-3">
                 <h2
-                  className="scroll-mt-24 text-2xl font-semibold tracking-tight text-white"
+                  className="scroll-mt-6 text-2xl font-semibold tracking-tight text-white"
                   {...props}
                 >
                   {id ? (
@@ -80,7 +80,7 @@ export function Markdown({ markdown }: { markdown: string }) {
             return (
               <div className="group flex items-center mt-8 mb-2">
                 <h3
-                  className="scroll-mt-24 text-xl font-semibold tracking-tight text-white"
+                  className="scroll-mt-6 text-xl font-semibold tracking-tight text-white"
                   {...props}
                 >
                   {id ? (

@@ -54,6 +54,20 @@ describe("ListFilters", () => {
     expect(screen.getByText("Newest first")).toBeInTheDocument();
   });
 
+  it("shrinks the sort control to its icon on phones, keeping its name", () => {
+    (useSearchParams as any).mockReturnValue(new URLSearchParams());
+
+    render(<ListFilters listType="mixed" />);
+
+    expect(
+      screen.getByRole("button", { name: "Oldest first" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Oldest first")).toHaveClass(
+      "sr-only",
+      "sm:not-sr-only",
+    );
+  });
+
   it("updates sort order when button is clicked", async () => {
     const user = userEvent.setup();
     const searchParams = new URLSearchParams();

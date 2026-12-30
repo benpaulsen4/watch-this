@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { notFound } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { requireUser } from "../../requireUser";
+import { requireUser } from "../../../requireUser";
 import SeriesFinalePage from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 // The real module reaches the database at import. The client projection is
 // passed through unchanged: this suite is about what the page hands down.
-vi.mock("../../requireUser", () => ({
+vi.mock("../../../requireUser", () => ({
   requireUser: vi.fn(),
   toClientUser: (user: unknown) => user,
 }));

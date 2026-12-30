@@ -61,7 +61,7 @@ If you share lists with other people, the last row compares your year with their
 
 ## On a Phone
 
-On a phone, the recap stacks everything into a single column. The **Play as story** and **Share** buttons shrink to icons at the top.
+On a phone, the recap stacks everything into a single column. The **Play as story** and **Share** buttons sit side by side under the title.
 
 ![The full recap on a phone](/help/series-finale/recap-phone.webp)
 

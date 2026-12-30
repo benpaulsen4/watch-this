@@ -14,9 +14,8 @@ vi.mock("@/lib/auth/client", () => ({
   registerPasskey: vi.fn(),
 }));
 
-vi.mock("@/components/providers/AuthProvider", () => ({
-  useAuth: () => ({ refreshSession: vi.fn() }),
-}));
+const auth = vi.hoisted(() => ({ clearAuth: vi.fn(), refreshSession: vi.fn() }));
+vi.mock("@/components/providers/AuthProvider", () => ({ useAuth: () => auth }));
 
 vi.mock("@/hooks/useProgressRouter", () => ({
   useProgressRouter: () => ({ push: vi.fn() }),
@@ -41,6 +40,34 @@ async function submitRegistration(username: string) {
 // The general error box, as opposed to the message under the username field.
 const errorBox = (text: string) =>
   screen.getByText(text).closest(".border-red-500\\/30");
+
+// Whoever was held before is not the person who just signed in, and a failed
+// check keeps the held user.
+describe("AuthPageClient session", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const expectClearedThenChecked = async () => {
+    await waitFor(() => expect(auth.refreshSession).toHaveBeenCalledTimes(1));
+    expect(auth.clearAuth).toHaveBeenCalledTimes(1);
+    expect(auth.clearAuth).toHaveBeenCalledBefore(auth.refreshSession);
+  };
+
+  it("drops the held user before checking after a sign-in", async () => {
+    render(<AuthPageClient />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Sign In with Passkey" }),
+    );
+    await expectClearedThenChecked();
+  });
+
+  it("drops the held user before checking after a registration", async () => {
+    mockedRegister.mockResolvedValue({});
+    await submitRegistration("sam");
+    await expectClearedThenChecked();
+  });
+});
 
 describe("AuthPageClient registration errors", () => {
   beforeEach(() => {

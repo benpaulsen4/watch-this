@@ -52,6 +52,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#030712",
 };
 
@@ -63,7 +64,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body
-        className={`${geistSans.variable} antialiased bg-gray-950 text-gray-100 min-h-screen`}
+        className={`${geistSans.variable} antialiased bg-gray-950 text-gray-100 min-h-screen pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
       >
         <NavigationProgress />
         <ReactQueryProvider>
