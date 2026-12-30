@@ -12,7 +12,7 @@ import { shot } from "../support/shots";
 import { goToCard, openStory, storyCard } from "../support/story";
 import { test } from "../support/test";
 
-// The Share button (read-only; desktop + phone). The recap header's Share
+// The Share button (read-only; desktop + phone). The recap heading's Share
 // prefetches the card when it mounts, then:
 //   - desktop (no navigator.share with files): downloads series-finale-2025.png;
 //   - phone: hands navigator.share exactly one File and nothing else. The

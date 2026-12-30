@@ -61,12 +61,12 @@ between** components, not to re-style them — variants already cover the looks
 
 ### Navigation
 
-Every signed-in page has the same shell, which is not in this bundle because it
-needs the router. Draw it as:
+Every signed-in page but one, the full-screen Series Finale story, has the same
+shell, which is not in this bundle because it needs the router. Draw it as:
 
 - A sticky 64px bar, `border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm`:
-  the wordmark on the left, the user's picture in a secondary `Button` on the
-  right.
+  the wordmark on the left, and on the right a secondary `Button` with the user's
+  picture, joined from `sm` by their username.
 - From 768px, Home, Lists and Discover centred in the bar, icon beside label.
   Below that they are a fixed 68px bar along the bottom, icon above label.
 - The selected item is `bg-red-500/20 border-red-500/30 text-red-400`.

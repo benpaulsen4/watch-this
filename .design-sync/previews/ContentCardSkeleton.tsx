@@ -1,4 +1,4 @@
-import { ContentCardSkeleton } from "watch-this";
+import { ContentCardSkeleton, PosterGrid } from "watch-this";
 
 export function Single() {
   return (
@@ -9,11 +9,5 @@ export function Single() {
 }
 
 export function LoadingGrid() {
-  return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <ContentCardSkeleton key={i} />
-      ))}
-    </div>
-  );
+  return <PosterGrid skeletonCount={6} />;
 }
