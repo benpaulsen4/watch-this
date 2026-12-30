@@ -72,4 +72,18 @@ describe("PageHeading", () => {
     await user.click(screen.getByRole("button", { name: "Show less" }));
     expect(screen.getByText("Long.")).toHaveClass("max-md:line-clamp-3");
   });
+
+  it("closes an opened description when the text changes", async () => {
+    const user = userEvent.setup();
+    stubTextHeight(200, 72);
+    const { rerender } = render(<PageHeading title="List" description="Old." />);
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+
+    rerender(<PageHeading title="List" description="New." />);
+
+    expect(screen.getByText("New.")).toHaveClass("max-md:line-clamp-3");
+    expect(
+      screen.queryByRole("button", { name: "Show less" }),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -114,8 +114,8 @@ export const ListCard = forwardRef<HTMLDivElement, ListCardProps>(
         <h3 className="mt-3 truncate font-semibold text-gray-100 transition-colors group-hover:text-red-400">
           {list.name}
         </h3>
-        <div className="flex items-center justify-between gap-3 text-sm text-gray-400">
-          <span>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-gray-400">
+          <span className="whitespace-nowrap">
             {TYPE_LABEL[list.listType]} · {list.itemCount}{" "}
             {list.itemCount === 1 ? "item" : "items"}
           </span>

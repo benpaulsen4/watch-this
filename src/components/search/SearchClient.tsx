@@ -115,186 +115,186 @@ export function SearchClient({ genres, children }: SearchClientProps) {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <PageHeading
-          title="Discover"
-          actions={
-            <Button
-              variant={showFilters ? "default" : "outline"}
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <Filter className="mr-2 h-4 w-4" />
-              Filters
-            </Button>
-          }
+      <PageHeading
+        title="Discover"
+        actions={
+          <Button
+            variant={showFilters ? "default" : "outline"}
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            <Filter className="mr-2 h-4 w-4" />
+            Filters
+          </Button>
+        }
+      />
+
+      {/* Search */}
+      <div className="mb-8">
+        <SearchInput
+          value={searchQuery}
+          onSearch={handleSearch}
+          placeholder="Search movies and TV shows..."
+          loading={searchResultsQuery.isFetching}
         />
+      </div>
 
-        {/* Search */}
-        <div className="mb-8">
-          <SearchInput
-            value={searchQuery}
-            onSearch={handleSearch}
-            placeholder="Search movies and TV shows..."
-            loading={searchResultsQuery.isFetching}
-          />
-        </div>
-
-        {/* Filters */}
-        {showFilters && (
-          <Card variant="entertainment" className="mb-8">
-            <CardHeader>
-              <CardTitle>Filters</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    Content Type
-                  </label>
-                  <Dropdown
-                    placeholder="All"
-                    selectedKey={contentType}
-                    onSelectionChange={(key) => {
-                      setContentType((key as ContentType) || "all");
-                    }}
-                    options={[
-                      { key: "all", label: "All" },
-                      { key: "movie", label: "Movies" },
-                      { key: "tv", label: "TV Shows" },
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    Genre
-                  </label>
-                  <Dropdown
-                    placeholder="All Genres"
-                    selectedKey={selectedGenre}
-                    onSelectionChange={(key) => {
-                      setSelectedGenre(String(key ?? ""));
-                    }}
-                    isDisabled={!!searchQuery}
-                    options={[
-                      { key: "", label: "All Genres" },
-                      ...genres.map((genre) => ({
-                        key: String(genre.id),
-                        label: genre.name,
-                      })),
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    Year
-                  </label>
-                  <Dropdown
-                    placeholder="All Years"
-                    selectedKey={selectedYear}
-                    onSelectionChange={(key) => {
-                      setSelectedYear(String(key ?? ""));
-                    }}
-                    isDisabled={!!searchQuery && contentType === "all"}
-                    options={[
-                      { key: "", label: "All Years" },
-                      ...years.map((year) => ({
-                        key: String(year),
-                        label: String(year),
-                      })),
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    Sort By
-                  </label>
-                  <Dropdown
-                    placeholder="Popularity"
-                    selectedKey={sortBy}
-                    onSelectionChange={(key) => {
-                      setSortBy((key as SortBy) || "popularity.desc");
-                    }}
-                    isDisabled={!!searchQuery}
-                    options={[
-                      { key: "popularity.desc", label: "Popularity" },
-                      { key: "vote_average.desc", label: "Rating" },
-                      { key: "release_date.desc", label: "Release Date" },
-                    ]}
-                  />
-                </div>
+      {/* Filters */}
+      {showFilters && (
+        <Card variant="entertainment" className="mb-8">
+          <CardHeader>
+            <CardTitle>Filters</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Content Type
+                </label>
+                <Dropdown
+                  placeholder="All"
+                  selectedKey={contentType}
+                  onSelectionChange={(key) => {
+                    setContentType((key as ContentType) || "all");
+                  }}
+                  options={[
+                    { key: "all", label: "All" },
+                    { key: "movie", label: "Movies" },
+                    { key: "tv", label: "TV Shows" },
+                  ]}
+                />
               </div>
 
-              <div className="flex justify-end">
-                <Button variant="outline" onClick={clearFilters}>
-                  Clear Filters
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Genre
+                </label>
+                <Dropdown
+                  placeholder="All Genres"
+                  selectedKey={selectedGenre}
+                  onSelectionChange={(key) => {
+                    setSelectedGenre(String(key ?? ""));
+                  }}
+                  isDisabled={!!searchQuery}
+                  options={[
+                    { key: "", label: "All Genres" },
+                    ...genres.map((genre) => ({
+                      key: String(genre.id),
+                      label: genre.name,
+                    })),
+                  ]}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Year
+                </label>
+                <Dropdown
+                  placeholder="All Years"
+                  selectedKey={selectedYear}
+                  onSelectionChange={(key) => {
+                    setSelectedYear(String(key ?? ""));
+                  }}
+                  isDisabled={!!searchQuery && contentType === "all"}
+                  options={[
+                    { key: "", label: "All Years" },
+                    ...years.map((year) => ({
+                      key: String(year),
+                      label: String(year),
+                    })),
+                  ]}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Sort By
+                </label>
+                <Dropdown
+                  placeholder="Popularity"
+                  selectedKey={sortBy}
+                  onSelectionChange={(key) => {
+                    setSortBy((key as SortBy) || "popularity.desc");
+                  }}
+                  isDisabled={!!searchQuery}
+                  options={[
+                    { key: "popularity.desc", label: "Popularity" },
+                    { key: "vote_average.desc", label: "Rating" },
+                    { key: "release_date.desc", label: "Release Date" },
+                  ]}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button variant="outline" onClick={clearFilters}>
+                Clear Filters
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Results */}
+      <section>
+        {searchQuery && (
+          <h2 className="mb-6 text-xl font-semibold text-gray-100">
+            {`Search Results for "${searchQuery}"`}
+          </h2>
+        )}
+
+        {searchLoading || contentLoading ? (
+          <PosterGrid skeletonCount={20} />
+        ) : displayContent.length > 0 ? (
+          <>
+            <PosterGrid>
+              {/* Content type is part of the key because a TMDB id is only
+                  unique within a type, and this list is "all" by default. */}
+              {displayContent.map((item, index) => (
+                <ContentCard
+                  key={`${item.contentType}-${item.tmdbId}`}
+                  content={item}
+                  className="card-in"
+                  style={{ "--i": index } as React.CSSProperties}
+                />
+              ))}
+            </PosterGrid>
+
+            {!searchQuery && discoverQuery.hasNextPage && (
+              <div className="flex justify-center mt-8">
+                <Button
+                  onClick={loadMore}
+                  variant="outline"
+                  loading={discoverQuery.isFetchingNextPage}
+                >
+                  Load More
                 </Button>
               </div>
-            </CardContent>
-          </Card>
+            )}
+          </>
+        ) : (
+          <div className="text-center py-8">
+            <p className="text-gray-400">
+              {searchQuery
+                ? `No results found for "${searchQuery}"`
+                : "No content available"}
+            </p>
+          </div>
         )}
+      </section>
 
-        {/* Results */}
-        <section>
-          {searchQuery && (
-            <h2 className="mb-6 text-xl font-semibold text-gray-100">
-              {`Search Results for "${searchQuery}"`}
+      {/* Trending */}
+      {!searchQuery && children && (
+        <section className="mt-12">
+          <div className="flex items-center gap-2 mb-6">
+            <TrendingUp className="h-5 w-5 text-red-400" />
+            <h2 className="text-xl font-semibold text-gray-100">
+              Trending Today
             </h2>
-          )}
-
-          {searchLoading || contentLoading ? (
-            <PosterGrid skeletonCount={20} />
-          ) : displayContent.length > 0 ? (
-            <>
-              <PosterGrid>
-                {/* Content type is part of the key because a TMDB id is only
-                    unique within a type, and this list is "all" by default. */}
-                {displayContent.map((item, index) => (
-                  <ContentCard
-                    key={`${item.contentType}-${item.tmdbId}`}
-                    content={item}
-                    className="card-in"
-                    style={{ "--i": index } as React.CSSProperties}
-                  />
-                ))}
-              </PosterGrid>
-
-              {!searchQuery && discoverQuery.hasNextPage && (
-                <div className="flex justify-center mt-8">
-                  <Button
-                    onClick={loadMore}
-                    variant="outline"
-                    loading={discoverQuery.isFetchingNextPage}
-                  >
-                    Load More
-                  </Button>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="text-center py-8">
-              <p className="text-gray-400">
-                {searchQuery
-                  ? `No results found for "${searchQuery}"`
-                  : "No content available"}
-              </p>
-            </div>
-          )}
+          </div>
+          <PosterGrid>{children}</PosterGrid>
         </section>
-
-        {/* Trending */}
-        {!searchQuery && children && (
-          <section className="mt-12">
-            <div className="flex items-center gap-2 mb-6">
-              <TrendingUp className="h-5 w-5 text-red-400" />
-              <h2 className="text-xl font-semibold text-gray-100">
-                Trending Today
-              </h2>
-            </div>
-            <PosterGrid>{children}</PosterGrid>
-          </section>
-        )}
-      </main>
+      )}
+    </main>
   );
 }

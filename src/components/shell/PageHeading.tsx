@@ -49,7 +49,7 @@ export function PageHeading({
       </div>
       {description && (
         <div className={cn("order-2 w-full", back && "md:pl-9")}>
-          <ClampedText>{description}</ClampedText>
+          <ClampedText key={description}>{description}</ClampedText>
         </div>
       )}
       {actions && (
