@@ -31,12 +31,12 @@ const OVER_STATUSES = ["Ended", "Canceled", "Released"];
 async function fetchMissing(userId: string): Promise<number> {
   const missing = await listMissingTitles(userId);
   if (missing.length === 0) return 0;
-  const { refreshed, leftOver } = await refreshTitles(
+  const { refreshed } = await refreshTitles(
     missing.slice(0, FETCH_PER_REQUEST),
     { deadline: Date.now() + FETCH_BUDGET_MS },
   );
-  // With no progress and nothing untried, asking again only repeats failures.
-  return refreshed > 0 || leftOver > 0 ? missing.length - refreshed : 0;
+  // Without progress, asking again would only repeat the failures.
+  return refreshed > 0 ? missing.length - refreshed : 0;
 }
 
 function loadTitles(userId: string, country: string | null) {

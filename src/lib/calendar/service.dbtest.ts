@@ -148,18 +148,33 @@ describe("getCalendar", () => {
   it("stops starting fetches after eight seconds", async () => {
     const user = await viewer();
     await follow(user.id, 1, "tv", "planning");
-    vi.mocked(refreshTitles).mockResolvedValue({
-      refreshed: 0,
-      failed: 0,
-      leftOver: 1,
-    });
 
-    expect((await getCalendar(user)).pending).toBe(1);
+    refreshed(1);
+    await getCalendar(user);
     expect(refreshTitles).toHaveBeenCalledWith(
       [{ tmdbId: 1, contentType: "tv" }],
       { deadline: Date.now() + 8000 },
     );
   });
+
+  it.each([
+    [0, 0],
+    [2, 23],
+  ])(
+    "with %i fetched and others never started, reports %i pending",
+    async (count, pending) => {
+      const user = await viewer();
+      for (let id = 1; id <= 25; id++)
+        await follow(user.id, id, "tv", "planning");
+      vi.mocked(refreshTitles).mockResolvedValue({
+        refreshed: count,
+        failed: 0,
+        leftOver: 16,
+      });
+
+      expect((await getCalendar(user)).pending).toBe(pending);
+    },
+  );
 
   it("leaves a film TMDB no longer has out of the undated list", async () => {
     const user = await viewer();
