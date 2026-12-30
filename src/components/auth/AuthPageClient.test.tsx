@@ -144,3 +144,15 @@ describe("AuthPageClient after signing in", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
   });
 });
+
+describe("AuthPageClient mode", () => {
+  it.each([
+    ["mode=register", "Create Account with Passkey"],
+    ["mode=other", "Sign In with Passkey"],
+    ["", "Sign In with Passkey"],
+  ])("with ?%s offers %s", async (search, name) => {
+    query.current = search;
+    render(<AuthPageClient />);
+    expect(await screen.findByRole("button", { name })).toBeInTheDocument();
+  });
+});

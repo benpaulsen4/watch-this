@@ -167,6 +167,8 @@ When a request made from the browser fails with `unauthenticated` or `invalidSes
 
 `/auth?redirect=<path>` returns someone to the page they came from. The value is untrusted, so anything that navigates to it goes through [safeRedirect](../../src/lib/auth/safe-redirect.ts), which allows only paths on this site and otherwise uses `/dashboard`.
 
+`/auth?mode=register` opens on creating an account instead of signing in.
+
 ## Authenticated Pages and Client Session Hydration
 
 - Client session hydration uses `/api/auth/session` via [AuthProvider](../../src/components/providers/AuthProvider.tsx) and [getCurrentSession](../../src/lib/auth/client.ts).
