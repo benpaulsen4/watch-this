@@ -55,7 +55,7 @@ const config = [
     },
   },
   {
-    files: ["**/*.test.tsx", "**/*.test.ts"],
+    files: ["**/*.test.tsx", "**/*.test.ts", "**/*.dbtest.ts"],
     rules: {
       "@next/next/no-img-element": "off",
       // The DB and fetch doubles lean on `(db as any)` and friends throughout;

@@ -82,6 +82,24 @@ describe("EpisodeTracker", () => {
     vi.restoreAllMocks();
   });
 
+  it("treats an episode with no date as not aired", async () => {
+    seasonsData.season.episodes[1].air_date = null;
+    renderWithQuery(
+      <EpisodeTracker
+        tvShowId={tvShowId}
+        tvShowDetails={{ number_of_seasons: 1 } as TMDBTVShowDetails}
+      />,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Season 1/i }),
+    );
+
+    const [, undated] = document.querySelectorAll(
+      "button.w-6.h-6.rounded-full",
+    );
+    expect(undated).toBeDisabled();
+  });
+
   it("loads seasons, expands, and toggles an episode", async () => {
     const details: TMDBTVShowDetails = {
       id: tvShowId,

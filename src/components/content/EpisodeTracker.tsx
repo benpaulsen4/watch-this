@@ -239,7 +239,7 @@ export function EpisodeTracker({
     if (!seasonData) return;
     try {
       const episodes = seasonData.season.episodes
-        .filter((ep) => new Date(ep.air_date) < new Date())
+        .filter((ep) => ep.air_date && new Date(ep.air_date) < new Date())
         .map((ep) => ({
           seasonNumber,
           episodeNumber: ep.episode_number,
@@ -421,7 +421,9 @@ export function EpisodeTracker({
                       episode.episode_number,
                     );
                     const episodeKey = `${seasonData.season.season_number}-${episode.episode_number}`;
-                    const isInFuture = new Date(episode.air_date) > new Date();
+                    const isInFuture =
+                      !episode.air_date ||
+                      new Date(episode.air_date) > new Date();
 
                     const isUpdating = updatingEpisodes.has(episodeKey);
 

@@ -47,7 +47,7 @@ export interface MarkNextEpisodeResult {
     seasonNumber: number;
     episodeNumber: number;
     name: string;
-    airDate: string;
+    airDate: string | null;
   };
 }
 

@@ -43,6 +43,7 @@ export default defineConfig({
       include: ["src/**/*.{ts,tsx}", "tools/**/*.{ts,tsx}"],
       exclude: [
         "**/*.test.*",
+        "**/*.dbtest.*",
         "src/test/**",
         // Type-only modules compile to nothing, so they report as 0% covered
         // and drag the totals down without describing any real gap.

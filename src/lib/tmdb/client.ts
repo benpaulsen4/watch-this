@@ -119,7 +119,27 @@ export interface TMDBTVShowDetails extends Omit<TMDBTVShow, "genre_ids"> {
   } | null;
   number_of_episodes: number;
   number_of_seasons: number;
+  seasons: TMDBSeasonSummary[];
   status: string;
+}
+
+export interface TMDBSeasonSummary {
+  season_number: number;
+  air_date: string | null;
+  episode_count: number;
+}
+
+export interface TMDBReleaseDate {
+  /** 1 premiere, 2 limited, 3 theatrical, 4 digital, 5 physical, 6 TV. */
+  type: number;
+  release_date: string;
+}
+
+export interface TMDBMovieReleaseDetails extends TMDBMovieDetails {
+  status: string;
+  release_dates: {
+    results: { iso_3166_1: string; release_dates: TMDBReleaseDate[] }[];
+  };
 }
 
 export interface ExtendedTMDBTVShowDetails extends TMDBTVShowDetails {
@@ -128,7 +148,7 @@ export interface ExtendedTMDBTVShowDetails extends TMDBTVShowDetails {
 }
 
 export interface TMDBEpisode {
-  air_date: string;
+  air_date: string | null;
   episode_number: number;
   name: string;
   overview: string;
@@ -136,6 +156,8 @@ export interface TMDBEpisode {
   // runtime cache depends on telling "unknown" apart from "zero", so this
   // must not be narrowed back to `number`.
   runtime: number | null;
+  /** "standard", "finale" or "mid_season". */
+  episode_type?: string;
 }
 
 export interface TMDBWatchProvider {
@@ -222,11 +244,17 @@ export function isTMDBHttpError(error: unknown): error is TMDBHttpError {
   );
 }
 
+interface RequestOptions {
+  /** Skip the hour-long response cache. */
+  fresh?: boolean;
+}
+
 class TMDBClient {
   private async request<T>(
     endpoint: string,
     params: Record<string, string> = {},
     postProcessor?: (data: T) => T,
+    { fresh = false }: RequestOptions = {},
   ): Promise<T> {
     if (!TMDB_API_KEY) {
       throw new Error("TMDB_API_KEY environment variable is required");
@@ -245,9 +273,8 @@ class TMDBClient {
       headers: {
         Accept: "application/json",
       },
-      next: {
-        revalidate: 3600, // Cache for 1 hour
-      },
+      // Cached for an hour unless the caller needs today's answer.
+      ...(fresh ? { cache: "no-store" } : { next: { revalidate: 3600 } }),
     });
 
     console.info(
@@ -352,6 +379,19 @@ class TMDBClient {
     return this.request<TMDBMovieDetails>(`/movie/${movieId}`);
   }
 
+  // Get movie details with every country's release dates
+  async getMovieReleaseDates(
+    movieId: number,
+    options?: RequestOptions,
+  ): Promise<TMDBMovieReleaseDetails> {
+    return this.request<TMDBMovieReleaseDetails>(
+      `/movie/${Number(movieId)}`,
+      { append_to_response: "release_dates" },
+      undefined,
+      options,
+    );
+  }
+
   // Get extended movie details for caching
   async getExtendedMovieDetails(
     movieId: number,
@@ -364,8 +404,16 @@ class TMDBClient {
   }
 
   // Get TV show details
-  async getTVShowDetails(tvId: number): Promise<TMDBTVShowDetails> {
-    return this.request<TMDBTVShowDetails>(`/tv/${tvId}`);
+  async getTVShowDetails(
+    tvId: number,
+    options?: RequestOptions,
+  ): Promise<TMDBTVShowDetails> {
+    return this.request<TMDBTVShowDetails>(
+      `/tv/${tvId}`,
+      {},
+      undefined,
+      options,
+    );
   }
 
   // Get extended TV show details for caching
@@ -499,8 +547,14 @@ class TMDBClient {
   async getTVSeasonDetails(
     tvId: number,
     seasonNumber: number,
+    options?: RequestOptions,
   ): Promise<TMDBSeason> {
-    return this.request<TMDBSeason>(`/tv/${tvId}/season/${seasonNumber}`);
+    return this.request<TMDBSeason>(
+      `/tv/${tvId}/season/${seasonNumber}`,
+      {},
+      undefined,
+      options,
+    );
   }
 
   // Get specific episode details
