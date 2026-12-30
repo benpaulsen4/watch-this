@@ -2,7 +2,7 @@
 title: "Watch Status Explained (Movies vs TV)"
 description: Learn what each watch status means and when to use it for movies and TV shows.
 order: 1
-lastUpdated: 2026-02-04
+lastUpdated: 2026-12-30
 ---
 
 Watch status is how WatchThis tracks your progress. It’s separate from lists, so you can reorganize your lists without losing your progress.
@@ -38,6 +38,14 @@ TV shows support more states:
 When you mark TV episodes watched, WatchThis may automatically move a show to **Watching**, and can mark it **Completed** when you finish the latest aired episode.
 
 Read: [Track TV Episodes](/help/tracking/track-tv-episodes).
+
+### Completed shows come back when they return
+
+When a new episode airs for a show you’ve marked **Completed**, WatchThis moves it back to **Watching** that day. Only episodes that air after you completed the show count, and specials don’t. If you mark it **Completed** again, it stays that way until another episode airs.
+
+Its weekly schedule isn’t restored, so add it again if you want one.
+
+Read: [Release Calendar](/help/tracking/release-calendar).
 
 ### Completed and dropped shows can’t be scheduled
 

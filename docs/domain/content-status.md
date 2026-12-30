@@ -44,17 +44,7 @@ The main table is `user_content_status` ([schema.ts](../../src/lib/db/schema.ts)
   - `tmdbId` (TMDB numeric ID)
   - `contentType` (`"movie"` | `"tv"`)
   - `status` (watch status string)
-  - `nextEpisodeDate` (timestamp, TV-oriented; see below)
   - `createdAt`, `updatedAt`
-
-`nextEpisodeDate` is a hint maintained by the episode-progress path ([episodeUtils.ts](../../src/lib/episodes/episodeUtils.ts)). It only ever holds one of two things:
-
-- TMDB’s `next_episode_to_air.air_date`, parsed, for a show the user is caught up on; or
-- `null` — when TMDB knows of no next episode, or when the user is not caught up (a stale hint would suppress the show from the activity feed’s “upcoming”). The exception is a show with no `last_episode_to_air` at all: the air date is passed through without consulting watch progress, so an unaired series can hold a future date here regardless. See [episodes.md](./episodes.md).
-
-**No placeholder date is ever written.** A “one month out” figure does appear in the episode logic, but purely as a comparison threshold deciding whether a known future episode is near enough to keep the show `watching`; it never becomes a stored value. See [episodes.md](./episodes.md) for the rule.
-
-`nextEpisodeDate` is not part of the profile export model ([profile/data/types.ts](../../src/lib/profile/data/types.ts)), so it does not survive an export/import round trip — it is recomputed from TMDB on the next episode write.
 
 ### `episode_watch_status` (TV only)
 
@@ -102,15 +92,7 @@ Enrichment attaches watch status to content in the `TMDBContent` domain model ([
 - `enrichWithContentStatus(content, userId)` / `enrichAllWithContentStatus(contents, userId)`:
   - Attach status onto already-mapped `TMDBContent` items (used by cache/list flows)
 
-#### TV “completed → watching” regression when new episodes appear
-
-For TV content only, enrichment includes a guard against stale “completed” states:
-
-- If a show is `completed` and `nextEpisodeDate` is set but is now in the past:
-  - Fetch show details from TMDB and check the latest aired episode.
-  - If that episode is not marked watched in `episode_watch_status`, update `user_content_status` back to `watching` and clear `nextEpisodeDate`.
-
-This prevents “completed” from sticking when a new episode has aired since the user finished the previous last episode.
+Reading a status never changes it and never calls TMDB. A completed show that returns is moved to `watching` by the daily release job alone. See [releases.md](./releases.md#returning-shows).
 
 ## API: `/api/status/content`
 
@@ -205,10 +187,9 @@ sequenceDiagram
   Episodes->>Episodes_DB: read all watched episodes
   Note over Episodes: complete = every aired episode watched<br/>AND (no next air date OR it is more than a month away)
   alt complete
-    Episodes->>Status: set "completed" + real nextEpisodeDate (or null)
+    Episodes->>Status: set "completed"
     Episodes->>Schedules: delete schedules for show
   else not complete
     Episodes->>Status: set "watching" if marked watched, or if it was "completed"
-    Episodes->>Status: refresh nextEpisodeDate when it changed
   end
 ```

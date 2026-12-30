@@ -129,7 +129,7 @@ Episode writes recompute the show-level watch status via `updateTVShowStatus(...
 
 ### Completion test: aired/unwatched counters
 
-Completion is decided first, by `getTVShowProgressState(...)`, before any status transition is chosen. That means a show can go straight from “no status row” or “not watching” to `completed` in one write; there is no requirement to pass through `watching`.
+Completion is decided first, by `isShowComplete(...)`, before any status transition is chosen. That means a show can go straight from “no status row” or “not watching” to `completed` in one write; there is no requirement to pass through `watching`.
 
 The test is a pair of counters, not an identity check against a single episode:
 
@@ -143,26 +143,18 @@ The test is a pair of counters, not an identity check against a single episode:
 
 `last_episode_to_air` is therefore used for **season targeting and as the upper bound on which episodes count** — not as an exact-match completion rule. There is no longer any “did the user watch exactly `last_episode_to_air`?” check. Season targeting is also clamped: TMDB files previews and pilot specials under season 0, so `last_episode_to_air.season_number` can legitimately be `0` (or, defensively, negative). `1..0` is an empty season list, so the code falls back to fetching the single season that actually contains the last aired episode, using the clamped number.
 
-### The one-month figure is a threshold, never a stored value
+### The one-month threshold
 
-`nextEpisodeDate` is only ever written as TMDB’s real `next_episode_to_air.air_date` or as `null`. **No placeholder date is ever stored.** The one-month figure appears exactly once, as a comparison inside `getTVShowProgressState`:
+Once every aired episode is watched and TMDB knows when the next one airs, the show is `completed` only if that episode is more than a month away. A gap that long is a break between seasons, so the user is finished for now and their schedules are cleared. A nearer episode means they are mid-run and the show stays `watching`.
 
-```
-shouldMarkCompleted: nextEpisodeDate > inOneMonth
-```
-
-Read: once every aired episode is watched and TMDB *does* know when the next one airs, the show is marked `completed` only if that episode is more than a month out. A gap that large is a between-seasons hiatus, so the user is finished for now and their schedules should be cleaned up; a nearer episode means they are mid-run and the show stays `watching`. Either way the value persisted in `nextEpisodeDate` is the real air date, which is what the content-status enrichment guard later re-checks (see [content-status.md](./content-status.md)).
-
-While the show is *not* fully watched, `getTVShowProgressState` returns `nextEpisodeDate: null` — the hint is only meaningful for a caught-up show, and a stale value would suppress the show from “upcoming” (see [activity.md](./activity.md)).
-
-There is one exception, and it is worth knowing because the “upcoming” filter leans on the rule above. When TMDB reports **no `last_episode_to_air`** — an announced series that has not started airing — `getTVShowProgressState` returns the parsed `next_episode_to_air.air_date` immediately, before any watched-episode counting happens. So an unaired show can carry a real future `nextEpisodeDate` on a `watching` row no matter what the user has watched, and “upcoming” will suppress it until that first episode airs.
+The date is compared and then forgotten. When the next episode airs, the daily release job finds it in `episode_releases` and moves the show back to `watching`. See [releases.md](./releases.md#returning-shows).
 
 ### Applying the result
 
-- **No `user_content_status` row**: insert one, with `completed` if the completion test passed and `watching` otherwise, plus the computed `nextEpisodeDate`.
-- **Row exists and the show is complete**: set `completed` (skipped if it already is), then delete the user’s `show_schedules` rows for the show (best-effort; failures are logged only). If the show was already `completed`, only a changed `nextEpisodeDate` is written — but the schedule cleanup still runs, because the `delete` sits outside that check.
+- **No `user_content_status` row**: insert one, with `completed` if the completion test passed and `watching` otherwise.
+- **Row exists and the show is complete**: set `completed` (skipped if it already is), then delete the user’s `show_schedules` rows for the show (best-effort; failures are logged only). The cleanup runs even if the show was already `completed`, because the `delete` sits outside that check.
 - **Row exists and the show is not complete**: see below.
-- Whenever the status actually changed, it is synced to collaborators via `syncStatusToCollaborators(...)` ([activityUtils.ts](../../src/lib/activity/activityUtils.ts)). `nextEpisodeDate`-only refreshes are not synced.
+- Whenever the status actually changed, it is synced to collaborators via `syncStatusToCollaborators(...)` ([activityUtils.ts](../../src/lib/activity/activityUtils.ts)).
 
 ### Unwatching: `completed` is reverted, `dropped`/`paused` are not
 
@@ -179,10 +171,9 @@ needsWatchingStatus =
 - `watched=false` on a `completed` show → downgraded to `watching`.
 - `watched=false` on a `planning`, `paused` or `dropped` show → status untouched, `null` returned, no collaborator sync. `status !== WATCHING` is true for those statuses too, so without the second clause un-ticking an episode of a show the user had deliberately dropped silently re-opened it — and pushed that resurrection out to everyone on a sync-enabled shared list.
 - `watched=true` on a `dropped` (or `paused`/`planning`) show → resumed as `watching`. Actually watching something is an explicit signal; un-ticking is not.
-- A `nextEpisodeDate` that no longer matches is refreshed **regardless**, including for a dropped show. Only the *status* is pinned; the schedule hint is still allowed to refresh.
 - The single case an unwatch does not act on at all is a show with no `user_content_status` row: there is nothing to downgrade and no reason to start tracking it. This is checked before the timezone lookup, so the common no-op path costs exactly one query.
 
-These distinctions are covered by `episodeUtils.test.ts` (“downgrades a completed show back to watching when an episode is un-marked”, “leaves a %s show alone when an episode is un-marked”, “still refreshes nextEpisodeDate for a dropped show without re-opening it”, “resumes a dropped show when an episode is marked watched”).
+These distinctions are covered by `episodeUtils.test.ts` (“downgrades a completed show back to watching when an episode is un-marked”, “leaves a %s show alone when an episode is un-marked”, “resumes a dropped show when an episode is marked watched”).
 
 ## HTTP API
 

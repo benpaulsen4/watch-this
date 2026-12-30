@@ -36,6 +36,8 @@ flowchart LR
   TMDB --> Cache
 ```
 
+Release dates are stored separately and refreshed by a daily job. See [releases.md](../domain/releases.md).
+
 ## Error Handling
 
 Integration endpoints typically use the shared helper that maps TMDB failures into stable HTTP responses.

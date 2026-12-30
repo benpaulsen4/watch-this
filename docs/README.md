@@ -30,6 +30,7 @@ This directory contains implementation-focused documentation for the WatchThis c
 - [Content Status](domain/content-status.md)
 - [Episodes](domain/episodes.md)
 - [Schedules](domain/schedules.md)
+- [Releases and the Calendar](domain/releases.md)
 - [Profile](domain/profile.md)
 - [Series Finale](domain/series-finale.md)
 
