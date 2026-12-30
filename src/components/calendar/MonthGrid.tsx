@@ -25,7 +25,8 @@ interface MonthGridProps {
   lastMonth: string;
   /** The month being read in the agenda. The grid follows it. */
   month: string;
-  onPick: (day: string) => void;
+  /** May return the day jumped to, if that is not the one picked. */
+  onPick: (day: string) => string | void;
 }
 
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays("2024-01-01", i));
@@ -176,8 +177,10 @@ export function MonthGrid({
                         : `${count} ${count === 1 ? "release" : "releases"}`
                     }`}
                     onClick={() => {
-                      setFocusedDay(day);
-                      onPick(day);
+                      const target = onPick(day) ?? day;
+                      setFocusedDay(
+                        monthOf(target) === monthOf(day) ? day : target,
+                      );
                     }}
                     className={cn(
                       "group flex h-11 w-full flex-col items-center rounded-md pt-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500",

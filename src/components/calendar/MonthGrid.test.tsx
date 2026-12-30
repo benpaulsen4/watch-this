@@ -43,6 +43,14 @@ describe("MonthGrid", () => {
     expect(onPick).toHaveBeenCalledWith("2027-01-08");
   });
 
+  it("shows the month a pick lands in", async () => {
+    const { onPick } = setup();
+    onPick.mockReturnValue("2027-02-01");
+    await userEvent.click(day(/8.*, 1 release$/));
+    expect(screen.getByRole("grid")).toHaveAccessibleName(/February 2027/);
+    expect(day(/\b1\b.*nothing out|February 1,/)).toHaveFocus();
+  });
+
   it("stops at the first and last months, keeping focus", async () => {
     setup();
     const previous = screen.getByRole("button", { name: "Previous month" });

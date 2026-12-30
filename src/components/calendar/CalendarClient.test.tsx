@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,9 +8,17 @@ import type { CalendarResponse, EpisodesEntry } from "@/lib/calendar/types";
 import { CalendarClient } from "./CalendarClient";
 
 vi.mock("@/components/content/ContentDetailsModal", () => ({
-  ContentDetailsModal: ({ content, isOpen, onClose }: any) =>
+  ContentDetailsModal: ({
+    content,
+    isOpen,
+    onClose,
+    onShowStatusChanged,
+  }: any) =>
     isOpen ? (
       <div role="dialog" aria-label={content.title}>
+        <button onClick={() => onShowStatusChanged?.("completed")}>
+          Save status
+        </button>
         <button onClick={onClose}>Close dialog</button>
       </div>
     ) : null,
@@ -74,12 +82,25 @@ function renderCalendar() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <CalendarClient />
     </QueryClientProvider>,
   );
+  return {
+    ...view,
+    refetch: () =>
+      act(() => client.refetchQueries({ queryKey: ["calendar"] })),
+  };
 }
+
+const row = (day: string) => document.getElementById(`day-${day}`);
+const fail = () =>
+  fetchMock.mockResolvedValueOnce({
+    ok: false,
+    status: 500,
+    json: async () => ({}),
+  });
 
 describe("CalendarClient", () => {
   beforeEach(() => {
@@ -129,7 +150,7 @@ describe("CalendarClient", () => {
     respond(calendar());
     renderCalendar();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Jump to a date" }),
+      await screen.findByRole("button", { name: "January, jump to a date" }),
     );
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(
@@ -228,5 +249,123 @@ describe("CalendarClient", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Try Again" }));
     expect(await screen.findByText("Nothing out today")).toBeVisible();
+  });
+
+  it("moves focus to the first revealed day with the last Show Earlier", async () => {
+    respond(calendar());
+    renderCalendar();
+    const button = await screen.findByRole("button", { name: "Show Earlier" });
+
+    await userEvent.click(button);
+    expect(button).toHaveFocus();
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    await userEvent.click(button);
+    expect(row("2026-11-10")).toHaveFocus();
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    focus.mockRestore();
+  });
+
+  it("stops saying dates are being added once a request fails", async () => {
+    respond(calendar({ pending: 22 }));
+    fail();
+    renderCalendar();
+
+    const status = await screen.findByText("Adding dates for 22 more titles…");
+    await waitFor(() => expect(status).toBeEmptyDOMElement());
+    expect(status).toBeInTheDocument();
+    expect(screen.getByText("S2E1 · Salt and Paper")).toBeVisible();
+  });
+
+  it("keeps the status region mounted to announce changes", async () => {
+    respond(calendar(), calendar({ pending: 1 }), calendar());
+    const { refetch } = renderCalendar();
+    await screen.findByText("Nothing out today");
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+
+    await refetch();
+    await waitFor(() =>
+      expect(status).toHaveTextContent("Adding dates for 1 more title…"),
+    );
+    await waitFor(() => expect(status).toBeEmptyDOMElement());
+  });
+
+  it("does not say nothing is coming while titles are being added", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () =>
+        calendar({ pending: 3, entries: [episode("2026-12-29")] }),
+    });
+    const { unmount } = renderCalendar();
+    await screen.findByRole("button", { name: "Show Earlier" });
+    expect(
+      screen.queryByText("Nothing to look forward to"),
+    ).not.toBeInTheDocument();
+    unmount();
+    fetchMock.mockReset();
+  });
+
+  it("refreshes as soon as a status is saved", async () => {
+    respond(calendar(), calendar());
+    renderCalendar();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Salt and Paper/ }),
+    );
+    await userEvent.click(screen.getByText("Save status"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it("keeps a row for today when the date moves on", async () => {
+    respond(calendar(), calendar({ today: "2027-01-11" }));
+    const { refetch } = renderCalendar();
+    await screen.findByText("Nothing out today");
+
+    await refetch();
+    await waitFor(() => expect(row("2027-01-11")).toHaveTextContent("Today"));
+  });
+
+  it("keeps the filter and revealed months through a refetch", async () => {
+    respond(
+      calendar(),
+      calendar({ entries: [...calendar().entries, episode("2027-03-01")] }),
+    );
+    const { refetch } = renderCalendar();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Show Earlier" }),
+    );
+    const [filter] = screen.getAllByRole("radiogroup", { name: "Show" });
+    const shows = within(filter!).getByRole("radio", { name: "Shows" });
+    await userEvent.click(shows);
+
+    await refetch();
+    await waitFor(() => expect(row("2027-03-01")).toBeInTheDocument());
+    expect(row("2026-12-29")).toBeInTheDocument();
+    expect(shows).toBeChecked();
+    expect(screen.queryByText("Dune: Part Three")).not.toBeInTheDocument();
+  });
+
+  it("keeps the calendar on screen when a refresh fails", async () => {
+    respond(calendar());
+    fail();
+    const { refetch } = renderCalendar();
+    await screen.findByText("Nothing out today");
+
+    await refetch();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("S2E1 · Salt and Paper")).toBeVisible();
+    expect(
+      screen.queryByText("Couldn't load your calendar"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("scrolls to a day picked in the month grid", async () => {
+    respond(calendar());
+    renderCalendar();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /\b12\b.*1 release/ }),
+    );
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([
+      row("2027-01-12"),
+    ]);
   });
 });
