@@ -1,6 +1,6 @@
 import { Component } from "react";
 
-const TOP_BAR_PX = 64;
+import { notePlace, type Place, restorePlace } from "./place";
 
 interface HoldScrollProps {
   /** Changing it replaces the rows, so there is no place to keep. */
@@ -11,11 +11,6 @@ interface HoldScrollProps {
   children: React.ReactNode;
 }
 
-interface Place {
-  id: string;
-  top: number;
-}
-
 /** Keeps the day row being read where it is while the agenda around it changes. */
 export class HoldScroll extends Component<HoldScrollProps> {
   // A class, because only this reads the DOM just before an update changes it.
@@ -24,21 +19,11 @@ export class HoldScroll extends Component<HoldScrollProps> {
     if (filter !== previous.filter) return null;
     // Someone at the very top expects to see what is newly above.
     if (window.scrollY <= 0 && start >= previous.start) return null;
-
-    for (const row of document.querySelectorAll('[id^="day-"]')) {
-      const { top, bottom } = row.getBoundingClientRect();
-      if (bottom > TOP_BAR_PX) return { id: row.id, top };
-    }
-    return null;
+    return notePlace();
   }
 
   componentDidUpdate(_props: unknown, _state: unknown, place: Place | null) {
-    const row = place && document.getElementById(place.id);
-    if (!row) return;
-    const moved = row.getBoundingClientRect().top - place.top;
-    if (!moved) return;
-    window.scrollBy(0, moved);
-    this.props.onHeld();
+    if (place && restorePlace(place)) this.props.onHeld();
   }
 
   render() {

@@ -251,6 +251,19 @@ describe("CalendarClient", () => {
     expect(await screen.findByText("Nothing out today")).toBeVisible();
   });
 
+  it("offers another try when titles stop being added with none shown", async () => {
+    respond(calendar({ titles: [], entries: [], pending: 5 }));
+    fail();
+    renderCalendar();
+
+    expect(
+      await screen.findByText("Couldn't load your calendar"),
+    ).toBeVisible();
+    respond(calendar());
+    await userEvent.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(await screen.findByText("Nothing out today")).toBeVisible();
+  });
+
   it("moves focus to the first revealed day with the last Show Earlier", async () => {
     respond(calendar());
     renderCalendar();

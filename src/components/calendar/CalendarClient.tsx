@@ -36,6 +36,7 @@ import { HoldScroll } from "./HoldScroll";
 import { JumpToDate } from "./JumpToDate";
 import { MonthGrid } from "./MonthGrid";
 import { NoDateYet } from "./NoDateYet";
+import { notePlace, restorePlace } from "./place";
 import { usePickedMonth } from "./usePickedMonth";
 
 const QUERY_KEY = ["calendar"];
@@ -55,7 +56,11 @@ export function CalendarClient() {
     refetchOnWindowFocus: refetchOnResume,
   });
 
-  if (data) {
+  // With nothing to show, a failure is the same as the first load failing.
+  const stalled =
+    isError && data?.pending && !data.entries.length && !data.undated.length;
+
+  if (data && !stalled) {
     return (
       <CalendarPage
         data={data}
@@ -213,6 +218,24 @@ function CalendarPage({
     setIsDialogOpen(true);
   }, []);
 
+  // Closing goes back in history, which returns the scroll to where it was when
+  // the dialog opened, however the page has changed since.
+  const close = () => {
+    const place = notePlace();
+    picked.pause();
+    setIsDialogOpen(false);
+    afterBackToClose(() => {
+      restorePlace(place);
+      picked.land();
+      refresh();
+    });
+  };
+
+  const changeFilter = (value: CalendarFilterValue) => {
+    picked.clear();
+    onFilter(value);
+  };
+
   const hasUpcoming = entries.some((entry) => entry.date >= today);
   const isEmpty = entries.length === 0 && undated.length === 0;
   const followsMovie = data.titles.some((t) => t.contentType === "movie");
@@ -250,13 +273,13 @@ function CalendarPage({
               <ChevronDown className="ml-2 h-4 w-4" />
             </Button>
             <div className="hidden sm:block">
-              <CalendarFilter value={filter} onChange={onFilter} />
+              <CalendarFilter value={filter} onChange={changeFilter} />
             </div>
           </>
         }
       />
       <div className="mb-6 sm:hidden">
-        <CalendarFilter value={filter} onChange={onFilter} />
+        <CalendarFilter value={filter} onChange={changeFilter} />
       </div>
 
       {/* Always mounted, or screen readers miss the changes. */}
@@ -329,10 +352,7 @@ function CalendarPage({
           key={`${opened.contentType}:${opened.tmdbId}`}
           content={opened}
           isOpen={isDialogOpen}
-          onClose={() => {
-            setIsDialogOpen(false);
-            refresh();
-          }}
+          onClose={close}
           // A save can still be running when the dialog closes.
           onShowStatusChanged={refresh}
         />

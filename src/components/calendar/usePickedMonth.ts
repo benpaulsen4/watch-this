@@ -25,6 +25,11 @@ export function usePickedMonth() {
     landedAt.current = null;
     setMonth(monthOf(day));
   }, []);
+  const clear = useCallback(() => setMonth(null), []);
+  /** Until the next `land`, scrolling is not the reader's. */
+  const pause = useCallback(() => {
+    landedAt.current = null;
+  }, []);
   const land = useCallback(() => {
     landedAt.current = window.scrollY;
   }, []);
@@ -33,5 +38,5 @@ export function usePickedMonth() {
     if (landedAt.current !== null) landedAt.current = window.scrollY;
   }, []);
 
-  return { month, pick, land, follow };
+  return { month, pick, clear, pause, land, follow };
 }

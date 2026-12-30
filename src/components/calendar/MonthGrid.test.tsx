@@ -43,6 +43,25 @@ describe("MonthGrid", () => {
     expect(onPick).toHaveBeenCalledWith("2027-01-08");
   });
 
+  it("scrolls to a day reached by arrow key, not to one it moves to itself", async () => {
+    const { element, rerender } = setup();
+    day(/10.*nothing out/).focus();
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: false });
+
+    // Following the agenda, then clamped to the last month.
+    rerender(React.cloneElement(element, { month: "2027-02" }));
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    focus.mockClear();
+    rerender(
+      React.cloneElement(element, { month: "2027-02", lastMonth: "2027-01" }),
+    );
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    focus.mockRestore();
+  });
+
   it("shows the month a pick lands in", async () => {
     const { onPick } = setup();
     onPick.mockReturnValue("2027-02-01");

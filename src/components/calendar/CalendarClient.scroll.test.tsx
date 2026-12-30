@@ -1,11 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CalendarResponse, EpisodesEntry } from "@/lib/calendar/types";
 
 import { CalendarClient } from "./CalendarClient";
+
+vi.mock("@/components/content/ContentDetailsModal", () => ({
+  ContentDetailsModal: ({ isOpen, onClose }: any) =>
+    isOpen ? <button onClick={onClose}>Close dialog</button> : null,
+}));
 
 const episode = (date: string): EpisodesEntry => ({
   kind: "episodes",
@@ -58,7 +63,26 @@ async function renderCalendar(body: CalendarResponse) {
   };
 }
 
+const openTitle = (date: string) =>
+  userEvent.click(screen.getByRole("button", { name: new RegExp(date) }));
+
+/** Holds back animation frames, so a test can act before the next one. */
+function holdFrames() {
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) =>
+    frames.push(frame),
+  );
+  return () => act(async () => frames.splice(0).forEach((frame) => frame(0)));
+}
+
+/** Makes scrollBy move the page. */
+const scrollForReal = () =>
+  scrollBy.mockImplementation((_x: number, y: number) =>
+    vi.stubGlobal("scrollY", window.scrollY + y),
+  );
+
 beforeEach(() => {
+  scrollBy.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("scrollY", 0);
   window.scrollBy = scrollBy;
@@ -113,6 +137,52 @@ describe("CalendarClient holding its place", () => {
     vi.stubGlobal("scrollY", 150);
     const [filter] = screen.getAllByRole("radiogroup", { name: "Show" });
     await userEvent.click(within(filter!).getByRole("radio", { name: "Shows" }));
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("holds by a later row when the first one on screen goes", async () => {
+    const { refetch } = await renderCalendar(calendar(...later));
+    vi.stubGlobal("scrollY", 150);
+    await refetch(calendar("2027-01-15", "2027-02-01"));
+    await waitFor(() =>
+      expect(screen.queryByText("S2E1 · 2027-01-12")).not.toBeInTheDocument(),
+    );
+    expect(scrollBy.mock.calls).toEqual([[0, -100]]);
+  });
+
+  it("puts the page back after closing a title restores the scroll", async () => {
+    const { refetch } = await renderCalendar(calendar(...later));
+    scrollForReal();
+    vi.stubGlobal("scrollY", 150);
+    await openTitle("2027-01-15");
+    await refetch(calendar("2027-01-11", ...later));
+    await screen.findByText("S2E1 · 2027-01-11");
+    scrollBy.mockClear();
+    const nextFrame = holdFrames();
+    const requests = fetchMock.mock.calls.length;
+
+    fireEvent.click(screen.getByText("Close dialog"));
+    // What going back in history does.
+    vi.stubGlobal("scrollY", 150);
+    expect(fetchMock).toHaveBeenCalledTimes(requests);
+    respond(calendar(...later));
+    await nextFrame();
+
+    expect(scrollBy.mock.calls).toEqual([[0, 100]]);
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledTimes(requests + 1),
+    );
+  });
+
+  it("does not scroll on closing a title when nothing moved", async () => {
+    await renderCalendar(calendar(...later));
+    vi.stubGlobal("scrollY", 150);
+    await openTitle("2027-01-15");
+    const nextFrame = holdFrames();
+
+    fireEvent.click(screen.getByText("Close dialog"));
+    respond(calendar(...later));
+    await nextFrame();
     expect(scrollBy).not.toHaveBeenCalled();
   });
 
@@ -193,6 +263,32 @@ describe("CalendarClient after picking a day near the end of the page", () => {
     expect(window.scrollY).toBe(END + 100);
     scrollTo(END + 100);
     expect(jumpButton()).toHaveTextContent("January");
+  });
+
+  it("keeps the picked month through closing a title", async () => {
+    const { refetch } = await renderCalendar(data);
+    scrollForReal();
+    await userEvent.click(screen.getByRole("button", { name: january12 }));
+    await openTitle("2027-01-12");
+    await refetch(calendar("2027-01-11", "2027-01-12", "2027-02-01"));
+    await screen.findByText("S2E1 · 2027-01-11");
+    const nextFrame = holdFrames();
+
+    fireEvent.click(screen.getByText("Close dialog"));
+    scrollTo(END);
+    respond(data);
+    await nextFrame();
+    scrollTo(window.scrollY);
+    expect(jumpButton()).toHaveTextContent("January");
+  });
+
+  it("drops the picked month when the filter changes", async () => {
+    await renderCalendar(data);
+    await userEvent.click(screen.getByRole("button", { name: january12 }));
+    scrollTo(END);
+    const [filter] = screen.getAllByRole("radiogroup", { name: "Show" });
+    await userEvent.click(within(filter!).getByRole("radio", { name: "Shows" }));
+    expect(jumpButton()).toHaveTextContent("February");
   });
 
   it("does the same for a day picked in the dialog", async () => {

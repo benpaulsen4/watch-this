@@ -72,12 +72,16 @@ export function MonthGrid({
   // Replacing the month's buttons drops focus without a blur React sees, so
   // this stays true and focus is put back.
   const hasFocus = useRef(false);
+  const movedByKey = useRef(false);
   const gridRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!hasFocus.current) return;
     gridRef.current
       ?.querySelector<HTMLElement>(`[data-day="${focusedDay}"]`)
-      ?.focus({ preventScroll: true });
+      // An arrow key should bring its day into view; other moves should not
+      // scroll the page or the dialog.
+      ?.focus({ preventScroll: !movedByKey.current });
+    movedByKey.current = false;
   }, [focusedDay]);
 
   const byDay = new Map<string, CalendarEntry[]>();
@@ -93,6 +97,7 @@ export function MonthGrid({
     event.preventDefault();
     const day = addDays(focusedDay, step);
     if (monthOf(day) < firstMonth || monthOf(day) > lastMonth) return;
+    movedByKey.current = true;
     setFocusedDay(day);
   };
 
