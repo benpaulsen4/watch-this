@@ -1,7 +1,7 @@
 # Homepage: For You
 
 Date: 2026-12-31
-Status: Draft, awaiting review.
+Status: Approved. Small corrections made while planning.
 Mockups: https://claude.ai/artifact/Kq8E3ysmGedrMMMKrJxYiY (Home frames)
 Brief: [redesign briefs](./2026-12-30-redesign-briefs.md)
 Builds on: [release calendar](./2026-12-30-release-calendar-design.md) (PR #71)
@@ -31,7 +31,7 @@ scheduled shows, then new seasons, then recommendations.
 | Never recommended | Anything with any status, Dropped included | The user already knows it. |
 | A new season leaves | When an episode of it is ticked, or 30 days after it starts | No dismiss button needed. |
 | Size | All of today's shows and new seasons, then recommendations up to 12 in total | A show scheduled for today must never be cut, or it could not be ticked. |
-| Calculation | In the background after the page loads, at most once a day | It takes about 8 seconds and 160 TMDB requests. The daily job has a five-minute limit and would work for people who never visit. |
+| Calculation | In the background after the page loads, at most once a day | It takes about 8 to 13 seconds and 160 TMDB requests. The daily job has a five-minute limit and would work for people who never visit. |
 
 ## 1. What is in the grid
 
@@ -113,7 +113,8 @@ For each recommendation, compare it with every title the user is Watching, has
 Paused or has Completed, using the same weights on shared genres, keywords and
 cast. The highest wins, and a tie goes to the most recently updated. A film can be
 like a show. The two must share a keyword or cast member: with genres alone in
-common, or for a user with only Planning titles, the strip says "Recommended".
+common, for a user with only Planning titles, or for a remake with the same name,
+the strip says "Recommended".
 
 ### Storage
 
