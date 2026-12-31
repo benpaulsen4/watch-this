@@ -11,11 +11,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 // Mock modals
-vi.mock("./CollaborationModal", () => ({
-  default: ({ isOpen, onClose }: any) =>
+vi.mock("./share/ShareListModal", () => ({
+  ShareListModal: ({ isOpen, onPublicChange, onMembersChange, onLeft }: any) =>
     isOpen ? (
-      <div data-testid="collab-modal">
-        <button onClick={onClose}>Close</button>
+      <div data-testid="share-modal">
+        <button onClick={() => onPublicChange(false)}>Make private</button>
+        <button onClick={onMembersChange}>Someone joined</button>
+        <button onClick={onLeft}>Leave</button>
       </div>
     ) : null,
 }));
@@ -96,14 +98,42 @@ describe("ListHeader", () => {
     expect(screen.getByText("1 item")).toBeInTheDocument();
   });
 
-  it("opens collaboration modal on share click", async () => {
+  it("shows a change to the public link straight away", async () => {
+    render(<ListHeader initialList={initialList as any} />);
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    await userEvent.click(screen.getByRole("button", { name: "Make private" }));
+
+    expect(screen.getByText("Private")).toBeInTheDocument();
+    expect(mockRouter.refresh).toHaveBeenCalled();
+  });
+
+  it("counts people again after someone joins", async () => {
+    const { rerender } = render(<ListHeader initialList={initialList as any} />);
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    await userEvent.click(screen.getByRole("button", { name: "Someone joined" }));
+    expect(mockRouter.refresh).toHaveBeenCalled();
+
+    rerender(
+      <ListHeader initialList={{ ...initialList, collaborators: 3 } as any} />,
+    );
+    expect(screen.getByText("3 collaborators")).toBeInTheDocument();
+  });
+
+  it("goes to My Lists after leaving", async () => {
+    render(<ListHeader initialList={initialList as any} />);
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    await userEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(mockRouter.push).toHaveBeenCalledWith("/lists");
+  });
+
+  it("opens the Share dialog", async () => {
     const user = userEvent.setup();
     render(<ListHeader initialList={initialList as any} />);
 
     const shareBtn = screen.getByRole("button", { name: /share/i });
     await user.click(shareBtn);
 
-    expect(screen.getByTestId("collab-modal")).toBeInTheDocument();
+    expect(screen.getByTestId("share-modal")).toBeInTheDocument();
   });
 
   it("opens settings modal on settings click", async () => {

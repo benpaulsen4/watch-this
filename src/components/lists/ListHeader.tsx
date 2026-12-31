@@ -18,8 +18,8 @@ import { useProgressRouter } from "@/hooks/useProgressRouter";
 import type { MemberList } from "@/lib/lists/types";
 
 import { PageHeading } from "../shell/PageHeading";
-import CollaborationModal from "./CollaborationModal";
 import ListSettingsModal from "./ListSettingsModal";
+import { ShareListModal } from "./share/ShareListModal";
 
 interface ListHeaderProps {
   initialList: MemberList;
@@ -31,7 +31,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
   // Not from state, which would keep the old access after a refresh.
   const { access } = initialList;
   const isOwner = access === "owner";
-  const [showCollaborationModal, setShowCollaborationModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   const handleListUpdate = (updatedList: {
@@ -46,7 +46,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
     router.refresh();
   };
 
-  const handleListDelete = () => {
+  const leavePage = () => {
     router.push("/lists");
   };
 
@@ -55,14 +55,18 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
       <PageHeading
         title={list.name}
         back={{ href: "/lists", label: "Back to My Lists" }}
-        meta={<ListFacts list={list} />}
+        meta={
+          <ListFacts
+            list={{ ...list, collaborators: initialList.collaborators }}
+          />
+        }
         description={list.description}
         stackActions
         actions={
           <>
             <Button
               variant="outline"
-              onClick={() => setShowCollaborationModal(true)}
+              onClick={() => setShowShareModal(true)}
             >
               <Share className="mr-2 h-4 w-4" />
               Share
@@ -85,15 +89,13 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
         }
       />
 
-      {/* Collaboration Modal */}
-      <CollaborationModal
-        isOpen={showCollaborationModal}
-        onClose={() => setShowCollaborationModal(false)}
-        listId={list.id}
-        listName={list?.name || ""}
-        isOwner={isOwner}
-        ownerUsername={list?.ownerUsername}
-        ownerProfilePictureUrl={list?.ownerProfilePictureUrl}
+      <ShareListModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        list={{ ...list, access, collaborators: initialList.collaborators }}
+        onPublicChange={(isPublic) => handleListUpdate({ isPublic })}
+        onMembersChange={() => router.refresh()}
+        onLeft={leavePage}
       />
 
       {/* List Settings Modal */}
@@ -104,7 +106,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
           list={list}
           isOwner={isOwner}
           onListUpdate={handleListUpdate}
-          onListDelete={handleListDelete}
+          onListDelete={leavePage}
         />
       )}
     </>
