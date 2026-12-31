@@ -28,8 +28,13 @@ export async function generateMetadata({
   const { token } = await params;
   const robots = { index: false, follow: false };
 
+  // The address holds the token, so requests from here send only the origin.
+  const referrer = "strict-origin";
+
   const invite = await loadInvite(token);
-  if (invite.state !== "open") return { title: "Invite | WatchThis", robots };
+  if (invite.state !== "open") {
+    return { title: "Invite | WatchThis", robots, referrer };
+  }
 
   const title = `Join "${invite.listName}" on WatchThis`;
   const description = `${invite.ownerUsername} invited you.`;
@@ -39,6 +44,7 @@ export async function generateMetadata({
     title,
     description,
     robots,
+    referrer,
     openGraph: {
       title,
       description,

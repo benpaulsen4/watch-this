@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 export interface ProfileImageProps {
   src?: string | null;
@@ -39,6 +39,14 @@ export function ProfileImage({
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
 
+  // A server-rendered picture can load or fail before hydration, when nothing
+  // hears the event.
+  const checkSettled = useCallback((img: HTMLImageElement | null) => {
+    if (!img?.complete) return;
+    if (img.naturalWidth > 0) setImageLoading(false);
+    else setImageError(true);
+  }, []);
+
   // Generate consistent gradient based on username
   const gradientIndex = username.charCodeAt(0) % fallbackGradients.length;
   const gradient = fallbackGradients[gradientIndex];
@@ -69,6 +77,7 @@ export function ProfileImage({
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={checkSettled}
         src={src}
         alt={`${username}'s profile picture`}
         className={`w-full h-full object-cover ${imageLoading ? "opacity-0" : "opacity-100"} transition-opacity duration-200`}

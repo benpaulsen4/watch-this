@@ -73,6 +73,27 @@ describe("InvitePage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the list's posters", async () => {
+    as(null, { ...open, posterPaths: ["/one.jpg", "/two.jpg"] });
+    const { container } = await show();
+
+    // Within main, as the top bar has a logo.
+    const sources = Array.from(container.querySelectorAll("main img"), (img) =>
+      // The image optimizer carries the poster's address in its query.
+      decodeURIComponent(img.getAttribute("src")!),
+    );
+    expect(sources).toEqual([
+      expect.stringContaining("/one.jpg"),
+      expect.stringContaining("/two.jpg"),
+    ]);
+  });
+
+  it("does not call a failed read a dead link", async () => {
+    vi.mocked(getSessionUser).mockResolvedValue(null as never);
+    vi.mocked(getInvitePreview).mockRejectedValue(new Error("read failed"));
+    await expect(InvitePage({ params })).rejects.toThrow("read failed");
+  });
+
   it("sends a member to the list", async () => {
     as(june, { state: "member", listId: "l1" });
     await expect(show()).rejects.toThrow("redirect /lists/l1");
@@ -106,6 +127,7 @@ describe("invite metadata", () => {
     await expect(generateMetadata({ params })).resolves.toMatchObject({
       ...preview,
       robots: noindex,
+      referrer: "strict-origin",
       openGraph: { ...preview, images: "/opengraph-image" },
       twitter: { ...preview, images: "/opengraph-image" },
     });
@@ -116,6 +138,7 @@ describe("invite metadata", () => {
     await expect(generateMetadata({ params })).resolves.toEqual({
       title: "Invite | WatchThis",
       robots: noindex,
+      referrer: "strict-origin",
     });
   });
 });
