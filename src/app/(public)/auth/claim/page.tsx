@@ -3,10 +3,10 @@
 import { startRegistration } from "@simplewebauthn/browser";
 import { useMutation } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { Suspense,useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
+import { EntryPage } from "@/components/entry/EntryPage";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent,CardHeader, CardTitle } from "@/components/ui/Card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
 import {
@@ -49,50 +49,41 @@ function ClaimPageContent() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
-      <Card variant="entertainment" className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-center">Add Passkey</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex items-center justify-center py-6">
-              <LoadingSpinner
-                variant="primary"
-                size="lg"
-                text="Starting registration..."
-              />
-            </div>
-          ) : error ? (
-            <div className="space-y-4">
-              <div className="p-3 rounded-lg bg-red-600/20 border border-red-500/30">
-                <p className="text-red-400 text-sm">{error}</p>
-              </div>
-              <Button variant="outline" onClick={() => router.replace("/auth")}>
-                Back to Auth
-              </Button>
-            </div>
-          ) : (
-            <div className="text-gray-300 text-sm">
-              Passkey added. Redirecting...
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <h1 className="text-2xl leading-tight font-bold text-white">
+        Add Passkey
+      </h1>
+      {loading ? (
+        <LoadingSpinner
+          variant="primary"
+          size="lg"
+          text="Starting registration..."
+        />
+      ) : error ? (
+        <>
+          <div
+            role="alert"
+            className="rounded-lg border border-red-500/30 bg-red-600/20 p-3"
+          >
+            <p className="text-sm text-red-400">{error}</p>
+          </div>
+          <Button variant="outline" onClick={() => router.replace("/auth")}>
+            Back to Auth
+          </Button>
+        </>
+      ) : (
+        <p className="text-sm text-gray-300">Passkey added. Redirecting...</p>
+      )}
+    </>
   );
 }
 
 export default function ClaimsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-          <LoadingSpinner variant="primary" size="xl" />
-        </div>
-      }
-    >
-      <ClaimPageContent />
-    </Suspense>
+    <EntryPage className="gap-6 md:w-100">
+      <Suspense fallback={<LoadingSpinner variant="primary" size="lg" />}>
+        <ClaimPageContent />
+      </Suspense>
+    </EntryPage>
   );
 }

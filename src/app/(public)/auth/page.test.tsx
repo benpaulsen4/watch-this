@@ -1,26 +1,110 @@
+import { render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getCurrentUser } from "@/lib/auth/webauthn";
+import { EntryPosters } from "@/components/entry/EntryPosters";
+import { getSessionUser } from "@/lib/auth/session-user";
+import { getInvitePreview } from "@/lib/lists/invites";
+import { tmdbClient } from "@/lib/tmdb/client";
 
 import AuthPage from "./page";
 
-vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => ({ value: "session-token" }) }),
-}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
-vi.mock("@/lib/auth/webauthn", () => ({ getCurrentUser: vi.fn() }));
-vi.mock("@/components/auth/AuthPageClient", () => ({ default: () => null }));
+vi.mock("@/lib/auth/session-user", () => ({ getSessionUser: vi.fn() }));
+vi.mock("@/lib/lists/invites", () => ({ getInvitePreview: vi.fn() }));
+vi.mock("@/lib/tmdb/client", () => ({
+  getImageUrl: (path: string) => `https://image.test${path}`,
+  tmdbClient: { getTrending: vi.fn() },
+}));
+vi.mock("@/components/auth/AuthForm", () => ({
+  AuthForm: () => <p>Sign-in form</p>,
+}));
+
+const TOKEN = "Abc-123_abcdefghijklmn";
+const invite = {
+  state: "open",
+  listName: "Friday movie night",
+  ownerUsername: "harper",
+  posterPaths: ["/1.jpg", "/2.jpg", "/3.jpg", "/4.jpg"],
+};
+
+const page = (value?: string) =>
+  AuthPage({ searchParams: Promise.resolve({ redirect: value }) });
+
+/** The trending posters stream in, which a synchronous render cannot follow. */
+async function trendingPosters() {
+  const element = await page();
+  const { posters } = element.props as { posters: React.ReactElement };
+  const { children } = posters.props as { children: React.ReactElement };
+  const load = children.type as () => Promise<React.ReactElement>;
+  const shown = await load();
+  expect(shown.type).toBe(EntryPosters);
+  return (shown.props as { posterPaths: string[] }).posterPaths;
+}
+
+beforeEach(() => {
+  vi.mocked(getSessionUser).mockResolvedValue(null);
+  vi.mocked(tmdbClient.getTrending).mockResolvedValue({ results: [] } as never);
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
 
 describe("AuthPage when already signed in", () => {
   it.each([
     ["/invite/abc", "/invite/abc"],
     ["https://evil.example", "/dashboard"],
   ])("with redirect=%s goes to %s", async (value, expected) => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: "u1" } as never);
-
-    await AuthPage({ searchParams: Promise.resolve({ redirect: value }) });
-
+    vi.mocked(getSessionUser).mockResolvedValue({ id: "u1" } as never);
+    await page(value);
     expect(redirect).toHaveBeenCalledWith(expected);
+  });
+});
+
+describe("AuthPage on the way to an invite", () => {
+  it("names the list", async () => {
+    vi.mocked(getInvitePreview).mockResolvedValue(invite as never);
+    render(await page(`/invite/${TOKEN}`));
+
+    expect(getInvitePreview).toHaveBeenCalledWith(null, TOKEN);
+    expect(screen.getByText("Joining harper's list")).toBeInTheDocument();
+    expect(screen.getByText("Friday movie night")).toBeInTheDocument();
+    expect(screen.getByText("Sign-in form")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["no longer works", async () => ({ state: "invalid" })],
+    [
+      "cannot be read",
+      async () => {
+        throw new Error("database down");
+      },
+    ],
+  ])("still offers sign-in when it %s", async (_why, preview) => {
+    vi.mocked(getInvitePreview).mockImplementation(preview as never);
+    render(await page(`/invite/${TOKEN}`));
+
+    expect(screen.getByText("Sign-in form")).toBeInTheDocument();
+    expect(screen.queryByText(/Joining/)).not.toBeInTheDocument();
+  });
+
+  it.each(["/lists/abc", "/invite/abc/more", "https://evil.example/invite/abc"])(
+    "looks up nothing for %s",
+    async (value) => {
+      await page(value);
+      expect(getInvitePreview).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("AuthPage posters", () => {
+  it("come from what is trending, skipping titles without one", async () => {
+    vi.mocked(tmdbClient.getTrending).mockResolvedValue({
+      results: [{ poster_path: "/a.jpg" }, { poster_path: null }],
+    } as never);
+    await expect(trendingPosters()).resolves.toEqual(["/a.jpg"]);
+  });
+
+  it("are left out when TMDB fails", async () => {
+    vi.mocked(tmdbClient.getTrending).mockRejectedValue(new Error("down"));
+    await expect(trendingPosters()).resolves.toEqual([]);
   });
 });
