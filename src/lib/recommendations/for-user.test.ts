@@ -16,20 +16,35 @@ describe("isDue", () => {
     computedAt: ago(minutes),
     sourceCount,
   });
+  /** `count` watched titles, the last of them updated `changed` minutes ago. */
+  const titles = (count: number, changed = 30 * DAY) =>
+    Array.from({ length: count }, (_, i) => ({
+      status: "watching",
+      updatedAt: ago(i === count - 1 ? changed : 30 * DAY),
+    }));
+  const dropped = { status: "dropped", updatedAt: ago(30 * DAY) };
 
   it.each([
-    ["with no set", undefined, ago(1), true],
-    ["when none has finished", { computedAt: null, sourceCount: 0 }, ago(1), true],
-    ["a week on, unchanged", set(7 * DAY), ago(8 * DAY), true],
-    ["just under a week on, unchanged", set(7 * DAY - 1), ago(8 * DAY), false],
-    ["a day on, changed", set(DAY), ago(1), true],
-    ["just under a day on, changed", set(DAY - 1), ago(1), false],
-    ["10 minutes on, changed, from 9 titles", set(10, 9), ago(1), true],
-    ["9 minutes on, changed, from 9 titles", set(9, 9), ago(1), false],
-    ["10 minutes on, changed, from 10 titles", set(10, 10), ago(1), false],
-    ["10 minutes on, unchanged, from 9 titles", set(10, 9), ago(11), false],
-  ])("%s", (_, stored, changedAt, expected) => {
-    expect(isDue(stored, [{ updatedAt: ago(9 * DAY) }, { updatedAt: changedAt }], NOW)).toBe(expected);
+    ["with no set", undefined, titles(1), true],
+    ["when none has finished", { computedAt: null, sourceCount: 0 }, titles(1), true],
+    ["with nothing tracked", undefined, [], false],
+    ["with only dropped titles", undefined, [dropped], false],
+    ["with only dropped titles left", set(8 * DAY), [dropped], false],
+    ["a week on, unchanged", set(7 * DAY), titles(50), true],
+    ["just under a week on, unchanged", set(7 * DAY - 1), titles(50), false],
+    ["a day on, updated", set(DAY), titles(50, 1), true],
+    ["just under a day on, updated", set(DAY - 1), titles(50, 1), false],
+    ["10 minutes on, updated, from 9 titles", set(10, 9), titles(9, 1), true],
+    ["9 minutes on, updated, from 9 titles", set(9, 9), titles(9, 1), false],
+    ["10 minutes on, updated, from 10 titles", set(10, 10), titles(10, 1), false],
+    ["10 minutes on, unchanged, from 9 titles", set(10, 9), titles(9), false],
+    ["a day on, a title added with an old date", set(DAY), titles(51), true],
+    ["a day on, a title removed", set(DAY), titles(49), true],
+    ["a day on, a title dropped with an old date", set(DAY), [...titles(49), dropped], true],
+    ["a day on, a dropped title unchanged", set(DAY), [...titles(50), dropped], false],
+    ["just under a day on, a title removed", set(DAY - 1), titles(49), false],
+  ])("%s", (_, stored, statuses, expected) => {
+    expect(isDue(stored, statuses, NOW)).toBe(expected);
   });
 });
 

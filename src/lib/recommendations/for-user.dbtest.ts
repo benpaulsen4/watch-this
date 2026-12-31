@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db, tmdbCache, userRecommendations } from "@/lib/db";
+import { tmdbClient } from "@/lib/tmdb/client";
 import { addTitle, addUser, emptyDatabase, follow } from "@/test/db/fixtures";
 
 import { type FetchedTitle, recommend } from "./engine";
@@ -31,6 +32,22 @@ const suggestion: FetchedTitle = {
   adult: false,
 };
 
+const showDetails = (id: number) =>
+  ({
+    id,
+    name: `Show ${id}`,
+    overview: "",
+    poster_path: null,
+    backdrop_path: null,
+    first_air_date: "2020-01-01",
+    vote_average: 8,
+    vote_count: 500,
+    popularity: 1,
+    genres: [],
+    aggregate_credits: { cast: [] },
+    keywords: { results: [{ id: 5 }] },
+  }) as any;
+
 const stored = async (userId: string) =>
   (
     await db
@@ -50,6 +67,16 @@ describe("updateRecommendations", () => {
     await db.update(tmdbCache).set({ keywordIds: [5] });
     await follow(userId, 1, "tv", "paused");
   });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const details = () => vi.spyOn(tmdbClient, "getExtendedTVShowDetails");
+  const sourceIds = () =>
+    vi
+      .mocked(recommend)
+      .mock.calls[0]![0].map((title) => title.tmdbId)
+      .toSorted();
 
   it("stores the set, what each is like, and the titles themselves", async () => {
     expect(await updateRecommendations(userId, NOW)).toBe(true);
@@ -73,11 +100,15 @@ describe("updateRecommendations", () => {
     await addTitle(2, "tv", "Dropped");
     await follow(userId, 2, "tv", "dropped");
 
+    const before = Date.now();
     await updateRecommendations(userId, NOW);
 
     const [sources, options] = vi.mocked(recommend).mock.calls[0]!;
     expect(sources.map((title) => title.tmdbId)).toEqual([1]);
     expect(options.exclude).toEqual(new Set(["tv:1", "tv:2"]));
+    // By the real clock, whatever `now` says.
+    expect(options.deadline).toBeGreaterThanOrEqual(before + 40_000);
+    expect(options.deadline).toBeLessThanOrEqual(Date.now() + 40_000);
   });
 
   it("does nothing for a user who has only dropped titles", async () => {
@@ -85,6 +116,78 @@ describe("updateRecommendations", () => {
     await follow(other, 1, "tv", "dropped");
     expect(await updateRecommendations(other, NOW)).toBe(false);
     expect(recommend).not.toHaveBeenCalled();
+  });
+
+  it("caches a followed title that has no row, and uses it", async () => {
+    await follow(userId, 2, "tv", "watching");
+    details().mockImplementation(async (id) => showDetails(id));
+
+    expect(await updateRecommendations(userId, NOW)).toBe(true);
+
+    expect(sourceIds()).toEqual([1, 2]);
+    expect((await stored(userId))?.sourceCount).toBe(2);
+    const cached = await db.select().from(tmdbCache);
+    expect(cached.map((title) => title.title)).toContain("Show 2");
+  });
+
+  it("goes on without a title that cannot be loaded", async () => {
+    await follow(userId, 2, "tv", "watching");
+    await follow(userId, 3, "tv", "watching");
+    details().mockImplementation(async (id) => {
+      if (id === 2) throw new Error("TMDB 500");
+      return showDetails(id);
+    });
+
+    await updateRecommendations(userId, NOW);
+
+    expect(sourceIds()).toEqual([1, 3]);
+    expect((await stored(userId))?.sourceCount).toBe(2);
+  });
+
+  it("fails, storing no set, when no title can be loaded", async () => {
+    const other = await addUser();
+    await follow(other, 2, "tv", "watching");
+    details().mockRejectedValue(new Error("TMDB 500"));
+
+    await expect(updateRecommendations(other, NOW)).rejects.toThrow();
+
+    expect(recommend).not.toHaveBeenCalled();
+    expect((await stored(other))?.computedAt).toBeNull();
+  });
+
+  it("loads 4 titles at a time, starting none 15 seconds in", async () => {
+    for (const id of [2, 3, 4, 5, 6, 7]) {
+      await follow(userId, id, "tv", "watching");
+    }
+    let late = 0;
+    const realNow = Date.now;
+    vi.spyOn(Date, "now").mockImplementation(() => realNow() + late);
+    const load = details().mockImplementation(async (id) => {
+      late = 20_000;
+      return showDetails(id);
+    });
+
+    await updateRecommendations(userId, NOW);
+
+    expect(load).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps the old set when most detail requests fail", async () => {
+    await updateRecommendations(userId, NOW);
+    const engine = await vi.importActual<typeof import("./engine")>("./engine");
+    vi.mocked(recommend).mockImplementation(engine.recommend);
+    vi.spyOn(tmdbClient, "discoverTVShows").mockResolvedValue({
+      results: [{ id: 10 }, { id: 11 }],
+    } as any);
+    details().mockRejectedValue(new Error("TMDB 429"));
+    const nextWeek = new Date(NOW.getTime() + 7 * 24 * 60 * 60_000);
+
+    await expect(updateRecommendations(userId, nextWeek)).rejects.toThrow();
+
+    expect(await stored(userId)).toMatchObject({
+      items: [{ tmdbId: 9 }],
+      computedAt: NOW,
+    });
   });
 
   it("lets only one of two calculations at once through", async () => {

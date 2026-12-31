@@ -126,3 +126,29 @@ describe("discover", () => {
     expect(asked).toEqual([expected, expected]);
   });
 });
+
+describe("discover request options", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("limits how long a search may take", async () => {
+    vi.stubEnv("TMDB_API_KEY", "test-key");
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ results: [] }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.resetModules();
+    const { tmdbClient } = await import("./client");
+
+    await tmdbClient.discoverMovies({}, { timeoutMs: 1000 });
+    await tmdbClient.discoverTVShows({}, { timeoutMs: 1000 });
+
+    expect(fetchMock.mock.calls.map(([, init]) => !!init.signal)).toEqual([
+      true,
+      true,
+    ]);
+  });
+});

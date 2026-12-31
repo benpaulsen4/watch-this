@@ -180,7 +180,7 @@ export const userRecommendations = pgTable("user_recommendations", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   items: jsonb("items").$type<StoredRecommendation[]>().default([]).notNull(),
-  /** How many of the user's titles it was calculated from. */
+  /** How many titles it was calculated from: dropped or unloadable ones aside. */
   sourceCount: integer("source_count").default(0).notNull(),
   // When the calculation behind `items` started. Null until one has finished.
   computedAt: timestamp("computed_at", { withTimezone: true }),

@@ -12,9 +12,11 @@ import {
   WatchStatus,
   type WatchStatusEnum,
 } from "@/lib/db";
+import { ensureCached } from "@/lib/tmdb/cache-utils";
 
 import {
   type FetchedTitle,
+  mapWithConcurrency,
   recommend,
   saveTitles,
   titleKey,
@@ -28,6 +30,10 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 const SMALL_CATALOGUE = 10;
 /** A calculation is not repeated sooner than this, even if it failed. */
 const CLAIM_MS = 5 * MINUTE_MS;
+// Measured from the start of a run: no missing title is loaded after the first,
+// and no suggestion's details are requested after the second.
+const LOAD_MS = 15 * 1000;
+const FETCH_MS = 40 * 1000;
 /** Spares of each type, for when the user starts tracking some. */
 const KEEP_PER_TYPE = 12;
 
@@ -37,20 +43,26 @@ export interface TrackedTitle extends TitleTraits {
   updatedAt: Date;
 }
 
+const isTaste = ({ status }: { status: string }) =>
+  status !== WatchStatus.DROPPED;
+
 /** Whether the set should be calculated again. */
 export function isDue(
   set: Pick<UserRecommendations, "computedAt" | "sourceCount"> | undefined,
-  statuses: { updatedAt: Date }[],
+  statuses: { status: string; updatedAt: Date }[],
   now = new Date(),
 ): boolean {
+  const count = statuses.filter(isTaste).length;
+  if (count === 0) return false;
   const computedAt = set?.computedAt;
   if (!computedAt) return true;
   const age = now.getTime() - computedAt.getTime();
   const wait = set.sourceCount < SMALL_CATALOGUE ? 10 * MINUTE_MS : DAY_MS;
-  return (
-    age >= 7 * DAY_MS ||
-    (age >= wait && statuses.some(({ updatedAt }) => updatedAt > computedAt))
-  );
+  // The count catches what dates miss: removals, and imports dated in the past.
+  const changed = () =>
+    count !== set.sourceCount ||
+    statuses.some(({ updatedAt }) => updatedAt > computedAt);
+  return age >= 7 * DAY_MS || (age >= wait && changed());
 }
 
 const shared = (a: number[] | null, b: number[] | null) => {
@@ -148,6 +160,28 @@ function getTaste(userId: string): Promise<TrackedTitle[]> {
     );
 }
 
+/** `getTaste`, after caching the titles it would otherwise leave out. */
+async function loadTaste(
+  userId: string,
+  statuses: { tmdbId: number; contentType: string; status: string }[],
+  stopAt: number,
+): Promise<TrackedTitle[]> {
+  const cached = await getTaste(userId);
+  const keys = new Set(cached.map(titleKey));
+  const missing = statuses.filter((s) => isTaste(s) && !keys.has(titleKey(s)));
+  if (missing.length === 0) return cached;
+
+  await mapWithConcurrency(missing, 4, async (title) => {
+    if (Date.now() > stopAt) return;
+    // One that fails is left out of this set.
+    await ensureCached(
+      title.tmdbId,
+      title.contentType as ContentTypeEnum,
+    ).catch(() => {});
+  });
+  return getTaste(userId);
+}
+
 /** False if one started in the last few minutes, here or in another tab. */
 async function claim(userId: string, now: Date): Promise<boolean> {
   const expired = new Date(now.getTime() - CLAIM_MS).toISOString();
@@ -171,7 +205,8 @@ export async function updateRecommendations(
   userId: string,
   now = new Date(),
 ): Promise<boolean> {
-  const [[set], statuses, taste] = await Promise.all([
+  const started = Date.now();
+  const [[set], statuses] = await Promise.all([
     db
       .select()
       .from(userRecommendations)
@@ -180,15 +215,20 @@ export async function updateRecommendations(
       .select({
         tmdbId: userContentStatus.tmdbId,
         contentType: userContentStatus.contentType,
+        status: userContentStatus.status,
         updatedAt: userContentStatus.updatedAt,
       })
       .from(userContentStatus)
       .where(eq(userContentStatus.userId, userId)),
-    getTaste(userId),
   ]);
 
-  if (taste.length === 0 || !isDue(set, statuses, now)) return false;
+  if (!isDue(set, statuses, now)) return false;
   if (!(await claim(userId, now))) return false;
+
+  const taste = await loadTaste(userId, statuses, started + LOAD_MS);
+  if (taste.length === 0) {
+    throw new Error("None of the user's titles could be loaded");
+  }
 
   const ranked = await recommend(taste, {
     types: [ContentType.MOVIE, ContentType.TV],
@@ -196,6 +236,7 @@ export async function updateRecommendations(
     match: "any",
     pages: 2,
     skipFailures: true,
+    deadline: started + FETCH_MS,
     request: { timeoutMs: 15_000 },
   });
   const best = pickBest(ranked, taste, now);

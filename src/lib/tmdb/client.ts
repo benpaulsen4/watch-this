@@ -498,6 +498,7 @@ class TMDBClient {
       /** Whether a title needs all of the ids in each list, or any one. */
       match?: "all" | "any";
     } = {},
+    options?: RequestOptions,
   ): Promise<TMDBSearchResult> {
     const queryParams: Record<string, string> = {
       page: (params.page || 1).toString(),
@@ -526,7 +527,12 @@ class TMDBClient {
       queryParams.year = params.year.toString();
     }
 
-    return this.request<TMDBSearchResult>("/discover/movie", queryParams);
+    return this.request<TMDBSearchResult>(
+      "/discover/movie",
+      queryParams,
+      undefined,
+      options,
+    );
   }
 
   // Discover TV shows with filters
@@ -541,6 +547,7 @@ class TMDBClient {
       /** Whether a title needs all of the ids in each list, or any one. */
       match?: "all" | "any";
     } = {},
+    options?: RequestOptions,
   ): Promise<TMDBSearchResult> {
     const queryParams: Record<string, string> = {
       page: (params.page || 1).toString(),
@@ -565,7 +572,12 @@ class TMDBClient {
       queryParams.first_air_date_year = params.year.toString();
     }
 
-    return this.request<TMDBSearchResult>("/discover/tv", queryParams);
+    return this.request<TMDBSearchResult>(
+      "/discover/tv",
+      queryParams,
+      undefined,
+      options,
+    );
   }
 
   // Get TV show season details with episodes

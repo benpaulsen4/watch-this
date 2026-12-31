@@ -40,8 +40,13 @@ export interface RecommendOptions {
   match: "all" | "any";
   /** Pages read for each search. */
   pages: number;
-  /** Leave out a candidate whose details cannot be fetched, instead of failing. */
+  /**
+   * Leave out a candidate whose details cannot be fetched, instead of failing.
+   * Still fails if more than half of the requests do, or nothing is fetched.
+   */
   skipFailures?: boolean;
+  /** Epoch ms after which no more details are requested. */
+  deadline?: number;
   request?: RequestOptions;
 }
 
@@ -68,7 +73,7 @@ function pickTopIdsByCount(tally: Map<number, number>): number[] {
   return sorted.slice(0, take);
 }
 
-async function mapWithConcurrency<T, R>(
+export async function mapWithConcurrency<T, R>(
   items: T[],
   concurrency: number,
   fn: (item: T) => Promise<R>,
@@ -202,7 +207,7 @@ const fromShow = (show: ExtendedTMDBTVShowDetails): FetchedTitle => ({
 async function findCandidates(
   type: ContentTypeEnum,
   tallies: Tallies,
-  { match, pages }: RecommendOptions,
+  { match, pages, request }: RecommendOptions,
 ): Promise<number[]> {
   const cast = pickTopIdsByCount(tallies.cast);
   const genres = pickTopIdsByCount(tallies.genres);
@@ -215,6 +220,8 @@ async function findCandidates(
     ...(genres.length ? [{ withGenres: genres }] : []),
   ];
 
+  // Left off entirely when there are none, rather than passed as undefined.
+  const extra: [RequestOptions?] = request ? [request] : [];
   const found = await Promise.all(
     searches.flatMap((search) =>
       Array.from({ length: pages }, async (_, i) => {
@@ -226,8 +233,8 @@ async function findCandidates(
         };
         const { results } =
           type === ContentType.MOVIE
-            ? await tmdbClient.discoverMovies(params)
-            : await tmdbClient.discoverTVShows(params);
+            ? await tmdbClient.discoverMovies(params, ...extra)
+            : await tmdbClient.discoverTVShows(params, ...extra);
         return results.map((result) => result.id);
       }),
     ),
@@ -238,17 +245,12 @@ async function findCandidates(
 async function fetchDetails(
   type: ContentTypeEnum,
   tmdbId: number,
-  { request, skipFailures }: RecommendOptions,
-): Promise<FetchedTitle | null> {
-  const options: [RequestOptions?] = request ? [request] : [];
-  try {
-    return type === ContentType.MOVIE
-      ? fromMovie(await tmdbClient.getExtendedMovieDetails(tmdbId, ...options))
-      : fromShow(await tmdbClient.getExtendedTVShowDetails(tmdbId, ...options));
-  } catch (error) {
-    if (!skipFailures) throw error;
-    return null;
-  }
+  request?: RequestOptions,
+): Promise<FetchedTitle> {
+  const extra: [RequestOptions?] = request ? [request] : [];
+  return type === ContentType.MOVIE
+    ? fromMovie(await tmdbClient.getExtendedMovieDetails(tmdbId, ...extra))
+    : fromShow(await tmdbClient.getExtendedTVShowDetails(tmdbId, ...extra));
 }
 
 /**
@@ -270,19 +272,35 @@ export async function recommend(
     }),
   );
 
+  const { request, skipFailures, deadline = Infinity } = options;
+  let made = 0;
+  let failed = 0;
   const scored = await Promise.all(
     perType.map(async ({ type, tallies, candidates }) => {
-      const details = await mapWithConcurrency(candidates, 3, (tmdbId) =>
-        fetchDetails(type, tmdbId, options),
-      );
+      const details = await mapWithConcurrency(candidates, 3, async (tmdbId) => {
+        if (Date.now() > deadline) return null;
+        made += 1;
+        try {
+          return await fetchDetails(type, tmdbId, request);
+        } catch (error) {
+          if (!skipFailures) throw error;
+          failed += 1;
+          return null;
+        }
+      });
       return details.flatMap((title) =>
         title ? [{ title, score: scoreCandidate(title, tallies) }] : [],
       );
     }),
   );
 
-  return scored
-    .flat()
+  const fetched = scored.flat();
+  const wanted = perType.some(({ candidates }) => candidates.length > 0);
+  if (skipFailures && (failed * 2 > made || (wanted && !fetched.length))) {
+    throw new Error(`TMDB: ${failed} of ${made} detail requests failed`);
+  }
+
+  return fetched
     .sort((a, b) => b.score - a.score)
     .map(({ title }) => title);
 }
