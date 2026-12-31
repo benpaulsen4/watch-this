@@ -176,7 +176,8 @@ describe("CalendarClient holding its place", () => {
     // What going back in history does.
     vi.stubGlobal("scrollY", 150);
     expect(fetchMock).toHaveBeenCalledTimes(requests);
-    respond(calendar(...later));
+    // The same rows, so it does not matter when this lands.
+    respond(calendar("2027-01-11", ...later));
     await nextFrame();
 
     expect(scrollBy.mock.calls).toEqual([[0, 100]]);
