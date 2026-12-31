@@ -28,7 +28,7 @@ WatchThis looks for titles that share genres, themes and cast with everything yo
 
 Anything you already track is never suggested, including titles you’ve dropped.
 
-Suggestions update about once a day when you visit, and sooner while you track fewer than 10 titles.
+Suggestions refresh when you visit: about a day after you change what you track, and otherwise about once a week. While you track fewer than 10 titles, changes count after a few minutes. New suggestions appear the next time the homepage loads.
 
 ## Change What You See
 

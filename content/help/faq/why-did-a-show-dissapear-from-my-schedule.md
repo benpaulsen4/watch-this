@@ -2,10 +2,10 @@
 title: "Why did a Show Dissapear from My Schedule?"
 description: Common reasons scheduled shows stop appearing, and how to restore them.
 order: 4
-lastUpdated: 2026-02-04
+lastUpdated: 2027-01-02
 ---
 
-If a TV show was scheduled before but no longer shows up in your schedule prompts, it’s usually one of these reasons.
+If a TV show was scheduled before but no longer appears in your schedule or at the top of your homepage, it’s usually one of these reasons.
 
 ## 1) The Show Is Marked Completed or Dropped
 
@@ -21,20 +21,19 @@ Fix:
 
 Read: [Watch Status Explained](/help/tracking/watch-status-explained).
 
-## 2) You Already Watched an Episode Today
+## 2) The Show Is Paused, or You’re Caught Up
 
-WatchThis can hide scheduled “Have you watched this today?” prompts if you’ve already watched an episode of that show today.
+Paused shows keep their schedule but don’t appear on the homepage. Set the show to **Watching** to see it again.
 
-Fix:
+A show you’re caught up on comes back on its scheduled day once there’s a new episode to watch.
 
-- Check the show’s **Schedule** tab to confirm it’s still scheduled.
-- Come back tomorrow (or on the next scheduled day).
+After you watch an episode, the show stays for the rest of the day and is marked **Watched**.
 
-Read: [Mark the Next Episode Watched](/help/tracking/mark-the-next-episode-watched).
+Read: [For You](/help/discover/for-you).
 
 ## 3) The Show Isn’t Scheduled for Today (Timezone Mismatch)
 
-Scheduled prompts are based on your timezone setting.
+The homepage uses your timezone setting to decide which day it is.
 
 Fix:
 

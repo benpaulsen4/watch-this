@@ -5,7 +5,7 @@ order: 4
 lastUpdated: 2027-01-02
 ---
 
-The weekly schedule helps you build a consistent watch routine. Schedule a TV show on certain days, and it appears at the top of your homepage on those days, with a tick to mark the next episode watched.
+The weekly schedule helps you build a consistent watch routine. Schedule a TV show on certain days, and on those days it appears at the top of your homepage while you’re **Watching** or **Planning** it and have an episode to watch, with a tick to mark it watched.
 
 ## Before You Start
 

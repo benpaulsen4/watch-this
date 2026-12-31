@@ -54,7 +54,7 @@ The completion day is `user_content_status.updated_at`. Marking the show complet
 
 ## The Next Episode
 
-`nextEpisode()` says what marking the next episode watched would tick, from stored dates alone. It must follow the same rule as `markNextEpisodeWatched`, which asks TMDB: the first episode after the latest ticked, or S1E1. [next-episode.dbtest.ts](../../src/lib/releases/next-episode.dbtest.ts) runs every case through both.
+`nextEpisode()` says what marking the next episode watched would tick, from stored air dates and the user’s ticks. It must follow the same rule as `markNextEpisodeWatched`, which asks TMDB: the first episode after the latest ticked, or S1E1. [next-episode.dbtest.ts](../../src/lib/releases/next-episode.dbtest.ts) runs every case through both.
 
 It answers `"unknown"` whenever the stored dates cannot say: the latest ticked season is not stored, or nothing follows the latest tick and a gap in the stored seasons comes before a later one. With nothing ticked, season 1 stored without an episode 1 is `"notOut"`.
 

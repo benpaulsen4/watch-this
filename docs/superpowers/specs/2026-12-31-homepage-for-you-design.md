@@ -40,8 +40,8 @@ group it fits.
 
 ### Today's shows
 
-Shows scheduled for this weekday with status Watching or Planning. Today's cards
-also include Paused shows. Completing or dropping a show already clears its
+Shows scheduled for this weekday with status Watching or Planning. The old prompt
+cards also included Paused shows. Completing or dropping a show already clears its
 schedule.
 
 `nextEpisode()` in `src/lib/releases/next-episode.ts` works out what the tick
@@ -212,7 +212,8 @@ card it is a green mark, not a button. An error shows in the same overlay and th
 card stays as it was. To undo a tick, open the show and untick the episode.
 
 The tick sits beside the card's own button, not inside it, so both work with a
-keyboard and a screen reader. After a tick by keyboard, focus goes to the show's card.
+keyboard and a screen reader. After a tick by keyboard, focus goes to the show's
+card, or to Show All when the card moves into the hidden rows.
 
 **Two rows.** The grid's columns decide how many are shown first: 4 on phones, 6 on
 large phones, 8 on tablets, 12 on desktop. "Show All 12" appears only where some
@@ -222,7 +223,7 @@ collapsed on every visit.
 
 **Loading recommendations.** On `due`, the page shows the stored set and starts the
 calculation quietly. Finishing it does not reload the grid. The new set appears the
-next time the grid loads for another reason: a visit, a tick or a closed dialog. On `missing`, placeholder cards fill the grid up to 12 and the
+next time the grid loads for another reason: a visit or a closed dialog, for example. On `missing`, placeholder cards fill the grid up to 12 and the
 page refetches when the calculation finishes. If that fails, the placeholders go.
 
 **States**
@@ -240,8 +241,8 @@ mockup. Its own empty state goes, including the Create List shortcut, which is o
 the Lists page.
 
 **Staying current.** The query refetches when the app is resumed, so it moves on
-after midnight, and after a title's dialog closes or a long press. A tick also
-refreshes Activity.
+after midnight, after a title's dialog closes, and after a long press on a card
+other than today's. A tick also refreshes Activity.
 
 `UpcomingActivityCard` is removed.
 
