@@ -11,7 +11,10 @@ export interface StoredEpisode extends EpisodeNumber {
   airDate: string | null;
 }
 
-/** "unknown" when the episode's season is too old to be stored. */
+/**
+ * "unknown" when the stored dates cannot say, such as when the latest ticked
+ * season is not stored.
+ */
 export type NextEpisode = EpisodeNumber | "notOut" | "unknown";
 
 /**
@@ -30,7 +33,8 @@ export function nextEpisode(
 
   if (!latestTicked) {
     const opening = first(1);
-    if (opening && !isOut(opening)) return "notOut";
+    const hasSeason1 = stored.some((e) => e.season === 1);
+    if (hasSeason1 && (!opening || !isOut(opening))) return "notOut";
     return { season: 1, episode: 1 };
   }
 
@@ -41,6 +45,13 @@ export function nextEpisode(
     .filter((e) => e.episode > latestTicked.episode)
     .sort((a, b) => a.episode - b.episode);
   const next = following ?? first(latestTicked.season + 1);
+  // Old seasons are no longer fetched, so a later one can be stored without it.
+  if (
+    !next &&
+    !stored.some((e) => e.season === latestTicked.season + 1) &&
+    stored.some((e) => e.season > latestTicked.season + 1)
+  )
+    return "unknown";
   if (!next || !isOut(next)) return "notOut";
   return { season: next.season, episode: next.episode };
 }

@@ -143,6 +143,36 @@ const cases: {
     ticked: [[1, 1]],
     next: "unknown",
   },
+  {
+    name: "a hole after the ticked season",
+    episodes: [
+      [1, 1, PAST],
+      [2, 1, PAST],
+      [3, 1, PAST],
+    ],
+    stored: [
+      [1, 1, PAST],
+      [3, 1, PAST],
+    ],
+    ticked: [[1, 1]],
+    next: "unknown",
+  },
+  {
+    name: "nothing ticked and no first episode",
+    episodes: [[1, 2, PAST]],
+    ticked: [],
+    next: "notOut",
+  },
+  {
+    name: "nothing ticked and season 1 not stored",
+    episodes: [
+      [1, 1, PAST],
+      [2, 1, PAST],
+    ],
+    stored: [[2, 1, PAST]],
+    ticked: [],
+    next: "S1E1",
+  },
 ];
 
 describe("getNextEpisodes", () => {
