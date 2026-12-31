@@ -91,6 +91,18 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
 
     const posterRef = useRef<HTMLDivElement>(null);
     const messageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const unreportedRef = useRef(false);
+    const onQuickCompletedRef = useRef(onQuickCompleted);
+
+    useEffect(() => {
+      onQuickCompletedRef.current = onQuickCompleted;
+    });
+
+    const reportCompletion = () => {
+      if (!unreportedRef.current) return;
+      unreportedRef.current = false;
+      onQuickCompletedRef.current?.();
+    };
 
     const completeMovieMutation = useMutation({
       mutationFn: () =>
@@ -126,7 +138,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     // unmounted while the overlay is up - navigating away, or a list re-render
     // after the status change it just made - would otherwise set state on a
     // component that is gone.
-    const dismissOverlayAfter = (delayMs: number, onGone?: () => void) => {
+    const dismissOverlayAfter = (delayMs: number) => {
       if (messageTimeoutRef.current) {
         clearTimeout(messageTimeoutRef.current);
       }
@@ -136,13 +148,15 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           setShowTickAnimation(false);
           setIsOverlayLeaving(false);
           setQuickCompleteMessage("");
-          onGone?.();
+          reportCompletion();
         }, 150);
       }, delayMs);
     };
 
     const handleQuickComplete = async () => {
       if (isQuickCompleting) return;
+      // An earlier message must not dismiss, or report, while this one is out.
+      if (messageTimeoutRef.current) clearTimeout(messageTimeoutRef.current);
       setIsQuickCompleting(true);
       setShowTickAnimation(true);
       setIsOverlayLeaving(false);
@@ -152,7 +166,8 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         } else {
           await completeNextEpisodeMutation.mutateAsync();
         }
-        dismissOverlayAfter(2000, onQuickCompleted);
+        unreportedRef.current = true;
+        dismissOverlayAfter(2000);
       } catch (error) {
         console.error("Quick complete error:", error);
         setQuickCompleteMessage(
@@ -191,6 +206,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         if (messageTimeoutRef.current) {
           clearTimeout(messageTimeoutRef.current);
         }
+        reportCompletion();
       };
     }, []);
 
@@ -348,7 +364,12 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         {/* Beside the card, not in it: a button cannot hold another. */}
         {tick &&
           (tick.done ? (
-            <span className={cn(TICK, "border-green-700 bg-green-700")}>
+            <span
+              className={cn(
+                TICK,
+                "pointer-events-none border-green-700 bg-green-700",
+              )}
+            >
               <Check className="h-5 w-5" aria-hidden />
             </span>
           ) : (

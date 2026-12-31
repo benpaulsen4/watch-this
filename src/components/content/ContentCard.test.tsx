@@ -519,11 +519,99 @@ describe("ContentCard", () => {
       expect(onQuickCompleted).not.toHaveBeenCalled();
     });
 
-    it("has no button once watched", () => {
+    const failed = {
+      ok: false,
+      status: 400,
+      json: async () => ({ error: "Not aired yet", code: "notAired" }),
+    } as Response;
+
+    /** Ticks from the button and waits for the message. */
+    const tickOff = async () => {
+      await userEvent.click(screen.getByRole("button", { name: tick.label }));
+      await screen.findByText("S1E1: Pilot marked as watched!");
+    };
+
+    it("reports a success once when a long press then fails", async () => {
+      const onQuickCompleted = vi.fn();
       renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+        />,
+      );
+      await tickOff();
+      fetchMock.mockResolvedValueOnce(failed);
+      longPress(screen.getByRole("button", { name: /^Silo/ }));
+      expect(await screen.findByText("Not aired yet")).toBeInTheDocument();
+
+      await waitFor(
+        () =>
+          expect(
+            screen.getByRole("button", { name: tick.label }),
+          ).toBeEnabled(),
+        { timeout: 4500 },
+      );
+      expect(onQuickCompleted).toHaveBeenCalledTimes(1);
+    }, 10_000);
+
+    it("waits for a later long press before reporting", async () => {
+      const onQuickCompleted = vi.fn();
+      renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+        />,
+      );
+      await tickOff();
+      let answer!: (response: Response) => void;
+      fetchMock.mockReturnValueOnce(
+        new Promise<Response>((resolve) => (answer = resolve)),
+      );
+      longPress(screen.getByRole("button", { name: /^Silo/ }));
+
+      // Longer than the success's message would have stayed.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 2500)));
+      expect(onQuickCompleted).not.toHaveBeenCalled();
+
+      await act(async () => answer(failed));
+      await waitFor(() => expect(onQuickCompleted).toHaveBeenCalledTimes(1), {
+        timeout: 4500,
+      });
+    }, 10_000);
+
+    it("reports a success to the latest callback if unmounted first", async () => {
+      const client = setupQueryClient();
+      const stale = vi.fn();
+      const latest = vi.fn();
+      const card = (onQuickCompleted: () => void) => (
+        <QueryClientProvider client={client}>
+          <ContentCard
+            content={show}
+            tick={tick}
+            onQuickCompleted={onQuickCompleted}
+          />
+        </QueryClientProvider>
+      );
+      const { rerender, unmount } = render(card(stale));
+      await tickOff();
+      rerender(card(latest));
+      unmount();
+
+      expect(latest).toHaveBeenCalledTimes(1);
+      expect(stale).not.toHaveBeenCalled();
+    });
+
+    it("has no button once watched", () => {
+      const { container } = renderWithQuery(
         <ContentCard content={show} tick={{ ...tick, done: true }} />,
       );
       expect(screen.getAllByRole("button")).toHaveLength(1);
+      // The mark lies over the card, so clicks have to pass through it.
+      expect(
+        container.querySelector(".lucide-check")!.parentElement,
+      ).toHaveClass("pointer-events-none");
     });
 
     it("says when its dialog has closed", async () => {
