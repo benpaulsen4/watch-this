@@ -205,6 +205,39 @@ describe("ForYou", () => {
     expect(getForYou).toHaveBeenCalledTimes(1);
   });
 
+  it("moves ticked shows together, once no card is in use", async () => {
+    const user = fakeTime();
+    renderForYou({
+      items: [
+        today(1, "Bluey"),
+        today(2, "Silo"),
+        today(3, "Taskmaster"),
+        suggestion(4, "Dark"),
+      ],
+    });
+    await screen.findByText("Silo");
+    await user.click(tickOf("Silo"));
+    await later(1000);
+    await user.click(tickOf("Bluey"));
+
+    await later(1500);
+    expect(cards()).toEqual([
+      "Bluey, TV show, Today · S3E6",
+      "Silo, TV show, Watched",
+      "Taskmaster, TV show, Today · S3E6",
+      "Dark, TV show, Recommended",
+    ]);
+
+    await later(1000);
+    expect(cards()).toEqual([
+      "Taskmaster, TV show, Today · S3E6",
+      "Bluey, TV show, Watched",
+      "Silo, TV show, Watched",
+      "Dark, TV show, Recommended",
+    ]);
+    expect(getForYou).toHaveBeenCalledTimes(1);
+  });
+
   it("reloads after a title's dialog closes", async () => {
     renderForYou(
       { items: [suggestion(1, "Dark"), suggestion(2, "Andor")] },
@@ -463,6 +496,24 @@ describe("ForYou", () => {
       expect(
         screen.getByRole("button", { name: "Show All 3" }),
       ).toHaveFocus();
+    });
+
+    it("hands focus to Show All however late the move is", async () => {
+      const user = fakeTime();
+      // A third show stays unwatched, so there is somewhere to move behind.
+      renderForYou({ items: [...items, today(4, "Taskmaster")] });
+      await screen.findByText("Silo");
+      await user.click(tickOf("Bluey"));
+      await later(1000);
+      await user.click(tickOf("Silo"));
+      // Back to the first card, which is not the last to be freed.
+      const bluey = () => screen.getByRole("button", { name: /^Bluey/ });
+      act(() => bluey().focus());
+
+      await later(1500);
+      expect(bluey()).toHaveFocus();
+      await later(1000);
+      expect(screen.getByRole("button", { name: "Show All 4" })).toHaveFocus();
     });
 
     it("leaves focus that has gone elsewhere", async () => {

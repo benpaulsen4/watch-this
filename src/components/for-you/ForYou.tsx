@@ -20,33 +20,46 @@ import { useRecommendationCalculation } from "./useRecommendationCalculation";
 const keyOf = ({ content }: ForYouItem) =>
   `${content.contentType}:${content.tmdbId}`;
 
-/** Turns the card green and moves it behind today's unwatched shows. */
+/** Turns the card green where it is. */
 function markWatched(items: ForYouItem[], key: string): ForYouItem[] {
-  const ticked = items.find((item) => keyOf(item) === key);
-  if (ticked?.kind !== "today" || ticked.watched) return items;
+  return items.map((item) =>
+    keyOf(item) === key && item.kind === "today"
+      ? { ...item, watched: true, episode: null }
+      : item,
+  );
+}
+
+/**
+ * Puts today's watched shows behind the unwatched ones, by title as the server
+ * does. Null if they are there already.
+ */
+function moveWatchedBack(items: ForYouItem[]): ForYouItem[] | null {
   const todays = (watched: boolean) =>
-    items.filter(
-      (item) =>
-        item.kind === "today" && item !== ticked && item.watched === watched,
-    );
-  const watched = [
-    ...todays(true),
-    { ...ticked, watched: true, episode: null },
-  ].sort((a, b) => a.content.title.localeCompare(b.content.title));
-  return [
+    items.filter((item) => item.kind === "today" && item.watched === watched);
+  const moved = [
     ...todays(false),
-    ...watched,
+    ...todays(true).sort((a, b) =>
+      a.content.title.localeCompare(b.content.title),
+    ),
     ...items.filter((item) => item.kind !== "today"),
   ];
+  return moved.some((item, index) => item !== items[index]) ? moved : null;
 }
 
 export function ForYou() {
   const queryClient = useQueryClient();
   const headingRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const focusedTickRef = useRef<Element | null>(null);
+  const focusedRef = useRef<Element | null>(null);
+  const moveTicked = () => {
+    const old = queryClient.getQueryData<ForYouResponse>(FOR_YOU_KEY);
+    const items = old && moveWatchedBack(old.items);
+    if (!items) return;
+    focusedRef.current = document.activeElement;
+    queryClient.setQueryData<ForYouResponse>(FOR_YOU_KEY, { ...old, items });
+  };
   const { refresh, setBusy, refetchOnWindowFocus, refetchOnReconnect } =
-    useHoldWhileInUse();
+    useHoldWhileInUse(moveTicked);
   const {
     data,
     dataUpdatedAt,
@@ -62,17 +75,18 @@ export function ForYou() {
 
   const isPreparing = useRecommendationCalculation(data, dataUpdatedAt, refresh);
 
-  // A ticked card can move into the hidden rows and take focus with it.
+  // A card can move into the hidden rows and take focus with it.
   useEffect(() => {
-    const focused = focusedTickRef.current;
-    focusedTickRef.current = null;
+    // Not until the move is on screen: the tick's own render can come after it.
+    if (!data || moveWatchedBack(data.items)) return;
+    const focused = focusedRef.current;
+    focusedRef.current = null;
     if (focused?.checkVisibility?.() === false) toggleRef.current?.focus();
   }, [data]);
 
-  const onWatched = (item: ForYouItem, focused: Element | null) => {
+  const onWatched = (item: ForYouItem) => {
     void queryClient.invalidateQueries({ queryKey: ["activity", "feed"] });
     if (item.kind !== "today") return refresh();
-    if (!item.watched) focusedTickRef.current = focused;
     // Not reloaded: finishing a show clears its schedule, and its card would go.
     queryClient.setQueryData<ForYouResponse>(
       FOR_YOU_KEY,
@@ -118,7 +132,7 @@ export function ForYou() {
                 key={keyOf(item)}
                 item={item}
                 index={index}
-                onWatched={(focused) => void onWatched(item, focused)}
+                onQuickCompleted={() => void onWatched(item)}
                 onDetailsClosed={() => void refresh()}
                 onBusyChange={(busy) => setBusy(keyOf(item), busy)}
               />

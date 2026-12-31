@@ -5,8 +5,11 @@ import { refetchOnResume } from "@/lib/refetch-on-resume";
 
 import { FOR_YOU_KEY } from "./query-key";
 
-/** Holds back reloads of For You while any card is in use. */
-export function useHoldWhileInUse() {
+/**
+ * Holds back reloads of For You while any card is in use. `onAllFree` runs
+ * when the last one is freed, ahead of any reload that was wanted.
+ */
+export function useHoldWhileInUse(onAllFree: () => void) {
   const queryClient = useQueryClient();
   const busy = useRef(new Set<string>());
   const wanted = useRef(false);
@@ -30,7 +33,9 @@ export function useHoldWhileInUse() {
       return;
     }
     busy.current.delete(key);
-    if (busy.current.size === 0 && wanted.current) {
+    if (busy.current.size > 0) return;
+    onAllFree();
+    if (wanted.current) {
       wanted.current = false;
       void refresh();
     }

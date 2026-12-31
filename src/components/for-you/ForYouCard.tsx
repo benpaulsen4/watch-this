@@ -1,7 +1,6 @@
 "use client";
 
 import { Calendar, Check, Sparkles, Tv } from "lucide-react";
-import { useRef } from "react";
 
 import {
   type CardStrip,
@@ -40,21 +39,13 @@ function stripOf(item: ForYouItem): CardStrip {
 
 interface ForYouCardProps extends Pick<
   ContentCardProps,
-  "onDetailsClosed" | "onBusyChange"
+  "onQuickCompleted" | "onDetailsClosed" | "onBusyChange"
 > {
   item: ForYouItem;
   index: number;
-  /** `ContentCard`'s `onQuickCompleted`, with what had focus in this card. */
-  onWatched: (focused: Element | null) => void;
 }
 
-export function ForYouCard({
-  item,
-  index,
-  onWatched,
-  ...callbacks
-}: ForYouCardProps) {
-  const ref = useRef<HTMLDivElement>(null);
+export function ForYouCard({ item, index, ...callbacks }: ForYouCardProps) {
   const tick =
     item.kind === "today"
       ? {
@@ -66,7 +57,6 @@ export function ForYouCard({
   return (
     // This lifts instead of the card, so that the tick moves with it.
     <div
-      ref={ref}
       className="card-in relative min-w-0 transition-transform hover:-translate-y-1"
       style={{ "--i": index } as React.CSSProperties}
     >
@@ -77,10 +67,6 @@ export function ForYouCard({
         strip={stripOf(item)}
         tick={tick}
         {...callbacks}
-        onQuickCompleted={() => {
-          const focused = document.activeElement;
-          onWatched(ref.current?.contains(focused) ? focused : null);
-        }}
       />
     </div>
   );
