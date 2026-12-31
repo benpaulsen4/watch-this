@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { EntryPosters } from "./EntryPosters";
@@ -20,8 +20,28 @@ describe("EntryPosters", () => {
     expect(container.querySelectorAll("img")).toHaveLength(shown);
   });
 
-  it("is hidden from screen readers", () => {
-    render(<EntryPosters posterPaths={paths} phone="row" />);
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-  });
+  it.each(["row", "fill"] as const)(
+    "is hidden from screen readers in the %s layout",
+    (phone) => {
+      const { container } = render(
+        <EntryPosters posterPaths={paths} phone={phone} />,
+      );
+      expect(container.firstElementChild).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+    },
+  );
+
+  it.each(["row", "fill"] as const)(
+    "gives a single poster one narrower column from md, in the %s layout",
+    (phone) => {
+      const { container } = render(
+        <EntryPosters posterPaths={paths.slice(0, 1)} phone={phone} />,
+      );
+      const grid = container.querySelector("img")!.closest(".grid");
+      expect(grid).toHaveClass("md:grid-cols-1", "md:max-w-52");
+      expect(grid).not.toHaveClass("md:grid-cols-2", "md:max-w-104");
+    },
+  );
 });

@@ -15,6 +15,8 @@ interface EntryPostersProps {
 
 const DESKTOP =
   "md:grid md:h-auto md:max-w-104 md:min-w-0 md:flex-1 md:auto-rows-auto md:grid-cols-2 md:gap-4";
+// A lone poster would otherwise sit in the left half of the two columns.
+const DESKTOP_SINGLE = "md:max-w-52 md:grid-cols-1";
 
 /** Decoration, so hidden from screen readers. */
 export function EntryPosters({ posterPaths, phone }: EntryPostersProps) {
@@ -34,7 +36,11 @@ export function EntryPosters({ posterPaths, phone }: EntryPostersProps) {
       />
     </div>
   ));
-  return <PosterFrame phone={phone}>{posters}</PosterFrame>;
+  return (
+    <PosterFrame phone={phone} single={count === 1}>
+      {posters}
+    </PosterFrame>
+  );
 }
 
 export function EntryPostersSkeleton({ phone }: Pick<EntryPostersProps, "phone">) {
@@ -52,9 +58,11 @@ export function EntryPostersSkeleton({ phone }: Pick<EntryPostersProps, "phone">
 
 function PosterFrame({
   phone,
+  single = false,
   children,
 }: {
   phone: PhoneLayout;
+  single?: boolean;
   children: React.ReactNode;
 }) {
   if (phone !== "fill") {
@@ -66,6 +74,7 @@ function PosterFrame({
           phone === "row"
             ? "grid grid-cols-4 gap-2 *:aspect-2/3 md:grid-cols-2"
             : "hidden",
+          single && DESKTOP_SINGLE,
         )}
       >
         {children}
@@ -82,6 +91,7 @@ function PosterFrame({
           className={cn(
             DESKTOP,
             "grid h-full auto-rows-fr grid-cols-2 gap-3 max-md:[@container(max-height:19rem)]:*:nth-[n+3]:hidden max-md:[@container(max-height:7rem)]:hidden",
+            single && DESKTOP_SINGLE,
           )}
         >
           {children}
