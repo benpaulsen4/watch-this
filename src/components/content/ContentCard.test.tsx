@@ -643,5 +643,45 @@ describe("ContentCard", () => {
       );
       expect(onDetailsClosed).toHaveBeenCalledTimes(1);
     });
+
+    it("says it is busy while its dialog is open", async () => {
+      const onBusyChange = vi.fn();
+      renderWithQuery(
+        <ContentCard content={show} onBusyChange={onBusyChange} />,
+      );
+      expect(onBusyChange).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: /^Silo/ }));
+      await waitFor(() => expect(onBusyChange.mock.calls).toEqual([[true]]));
+      await userEvent.click(
+        await screen.findByRole("button", { name: /close/i }),
+      );
+      await waitFor(() =>
+        expect(onBusyChange.mock.calls).toEqual([[true], [false]]),
+      );
+    });
+
+    it("is busy from a tick until its message has gone", async () => {
+      const onBusyChange = vi.fn();
+      renderWithQuery(
+        <ContentCard content={show} tick={tick} onBusyChange={onBusyChange} />,
+      );
+      await tickOff();
+      await screen.findByText(/marked as watched/);
+      expect(onBusyChange.mock.calls).toEqual([[true]]);
+      await waitFor(
+        () => expect(onBusyChange.mock.calls).toEqual([[true], [false]]),
+        { timeout: 3500 },
+      );
+    });
+
+    it("says it is free if unmounted while busy", async () => {
+      const onBusyChange = vi.fn();
+      const { unmount } = renderWithQuery(
+        <ContentCard content={show} tick={tick} onBusyChange={onBusyChange} />,
+      );
+      await tickOff();
+      unmount();
+      expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
+    });
   });
 });

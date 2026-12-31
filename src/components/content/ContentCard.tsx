@@ -57,6 +57,8 @@ export interface ContentCardProps extends Omit<
   /** Marked watched from the card. Runs once the message has gone. */
   onQuickCompleted?: () => void;
   onDetailsClosed?: () => void;
+  /** True while its dialog or quick-complete message is up. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
@@ -75,6 +77,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       tick,
       onQuickCompleted,
       onDetailsClosed,
+      onBusyChange,
       ...props
     },
     ref,
@@ -94,9 +97,20 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     const unreportedRef = useRef(false);
     const onQuickCompletedRef = useRef(onQuickCompleted);
 
+    const onBusyChangeRef = useRef(onBusyChange);
+
     useEffect(() => {
       onQuickCompletedRef.current = onQuickCompleted;
+      onBusyChangeRef.current = onBusyChange;
     });
+
+    const isBusy = isModalOpen || showTickAnimation;
+    // The cleanup also covers a card that is unmounted while busy.
+    useEffect(() => {
+      if (!isBusy) return;
+      onBusyChangeRef.current?.(true);
+      return () => onBusyChangeRef.current?.(false);
+    }, [isBusy]);
 
     const reportCompletion = () => {
       if (!unreportedRef.current) return;
