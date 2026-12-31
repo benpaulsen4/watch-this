@@ -224,6 +224,19 @@ describe("getForYou", () => {
     expect(await lines()).toEqual(["Dune: like null"]);
   });
 
+  it.each(["paused", "completed"] as const)(
+    "says something is like a %s title",
+    async (status) => {
+      await addTitle(1, "tv", "Severance");
+      await follow(user.id, 1, "tv", status);
+      await addTitle(2, "tv", "Dark");
+      await recommendations([
+        { tmdbId: 2, contentType: "tv", like: { tmdbId: 1, contentType: "tv" } },
+      ]);
+      expect(await lines()).toEqual(["Dark: like Severance"]);
+    },
+  );
+
   it("does not say something is like a title since dropped", async () => {
     await addTitle(1, "tv", "Severance");
     await follow(user.id, 1, "tv", "dropped");
