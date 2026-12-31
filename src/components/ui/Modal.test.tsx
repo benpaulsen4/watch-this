@@ -41,6 +41,27 @@ describe("Modal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("has a back button only when there is somewhere to go back to", async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Modal isOpen onClose={onClose} title="Second view" onBack={onBack}>
+        Content
+      </Modal>,
+    );
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(
+      <Modal isOpen onClose={onClose} title="First view">
+        Content
+      </Modal>,
+    );
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
   it("does not render when closed", () => {
     render(
       <Modal isOpen={false} onClose={() => {}}>
