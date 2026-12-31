@@ -128,7 +128,7 @@ describe("ShareListModal for the owner", () => {
 
   it("adds someone by username", async () => {
     answers["POST /api/lists/l1/collaborators"] = json({ message: "" });
-    show();
+    const { onMembersChange } = show();
     const input = screen.getByRole("textbox", { name: "Username" });
     await pick(/^Access$|Access Can|Can edit Access/, "Can view");
     await userEvent.type(input, " theo {Enter}");
@@ -139,6 +139,7 @@ describe("ShareListModal for the owner", () => {
       permissionLevel: "viewer",
     });
     await waitFor(() => expect(sent(MEMBERS)).toHaveLength(2));
+    expect(onMembersChange).toHaveBeenCalled();
   });
 
   it("says why someone could not be added, until the name changes", async () => {
@@ -169,17 +170,53 @@ describe("ShareListModal for the owner", () => {
   });
 
   it.each([
-    [true, 1],
-    [false, 0],
-  ])("removes someone only if confirmed (%s)", async (confirmed, removals) => {
-    answers[`DELETE ${ONE_MEMBER}`] = json({ message: "" });
-    const ask = vi.spyOn(window, "confirm").mockReturnValue(confirmed);
+    ["removes them", 200, { message: "" }],
+    ["finds they already left", 404, { error: "Gone", code: "notFound" }],
+  ])("asks, then %s", async (_how, status, body) => {
+    answers[`DELETE ${ONE_MEMBER}`] = json(body, status);
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const { onMembersChange } = show();
+    await row("mika");
+    answers[MEMBERS] = json({ collaborators: [] });
+    await pick(/Access for mika/, "Remove");
+
+    expect(ask).toHaveBeenCalledWith("Remove mika from this list?");
+    await waitFor(() => expect(screen.queryByText("mika")).toBeNull());
+    expect(onMembersChange).toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Their row is gone, and the menu that had focus with it.
+    expect(
+      screen.getByRole("region", { name: "People with Access" }),
+    ).toHaveFocus();
+  });
+
+  it("removes nobody if they change their mind", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
     show();
     await pick(/Access for mika/, "Remove");
-    expect(ask).toHaveBeenCalledWith("Remove mika from this list?");
-    await waitFor(() =>
-      expect(sent(`DELETE ${ONE_MEMBER}`)).toHaveLength(removals),
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent(`DELETE ${ONE_MEMBER}`)).toHaveLength(0);
+  });
+
+  it("warns that active links could bring someone back", async () => {
+    answers[INVITES] = json({ invites: [invite] });
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    show();
+    await screen.findByText("Active Invite Links");
+    await pick(/Access for mika/, "Remove");
+    expect(ask).toHaveBeenCalledWith(
+      "Remove mika from this list? Active invite links still work, so revoke any they could use to come back.",
     );
+  });
+
+  it("keeps focus on the menu while someone's access is changing", async () => {
+    answers[`PUT ${ONE_MEMBER}`] = () => new Promise<Response>(() => undefined);
+    show();
+    await pick(/Access for mika/, "Can view");
+    // Hidden from the page while the options are open.
+    const menu = await screen.findByRole("button", { name: /Access for mika/ });
+    await waitFor(() => expect(menu).toHaveFocus());
+    expect(menu).toHaveTextContent("Can view");
   });
 
   it("explains a change that failed", async () => {
@@ -226,10 +263,11 @@ describe("ShareListModal invite links", () => {
   });
 
   it("makes a link, shows it, and lists it on going back", async () => {
-    answers["POST /api/lists/l1/invites"] = json(
-      { invite: { ...invite, maxUses: 1, uses: 0 } },
-      201,
-    );
+    const created = { ...invite, maxUses: 1, uses: 0 };
+    answers["POST /api/lists/l1/invites"] = () => {
+      answers[INVITES] = json({ invites: [created] });
+      return Response.json({ invite: created }, { status: 201 });
+    };
     show();
     await userEvent.click(
       screen.getByRole("button", { name: /Create an Invite Link/ }),
@@ -267,13 +305,78 @@ describe("ShareListModal invite links", () => {
 
   it("returns to the main view, without the link, once revoked", async () => {
     answers[INVITES] = json({ invites: [invite] });
-    answers["DELETE /api/lists/l1/invites/i1"] = json({ message: "" });
+    answers["DELETE /api/lists/l1/invites/i1"] = () => {
+      answers[INVITES] = json({ invites: [] });
+      return Response.json({ message: "" });
+    };
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Show" }));
     await userEvent.click(screen.getByRole("button", { name: "Revoke Link" }));
 
     expect(await screen.findByText("People with Access")).toBeInTheDocument();
     expect(screen.queryByText("Active Invite Links")).toBeNull();
+  });
+
+  it.each(["revoked here", "gone from the server"])(
+    "stops checking for joins once the link is %s",
+    async (how) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      answers[INVITES] = json({ invites: [invite] });
+      answers["DELETE /api/lists/l1/invites/i1"] = json({ message: "" });
+      show();
+      await user.click(await screen.findByRole("button", { name: "Show" }));
+      answers[INVITES] = json({ invites: [] });
+      if (how === "revoked here") {
+        await user.click(screen.getByRole("button", { name: "Revoke Link" }));
+      } else {
+        await act(() => vi.advanceTimersByTimeAsync(5000));
+      }
+      await screen.findByText("People with Access");
+
+      const before = calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(calls).toHaveLength(before);
+    },
+  );
+
+  it("shows every link after making one when the first load failed", async () => {
+    answers[INVITES] = json({ error: "Something broke" }, 500);
+    const created = { ...invite, id: "i2", uses: 0 };
+    answers["POST /api/lists/l1/invites"] = json({ invite: created }, 201);
+    show();
+    await screen.findByRole("alert");
+    answers[INVITES] = json({ invites: [invite, created] });
+    await userEvent.click(
+      screen.getByRole("button", { name: /Create an Invite Link/ }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Create Link" }));
+    await screen.findByRole("textbox", { name: "Invite link" });
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "Show" })).toHaveLength(2),
+    );
+    expect(
+      screen.getAllByRole("button", { name: "Show" })[0],
+    ).toHaveAccessibleDescription(/2 of 5 joined.*Can edit/);
+  });
+
+  it("stays on the main view if they went back before the link was made", async () => {
+    let finish!: () => void;
+    answers["POST /api/lists/l1/invites"] = () =>
+      new Promise<Response>((resolve) => {
+        finish = () => resolve(Response.json({ invite }, { status: 201 }));
+      });
+    show();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Create an Invite Link/ }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Create Link" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    answers[INVITES] = json({ invites: [invite] });
+    finish();
+    expect(await screen.findByRole("button", { name: "Show" })).toBeInTheDocument();
+    expect(screen.getByText("People with Access")).toBeInTheDocument();
   });
 
   it("starts from the main view each time it opens", async () => {
@@ -309,6 +412,19 @@ describe("ShareListModal public link", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Something broke");
     expect(control).toBeChecked();
     expect(onPublicChange).not.toHaveBeenCalled();
+  });
+
+  it("remembers a save in progress when the view changes", async () => {
+    answers["PUT /api/lists/l1"] = () => new Promise<Response>(() => undefined);
+    show();
+    await userEvent.click(screen.getByRole("switch", { name: "Public Link" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /Create an Invite Link/ }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    const control = screen.getByRole("switch", { name: "Public Link" });
+    expect(control).toBeChecked();
+    expect(control).toBeDisabled();
   });
 
   it("shows the link while it is on", () => {
@@ -350,6 +466,9 @@ describe("ShareListModal for a member", () => {
     await userEvent.click(screen.getByRole("button", { name: "Leave List" }));
     expect(ask).toHaveBeenCalledWith('Leave "Friday movie night"?');
     await waitFor(() => expect(onLeft).toHaveBeenCalled());
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Until the next page shows.
+    expect(screen.queryByRole("button", { name: "Leave List" })).toBeNull();
   });
 
   it("stays if they change their mind", async () => {

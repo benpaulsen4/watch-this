@@ -47,7 +47,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
   };
 
   const leavePage = () => {
-    router.push("/lists");
+    router.replace("/lists");
   };
 
   return (

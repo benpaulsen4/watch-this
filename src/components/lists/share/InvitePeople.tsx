@@ -20,10 +20,11 @@ export const ROLE_OPTIONS = [
 
 interface InvitePeopleProps {
   listId: string;
+  onAdded: () => void;
   onNewInvite: () => void;
 }
 
-export function InvitePeople({ listId, onNewInvite }: InvitePeopleProps) {
+export function InvitePeople({ listId, onAdded, onNewInvite }: InvitePeopleProps) {
   const queryClient = useQueryClient();
   const [username, setUsername] = useState("");
   const [permissionLevel, setPermissionLevel] = useState<PermissionLevelEnum>(
@@ -37,6 +38,7 @@ export function InvitePeople({ listId, onNewInvite }: InvitePeopleProps) {
       }),
     onSuccess: () => {
       setUsername("");
+      onAdded();
       return queryClient.invalidateQueries({
         queryKey: ["lists", listId, "collaborators"],
       });

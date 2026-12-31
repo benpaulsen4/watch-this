@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useId, useRef } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -11,6 +12,7 @@ import type { PermissionLevelEnum } from "@/lib/db/schema";
 import * as listsApi from "@/lib/lists/contract";
 import type { Collaborator, MemberList } from "@/lib/lists/types";
 
+import { ignoreNotFound } from "./ignoreNotFound";
 import { ROLE_OPTIONS } from "./InvitePeople";
 import { ROLE_LABELS } from "./wording";
 
@@ -21,26 +23,44 @@ interface PeopleWithAccessProps {
   /** Undefined until they have loaded. */
   members?: Collaborator[];
   error: unknown;
+  hasActiveInvites: boolean;
+  onRemoved: () => void;
 }
 
 export function PeopleWithAccess({
   list,
   members,
   error,
+  hasActiveInvites,
+  onRemoved,
 }: PeopleWithAccessProps) {
   const user = useUser();
   const queryClient = useQueryClient();
+  const titleId = useId();
+  const section = useRef<HTMLElement>(null);
   const change = useMutation({
-    mutationFn: ({ userId, to }: { userId: string; to: string }) => {
+    mutationFn: ({
+      userId,
+      to,
+    }: {
+      userId: string;
+      to: string;
+    }): Promise<unknown> => {
       const params = { id: list.id, userId };
       return to === REMOVE
-        ? api(listsApi.deleteListCollaborator, { params })
+        ? ignoreNotFound(api(listsApi.deleteListCollaborator, { params }))
         : api(listsApi.updateListCollaborator, {
             params,
             body: { permissionLevel: to as PermissionLevelEnum },
           });
     },
-    // Also after a failure, which can mean they had already left.
+    onSuccess: (_data, { to }) => {
+      if (to !== REMOVE) return;
+      onRemoved();
+      // The menu that had focus is about to go.
+      section.current?.focus();
+    },
+    // Awaited, so the menu keeps the new choice until the answer shows it.
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: ["lists", list.id, "collaborators"],
@@ -52,15 +72,35 @@ export function PeopleWithAccess({
       ? errorMessage(error, "Failed to load the people on this list")
       : null;
 
-  const choose = ({ userId, username, permissionLevel }: Collaborator, to: string) => {
-    if (to === permissionLevel) return;
-    if (to === REMOVE && !confirm(`Remove ${username} from this list?`)) return;
-    change.mutate({ userId, to });
+  const shownAccess = ({ userId, permissionLevel }: Collaborator) =>
+    change.isPending &&
+    change.variables.userId === userId &&
+    change.variables.to !== REMOVE
+      ? change.variables.to
+      : permissionLevel;
+
+  const choose = (member: Collaborator, to: string) => {
+    // Not a disabled menu, which would lose keyboard focus.
+    if (change.isPending || to === member.permissionLevel) return;
+    if (to === REMOVE) {
+      const warning = hasActiveInvites
+        ? " Active invite links still work, so revoke any they could use to come back."
+        : "";
+      if (!confirm(`Remove ${member.username} from this list?${warning}`)) return;
+    }
+    change.mutate({ userId: member.userId, to });
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-medium text-gray-200">People with Access</h3>
+    <section
+      ref={section}
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      className="flex flex-col gap-3 outline-none"
+    >
+      <h3 id={titleId} className="text-sm font-medium text-gray-200">
+        People with Access
+      </h3>
       {failure && (
         <p role="alert" className="text-sm text-red-400">
           {failure}
@@ -86,8 +126,7 @@ export function PeopleWithAccess({
                 className="w-30"
                 ariaLabel={`Access for ${member.username}`}
                 options={[...ROLE_OPTIONS, { key: REMOVE, label: "Remove" }]}
-                selectedKey={member.permissionLevel}
-                isDisabled={change.isPending}
+                selectedKey={shownAccess(member)}
                 onSelectionChange={(key) => key && choose(member, String(key))}
               />
             ) : (

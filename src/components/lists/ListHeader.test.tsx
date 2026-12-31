@@ -48,7 +48,7 @@ function hideLabelsBelowSmBreakpoint() {
 }
 
 describe("ListHeader", () => {
-  const mockRouter = { push: vi.fn(), refresh: vi.fn() };
+  const mockRouter = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 
   const initialList = {
     access: "owner",
@@ -123,7 +123,7 @@ describe("ListHeader", () => {
     render(<ListHeader initialList={initialList as any} />);
     await userEvent.click(screen.getByRole("button", { name: "Share" }));
     await userEvent.click(screen.getByRole("button", { name: "Leave" }));
-    expect(mockRouter.push).toHaveBeenCalledWith("/lists");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/lists");
   });
 
   it("opens the Share dialog", async () => {
@@ -246,6 +246,6 @@ describe("ListHeader", () => {
     // Trigger delete
     await user.click(screen.getByRole("button", { name: /delete/i }));
 
-    expect(mockRouter.push).toHaveBeenCalledWith("/lists");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/lists");
   });
 });

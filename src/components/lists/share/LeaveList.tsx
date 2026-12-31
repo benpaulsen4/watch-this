@@ -5,9 +5,11 @@ import { LogOut } from "lucide-react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
-import { api, errorMessage, isApiError } from "@/lib/api/client";
+import { api, errorMessage } from "@/lib/api/client";
 import { deleteListCollaborator } from "@/lib/lists/contract";
 import type { MemberList } from "@/lib/lists/types";
+
+import { ignoreNotFound } from "./ignoreNotFound";
 
 interface LeaveListProps {
   list: MemberList;
@@ -17,15 +19,12 @@ interface LeaveListProps {
 export function LeaveList({ list, onLeft }: LeaveListProps) {
   const user = useUser();
   const leave = useMutation({
+    // The owner can remove them first.
     mutationFn: (userId: string) =>
-      api(deleteListCollaborator, { params: { id: list.id, userId } }),
+      ignoreNotFound(
+        api(deleteListCollaborator, { params: { id: list.id, userId } }),
+      ),
     onSuccess: onLeft,
-    onError: (error) => {
-      // The owner removed them first.
-      if (isApiError(error, deleteListCollaborator) && error.code === "notFound") {
-        onLeft();
-      }
-    },
   });
 
   return (
@@ -36,11 +35,12 @@ export function LeaveList({ list, onLeft }: LeaveListProps) {
         </p>
       )}
       <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-gray-400">
+        <p className="min-w-0 text-xs wrap-anywhere text-gray-400">
           Only {list.ownerUsername} can invite people.
         </p>
         <Button
           variant="destructive"
+          className="flex-none"
           disabled={!user}
           loading={leave.isPending || leave.isSuccess}
           onClick={() => {

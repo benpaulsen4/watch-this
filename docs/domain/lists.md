@@ -148,7 +148,7 @@ Service: [invites.ts](../../src/lib/lists/invites.ts). Tables: `list_invites` an
 
 - While the Invite Link view is showing, members and invites are refetched every 5 seconds, so the owner sees someone join after scanning the code.
 - The public switch saves at once and sends only `isPublic`. The List Settings edit form does not send `isPublic`, so saving an old form cannot undo it. The create form still has the switch.
-- If the number of members changed, closing the dialog refreshes the page.
+- Adding or removing someone refreshes the page behind the dialog. So does closing it, if someone joined or left meanwhile.
 
 ## Flows
 

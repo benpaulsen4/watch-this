@@ -11,19 +11,26 @@ import { CopyLink } from "./CopyLink";
 const publicUrl = (listId: string) =>
   `${window.location.origin}/lists/${listId}`;
 
-interface PublicLinkProps {
-  listId: string;
-  isPublic: boolean;
-  onChange: (isPublic: boolean) => void;
-}
-
-/** The owner's switch. It saves at once, and shows the link while it is on. */
-export function PublicLink({ listId, isPublic, onChange }: PublicLinkProps) {
-  const save = useMutation({
+/** Held by the dialog, so changing view does not forget a save in progress. */
+export function usePublicLink(
+  listId: string,
+  onChange: (isPublic: boolean) => void,
+) {
+  return useMutation({
     mutationFn: (next: boolean) =>
       api(updateList, { params: { id: listId }, body: { isPublic: next } }),
     onSuccess: ({ list }) => onChange(list.isPublic),
   });
+}
+
+interface PublicLinkProps {
+  listId: string;
+  isPublic: boolean;
+  save: ReturnType<typeof usePublicLink>;
+}
+
+/** The owner's switch. It saves at once, and shows the link while it is on. */
+export function PublicLink({ listId, isPublic, save }: PublicLinkProps) {
   const shown = save.isPending ? save.variables : isPublic;
 
   return (

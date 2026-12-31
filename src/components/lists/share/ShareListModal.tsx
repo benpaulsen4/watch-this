@@ -14,7 +14,7 @@ import { InvitePeople } from "./InvitePeople";
 import { LeaveList } from "./LeaveList";
 import { NewInvite } from "./NewInvite";
 import { PeopleWithAccess } from "./PeopleWithAccess";
-import { PublicLink, PublicLinkForMember } from "./PublicLink";
+import { PublicLink, PublicLinkForMember, usePublicLink } from "./PublicLink";
 import { ROLE_LABELS } from "./wording";
 
 const REFRESH_MS = 5000;
@@ -42,7 +42,8 @@ export function ShareListModal({
 }: ShareListModalProps) {
   const isOwner = list.access === "owner";
   const queryClient = useQueryClient();
-  const [chosenView, setView] = useState<View>(MAIN);
+  const [view, setView] = useState<View>(MAIN);
+  const savePublic = usePublicLink(list.id, onPublicChange);
 
   // Reset on opening, so the closing animation keeps the view it had.
   const [wasOpen, setWasOpen] = useState(isOpen);
@@ -52,7 +53,7 @@ export function ShareListModal({
   }
 
   // Someone may be scanning the code in person, so their joining shows up.
-  const refetchInterval = chosenView.name === "invite" && REFRESH_MS;
+  const refetchInterval = view.name === "invite" && REFRESH_MS;
   const membersQuery = useQuery({
     queryKey: ["lists", list.id, "collaborators"],
     enabled: isOpen,
@@ -73,6 +74,7 @@ export function ShareListModal({
       api(listsApi.listInvites, { params: { id: list.id } }, { signal }),
   });
   const invites = invitesQuery.data?.invites ?? [];
+  const activeInvites = invites.filter(({ uses, maxUses }) => uses < maxUses);
 
   const changeInvites = async (change: (before: ListInvite[]) => ListInvite[]) => {
     // An answer already on its way would undo the change.
@@ -80,13 +82,14 @@ export function ShareListModal({
     queryClient.setQueryData<{ invites: ListInvite[] }>(invitesKey, (data) => ({
       invites: change(data?.invites ?? []),
     }));
+    // The list changed here can have been incomplete.
+    void queryClient.invalidateQueries({ queryKey: invitesKey });
   };
 
-  // A link that expired or was revoked elsewhere has nothing left to show.
   const invite =
-    chosenView.name === "invite" &&
-    invites.find(({ id }) => id === chosenView.id);
-  const view = chosenView.name === "invite" && !invite ? MAIN : chosenView;
+    view.name === "invite" && invites.find(({ id }) => id === view.id);
+  // Revoked, here or elsewhere, or expired: nothing is left to show.
+  if (view.name === "invite" && !invite) setView(MAIN);
 
   const content = useRef<HTMLDivElement>(null);
   const focusedView = useRef(view.name);
@@ -136,7 +139,10 @@ export function ShareListModal({
             listId={list.id}
             onCreated={async (created) => {
               await changeInvites((before) => [...before, created]);
-              setView({ name: "invite", id: created.id });
+              // Unless they went back while it was being made.
+              setView((now) =>
+                now.name === "new" ? { name: "invite", id: created.id } : now,
+              );
             }}
           />
         )}
@@ -159,6 +165,7 @@ export function ShareListModal({
             {isOwner && (
               <InvitePeople
                 listId={list.id}
+                onAdded={onMembersChange}
                 onNewInvite={() => setView({ name: "new" })}
               />
             )}
@@ -166,6 +173,8 @@ export function ShareListModal({
               list={list}
               members={membersQuery.data?.collaborators}
               error={membersQuery.error}
+              hasActiveInvites={activeInvites.length > 0}
+              onRemoved={onMembersChange}
             />
             {invitesQuery.isError && (
               <p role="alert" className="text-sm text-red-400">
@@ -176,14 +185,14 @@ export function ShareListModal({
               </p>
             )}
             <ActiveInvites
-              invites={invites}
+              invites={activeInvites}
               onShow={({ id }) => setView({ name: "invite", id })}
             />
             {isOwner ? (
               <PublicLink
                 listId={list.id}
                 isPublic={list.isPublic}
-                onChange={onPublicChange}
+                save={savePublic}
               />
             ) : (
               <>

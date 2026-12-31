@@ -5,11 +5,12 @@ import { Share } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import QRCode from "@/components/ui/QRCode";
-import { api, errorMessage, isApiError } from "@/lib/api/client";
+import { api, errorMessage } from "@/lib/api/client";
 import { revokeInvite } from "@/lib/lists/contract";
 import type { ListInvite } from "@/lib/lists/types";
 
 import { CopyLink } from "./CopyLink";
+import { ignoreNotFound } from "./ignoreNotFound";
 import { expiresText, joinedText } from "./wording";
 
 interface InviteLinkProps {
@@ -27,14 +28,10 @@ export function InviteLink({
 }: InviteLinkProps) {
   const revoke = useMutation({
     mutationFn: () =>
-      api(revokeInvite, { params: { id: listId, inviteId: invite.id } }),
+      ignoreNotFound(
+        api(revokeInvite, { params: { id: listId, inviteId: invite.id } }),
+      ),
     onSuccess: onRevoked,
-    onError: (error) => {
-      // Already gone, which is what they asked for.
-      if (isApiError(error, revokeInvite) && error.code === "notFound") {
-        onRevoked();
-      }
-    },
   });
 
   // Only this dialog renders it, which never happens on the server.
