@@ -39,7 +39,7 @@ function stripOf(item: ForYouItem): CardStrip {
 
 interface ForYouCardProps extends Pick<
   ContentCardProps,
-  "onQuickCompleted" | "onDetailsClosed"
+  "onQuickCompleted" | "onDetailsClosed" | "onBusyChange"
 > {
   item: ForYouItem;
   index: number;

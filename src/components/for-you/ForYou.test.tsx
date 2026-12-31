@@ -1,5 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -79,6 +84,9 @@ describe("ForYou", () => {
     });
   });
   afterEach(() => {
+    vi.useRealTimers();
+    focusManager.setFocused(undefined);
+    onlineManager.setOnline(true);
     vi.unstubAllGlobals();
     vi.resetAllMocks();
   });
@@ -86,14 +94,43 @@ describe("ForYou", () => {
   function renderForYou(...answers: Partial<ForYouResponse>[]) {
     for (const answer of answers)
       getForYou.mockResolvedValueOnce(json(response(answer)));
-    render(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: 0 } } })}
-      >
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: 0 } },
+    });
+    return render(
+      <QueryClientProvider client={client}>
         <ForYou />
       </QueryClientProvider>,
     );
   }
+  /** Fake timers, and a user who can act while they run. */
+  function fakeTime() {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  }
+  const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  /** Comes back to the app after long enough away to reload. */
+  async function resume(away = 61_000) {
+    await later(away);
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+  }
+  async function reconnect() {
+    await act(async () => {
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+    });
+  }
+  /** An answer that arrives when the test says. */
+  function held() {
+    let send = (_: unknown) => {};
+    const answer = new Promise((resolve) => (send = resolve));
+    return { answer, send: (body: unknown) => act(async () => send(json(body))) };
+  }
+  const tickOf = (title: string) =>
+    screen.getByRole("button", { name: `Mark S3E6 of ${title} watched` });
   const cards = () =>
     screen
       .getAllByRole("button", { name: /, TV show/ })
@@ -232,5 +269,91 @@ describe("ForYou", () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try Again" }));
     expect(await screen.findByText("Dark")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["coming back to the app", () => resume()],
+    ["the network returning", () => reconnect()],
+  ])("keeps a card with its dialog open through %s", async (_, trigger) => {
+    const user = fakeTime();
+    renderForYou(
+      { items: [suggestion(1, "Dark"), suggestion(2, "Andor")] },
+      { items: [suggestion(2, "Andor")] },
+    );
+    await user.click(await screen.findByText("Dark"));
+    await trigger();
+    await later(0);
+    expect(getForYou).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByText("Close dialog"));
+    await waitFor(() =>
+      expect(cards()).toEqual(["Andor, TV show, Recommended"]),
+    );
+    expect(getForYou).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits for a tick's message before showing a finished calculation", async () => {
+    const user = fakeTime();
+    const calculation = held();
+    calculate.mockReturnValue(calculation.answer);
+    renderForYou(
+      { items: [today(1, "Silo")], recommendations: "missing" },
+      {
+        items: [
+          today(1, "Silo", { episode: null, watched: true }),
+          suggestion(2, "Dark"),
+        ],
+      },
+    );
+    await screen.findByText("Silo");
+    await user.click(tickOf("Silo"));
+    await screen.findByText(/marked as watched/);
+    await calculation.send({ updated: true });
+    await later(0);
+    expect(getForYou).toHaveBeenCalledTimes(1);
+
+    await later(2500);
+    expect(await screen.findByText("Dark")).toBeInTheDocument();
+  });
+
+  it("never lets a load from before a tick land after it", async () => {
+    const user = fakeTime();
+    const slow = held();
+    renderForYou({ items: [today(1, "Silo")] });
+    getForYou.mockReturnValueOnce(slow.answer);
+    getForYou.mockResolvedValue(
+      json(
+        response({
+          items: [today(1, "Silo", { episode: null, watched: true })],
+        }),
+      ),
+    );
+    await screen.findByText("Silo");
+    await resume();
+    expect(getForYou).toHaveBeenCalledTimes(2);
+
+    await user.click(tickOf("Silo"));
+    await later(2500);
+    await slow.send(response({ items: [today(1, "Silo")] }));
+    await later(0);
+    expect(cards()).toEqual(["Silo, TV show, Watched"]);
+    expect(getForYou).toHaveBeenCalledTimes(3);
+  });
+
+  it("reloads only once every card is free", async () => {
+    const user = fakeTime();
+    renderForYou({ items: [today(1, "Bluey"), today(2, "Silo")] });
+    getForYou.mockResolvedValue(json(response({ items: [] })));
+    await screen.findByText("Silo");
+    await later(61_000);
+    await user.click(tickOf("Bluey"));
+    await later(1000);
+    await user.click(tickOf("Silo"));
+    await resume(0);
+    await later(1500);
+    expect(getForYou).toHaveBeenCalledTimes(1);
+
+    await later(1500);
+    expect(getForYou).toHaveBeenCalledTimes(2);
   });
 });

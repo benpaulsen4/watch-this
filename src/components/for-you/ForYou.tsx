@@ -10,12 +10,11 @@ import { Button } from "@/components/ui/Button";
 import { api } from "@/lib/api/client";
 import * as forYouApi from "@/lib/for-you/contract";
 import type { ForYouItem, ForYouResponse } from "@/lib/for-you/types";
-import { refetchOnResume } from "@/lib/refetch-on-resume";
 
 import { ForYouCard } from "./ForYouCard";
 import { ForYouGrid } from "./ForYouGrid";
-
-const QUERY_KEY = ["for-you"];
+import { FOR_YOU_KEY } from "./query-key";
+import { useHoldWhileInUse } from "./useHoldWhileInUse";
 
 const keyOf = ({ content }: ForYouItem) =>
   `${content.contentType}:${content.tmdbId}`;
@@ -43,12 +42,14 @@ function markWatched(items: ForYouItem[], key: string): ForYouItem[] {
 export function ForYou() {
   const queryClient = useQueryClient();
   const headingRef = useRef<HTMLDivElement>(null);
+  const { refresh, setBusy, refetchOnWindowFocus, refetchOnReconnect } =
+    useHoldWhileInUse();
   const { data, isError, isFetching, refetch } = useQuery({
-    queryKey: QUERY_KEY,
+    queryKey: FOR_YOU_KEY,
     queryFn: ({ signal }) => api(forYouApi.getForYou, undefined, { signal }),
-    refetchOnWindowFocus: refetchOnResume,
+    refetchOnWindowFocus,
+    refetchOnReconnect,
   });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY });
 
   const { isIdle, isPending, mutate } = useMutation({
     mutationFn: (_wasMissing: boolean) => api(forYouApi.updateRecommendations),
@@ -66,7 +67,7 @@ export function ForYou() {
     if (item.kind !== "today") return refresh();
     // Not reloaded: finishing a show clears its schedule, and its card would go.
     queryClient.setQueryData<ForYouResponse>(
-      QUERY_KEY,
+      FOR_YOU_KEY,
       (old) => old && { ...old, items: markWatched(old.items, keyOf(item)) },
     );
   };
@@ -107,6 +108,7 @@ export function ForYou() {
                 index={index}
                 onQuickCompleted={() => void onWatched(item)}
                 onDetailsClosed={() => void refresh()}
+                onBusyChange={(busy) => setBusy(keyOf(item), busy)}
               />
             ))}
           </ForYouGrid>
