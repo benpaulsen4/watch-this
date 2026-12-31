@@ -20,7 +20,7 @@ WatchThis uses passkeys, so you don’t need to create or remember a password. A
 4. Click **Create Account with Passkey**.
 5. When your device prompts you, approve the passkey creation (Face ID/Touch ID/Windows Hello/Android lock screen).
 
-![Create Account with Passkey Dialog](/help/getting-started/create-account.png)
+![Create Account form with a username and a passkey button](/help/getting-started/create-account.png)
 
 ## If Someone Sent You an Invite Link
 

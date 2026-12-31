@@ -24,7 +24,7 @@ Use this if the person already has a WatchThis account and you know their userna
 4. Choose **Can edit** or **Can view**.
 5. Click **Add**.
 
-![Manage Collaborators Modal](/help/collaboration/manage-collaborators.png)
+![Share List dialog, with people, invite links and the public link](/help/collaboration/manage-collaborators.png)
 
 They are added straight away and don’t need to accept. The list appears with their other lists.
 
