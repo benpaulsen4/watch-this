@@ -74,13 +74,13 @@ function runSecret(): string {
 }
 
 /** Everything the app server, migrations and the seeder need. Explicit, so .env.local cannot leak in. */
-export function buildE2eEnv(): NodeJS.ProcessEnv {
+export function buildE2eEnv(tmdbKey = readTmdbKey()): NodeJS.ProcessEnv {
   assertE2eDatabaseUrl(E2E_DATABASE_URL);
   return {
     ...process.env,
     NODE_ENV: "production",
     DATABASE_URL: E2E_DATABASE_URL,
-    TMDB_API_KEY: readTmdbKey(),
+    TMDB_API_KEY: tmdbKey,
     SITE_URL: E2E_BASE_URL,
     NEXT_PUBLIC_SITE_URL: E2E_BASE_URL,
     WEBAUTHN_RP_NAME: "WatchThis E2E",
