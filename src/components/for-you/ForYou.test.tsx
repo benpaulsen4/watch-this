@@ -436,4 +436,98 @@ describe("ForYou", () => {
     expect(reload).not.toHaveBeenCalled();
     expect(client.isMutating()).toBe(0);
   });
+
+  describe("when a ticked card moves into the hidden rows", () => {
+    // jsdom has no layout, so it has no checkVisibility either.
+    beforeEach(() => {
+      Element.prototype.checkVisibility = function (this: Element) {
+        return !this.getAttribute("aria-label")?.endsWith("Watched");
+      };
+    });
+    afterEach(() => {
+      delete (Element.prototype as Partial<Element>).checkVisibility;
+    });
+
+    const items = [today(1, "Bluey"), today(2, "Silo"), suggestion(3, "Dark")];
+    const moved = () =>
+      waitFor(() => expect(cards()[1]).toMatch(/^Bluey.*Watched/), {
+        timeout: 3500,
+      });
+
+    it("hands its focus to Show All", async () => {
+      renderForYou({ items });
+      await screen.findByText("Silo");
+      tickOf("Bluey").focus();
+      await userEvent.keyboard("{Enter}");
+      await moved();
+      expect(
+        screen.getByRole("button", { name: "Show All 3" }),
+      ).toHaveFocus();
+    });
+
+    it("leaves focus that has gone elsewhere", async () => {
+      renderForYou({ items });
+      await screen.findByText("Silo");
+      await userEvent.click(tickOf("Bluey"));
+      tickOf("Silo").focus();
+      await moved();
+      expect(tickOf("Silo")).toHaveFocus();
+    });
+  });
+
+  it("keeps Try Again in place while trying", async () => {
+    const retry = held();
+    getForYou.mockResolvedValueOnce(json({ error: "no" }, false));
+    getForYou.mockReturnValueOnce(retry.answer);
+    renderForYou();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Try Again" }),
+    );
+    expect(screen.getByText("Couldn't load your picks")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Loading..." })).toBeDisabled();
+
+    await retry.send(response({ items: [suggestion(1, "Dark")] }));
+    expect(await screen.findByText("Dark")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't load your picks"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps what it has when a reload fails", async () => {
+    fakeTime();
+    renderForYou({ items: [suggestion(1, "Dark")] });
+    getForYou.mockResolvedValue(json({ error: "no" }, false));
+    await screen.findByText("Dark");
+    await resume();
+    await later(0);
+    expect(getForYou).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Dark")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't load your picks"),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["above the screen", -1, 1],
+    ["on screen", 0, 0],
+  ])(
+    "after Show Less, scrolls to a heading that is %s",
+    async (_, top, scrolls) => {
+      const scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+        top,
+      } as DOMRect);
+      renderForYou({
+        items: [1, 2, 3, 4, 5].map((id) => suggestion(id, `Title ${id}`)),
+      });
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Show All 5" }),
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Show Less" }));
+      expect(scrollIntoView).toHaveBeenCalledTimes(scrolls);
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+      vi.mocked(Element.prototype.getBoundingClientRect).mockRestore();
+    },
+  );
 });

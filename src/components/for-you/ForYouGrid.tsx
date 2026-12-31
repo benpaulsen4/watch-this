@@ -29,12 +29,15 @@ interface ForYouGridProps {
   /** Fills the grid with placeholders. */
   loading?: boolean;
   onCollapse?: () => void;
+  /** The Show All button. */
+  toggleRef?: React.Ref<HTMLButtonElement>;
 }
 
 export function ForYouGrid({
   children = [],
   loading = false,
   onCollapse,
+  toggleRef,
 }: ForYouGridProps) {
   const [expanded, setExpanded] = useState(false);
   const count = children.length;
@@ -54,7 +57,12 @@ export function ForYouGrid({
         ))}
       </PosterGrid>
       <div className={cn("mt-6 flex justify-center", buttonVisibility(count))}>
-        <Button variant="outline" aria-expanded={expanded} onClick={toggle}>
+        <Button
+          ref={toggleRef}
+          variant="outline"
+          aria-expanded={expanded}
+          onClick={toggle}
+        >
           {expanded ? "Show Less" : `Show All ${count}`}
           {expanded ? (
             <ChevronUp className="ml-2 h-4 w-4" />

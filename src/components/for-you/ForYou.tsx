@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { formatDay } from "@/components/calendar/days";
 import { Button } from "@/components/ui/Button";
@@ -43,9 +43,17 @@ function markWatched(items: ForYouItem[], key: string): ForYouItem[] {
 export function ForYou() {
   const queryClient = useQueryClient();
   const headingRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const focusedTickRef = useRef<Element | null>(null);
   const { refresh, setBusy, refetchOnWindowFocus, refetchOnReconnect } =
     useHoldWhileInUse();
-  const { data, dataUpdatedAt, isError, isFetching, refetch } = useQuery({
+  const {
+    data,
+    dataUpdatedAt,
+    errorUpdateCount,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: FOR_YOU_KEY,
     queryFn: ({ signal }) => api(forYouApi.getForYou, undefined, { signal }),
     refetchOnWindowFocus,
@@ -54,9 +62,17 @@ export function ForYou() {
 
   const isPreparing = useRecommendationCalculation(data, dataUpdatedAt, refresh);
 
-  const onWatched = (item: ForYouItem) => {
+  // A ticked card can move into the hidden rows and take focus with it.
+  useEffect(() => {
+    const focused = focusedTickRef.current;
+    focusedTickRef.current = null;
+    if (focused?.checkVisibility?.() === false) toggleRef.current?.focus();
+  }, [data]);
+
+  const onWatched = (item: ForYouItem, focused: Element | null) => {
     void queryClient.invalidateQueries({ queryKey: ["activity", "feed"] });
     if (item.kind !== "today") return refresh();
+    if (!item.watched) focusedTickRef.current = focused;
     // Not reloaded: finishing a show clears its schedule, and its card would go.
     queryClient.setQueryData<ForYouResponse>(
       FOR_YOU_KEY,
@@ -92,13 +108,17 @@ export function ForYou() {
 
       {data ? (
         data.items.length > 0 || isPreparing ? (
-          <ForYouGrid loading={isPreparing} onCollapse={showHeading}>
+          <ForYouGrid
+            loading={isPreparing}
+            onCollapse={showHeading}
+            toggleRef={toggleRef}
+          >
             {data.items.map((item, index) => (
               <ForYouCard
                 key={keyOf(item)}
                 item={item}
                 index={index}
-                onQuickCompleted={() => void onWatched(item)}
+                onWatched={(focused) => void onWatched(item, focused)}
                 onDetailsClosed={() => void refresh()}
                 onBusyChange={(busy) => setBusy(keyOf(item), busy)}
               />
@@ -107,7 +127,8 @@ export function ForYou() {
         ) : (
           <Empty isNew={!!isNew} />
         )
-      ) : isError ? (
+      ) : errorUpdateCount > 0 ? (
+        // Stays through a retry, which puts the query back to pending.
         <div className="py-12 text-center">
           <p className="mb-4 text-gray-300">Couldn&apos;t load your picks</p>
           <Button
