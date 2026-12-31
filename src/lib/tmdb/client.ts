@@ -495,27 +495,31 @@ class TMDBClient {
       withCast?: number[];
       withGenres?: number[];
       withKeywords?: number[];
+      /** Whether a title needs all of the ids in each list, or any one. */
+      match?: "all" | "any";
     } = {},
   ): Promise<TMDBSearchResult> {
     const queryParams: Record<string, string> = {
       page: (params.page || 1).toString(),
       sort_by: params.sortBy || "popularity.desc",
     };
+    // TMDB reads a comma as "and" and a pipe as "or".
+    const separator = params.match === "any" ? "|" : ",";
 
     if (params.genre) {
       queryParams.with_genres = params.genre.toString();
     }
 
     if (params.withCast?.length) {
-      queryParams.with_cast = params.withCast.join(",");
+      queryParams.with_cast = params.withCast.join(separator);
     }
 
     if (params.withGenres?.length) {
-      queryParams.with_genres = params.withGenres.join(",");
+      queryParams.with_genres = params.withGenres.join(separator);
     }
 
     if (params.withKeywords?.length) {
-      queryParams.with_keywords = params.withKeywords.join(",");
+      queryParams.with_keywords = params.withKeywords.join(separator);
     }
 
     if (params.year) {
@@ -534,23 +538,27 @@ class TMDBClient {
       sortBy?: string;
       withGenres?: number[];
       withKeywords?: number[];
+      /** Whether a title needs all of the ids in each list, or any one. */
+      match?: "all" | "any";
     } = {},
   ): Promise<TMDBSearchResult> {
     const queryParams: Record<string, string> = {
       page: (params.page || 1).toString(),
       sort_by: params.sortBy || "popularity.desc",
     };
+    // TMDB reads a comma as "and" and a pipe as "or".
+    const separator = params.match === "any" ? "|" : ",";
 
     if (params.genre) {
       queryParams.with_genres = params.genre.toString();
     }
 
     if (params.withGenres?.length) {
-      queryParams.with_genres = params.withGenres.join(",");
+      queryParams.with_genres = params.withGenres.join(separator);
     }
 
     if (params.withKeywords?.length) {
-      queryParams.with_keywords = params.withKeywords.join(",");
+      queryParams.with_keywords = params.withKeywords.join(separator);
     }
 
     if (params.year) {
