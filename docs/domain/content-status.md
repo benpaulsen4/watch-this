@@ -114,7 +114,7 @@ All endpoints are authenticated (wrapped with `authedRoute` in [route.ts](../../
 
 Status changes can propagate to collaborators for lists where `lists.syncWatchStatus = true` ([activityUtils.ts](../../src/lib/activity/activityUtils.ts)):
 
-- A status update by a user is applied to all collaborators + list owner (excluding the initiator) for any sync-enabled list that contains the content.
+- A status update by the owner or a member who can edit is applied to all collaborators + list owner (excluding the initiator) for any sync-enabled list that contains the content.
 - For TV content, when syncing a status that is `completed` or `dropped`, collaborator schedules for that show are removed as well.
 
 The collaborator IDs that were updated are returned and may be stored on the activity feed entry.

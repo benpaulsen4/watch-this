@@ -105,6 +105,7 @@ export function ShareListModal({
     if (members !== undefined && members !== list.collaborators) {
       onMembersChange();
     }
+    if (savePublic.isError) savePublic.reset();
     onClose();
   };
 
@@ -173,7 +174,9 @@ export function ShareListModal({
               list={list}
               members={membersQuery.data?.collaborators}
               error={membersQuery.error}
-              hasActiveInvites={activeInvites.length > 0}
+              mayHaveActiveInvites={
+                !invitesQuery.isSuccess || activeInvites.length > 0
+              }
               onRemoved={onMembersChange}
             />
             {invitesQuery.isError && (

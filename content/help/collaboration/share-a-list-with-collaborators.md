@@ -104,7 +104,7 @@ In **Settings**, the list owner can turn on:
 
 **Sync watch status & TV schedules with collaborators**
 
-When it is on, watch status, episode progress and TV schedules are shared between people on the list, for the titles in that list.
+When it is on, changes to watch status, episode progress and TV schedules made by the owner, or by someone who **Can edit**, are copied to everyone on the list. This applies to the titles in that list.
 
 Read: [How Sync Works in Shared Lists](/help/collaboration/how-sync-works-in-shared-lists).
 

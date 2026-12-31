@@ -31,13 +31,14 @@ export function InvitePeople({ listId, onAdded, onNewInvite }: InvitePeopleProps
     PermissionLevel.COLLABORATOR,
   );
   const add = useMutation({
-    mutationFn: () =>
+    mutationFn: (added: string) =>
       api(createListCollaborator, {
         params: { id: listId },
-        body: { username: username.trim(), permissionLevel },
+        body: { username: added, permissionLevel },
       }),
-    onSuccess: () => {
-      setUsername("");
+    onSuccess: (_data, added) => {
+      // Unless they have started on the next name.
+      setUsername((now) => (now.trim() === added ? "" : now));
       onAdded();
       return queryClient.invalidateQueries({
         queryKey: ["lists", listId, "collaborators"],
@@ -52,7 +53,8 @@ export function InvitePeople({ listId, onAdded, onNewInvite }: InvitePeopleProps
         className="flex flex-wrap gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (username.trim() && !add.isPending) add.mutate();
+          const added = username.trim();
+          if (added && !add.isPending) add.mutate(added);
         }}
       >
         <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">

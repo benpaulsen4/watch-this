@@ -23,7 +23,8 @@ interface PeopleWithAccessProps {
   /** Undefined until they have loaded. */
   members?: Collaborator[];
   error: unknown;
-  hasActiveInvites: boolean;
+  /** Someone removed could come back with one. */
+  mayHaveActiveInvites: boolean;
   onRemoved: () => void;
 }
 
@@ -31,65 +32,12 @@ export function PeopleWithAccess({
   list,
   members,
   error,
-  hasActiveInvites,
+  mayHaveActiveInvites,
   onRemoved,
 }: PeopleWithAccessProps) {
   const user = useUser();
-  const queryClient = useQueryClient();
   const titleId = useId();
   const section = useRef<HTMLElement>(null);
-  const change = useMutation({
-    mutationFn: ({
-      userId,
-      to,
-    }: {
-      userId: string;
-      to: string;
-    }): Promise<unknown> => {
-      const params = { id: list.id, userId };
-      return to === REMOVE
-        ? ignoreNotFound(api(listsApi.deleteListCollaborator, { params }))
-        : api(listsApi.updateListCollaborator, {
-            params,
-            body: { permissionLevel: to as PermissionLevelEnum },
-          });
-    },
-    onSuccess: (_data, { to }) => {
-      if (to !== REMOVE) return;
-      onRemoved();
-      // The menu that had focus is about to go.
-      section.current?.focus();
-    },
-    // Awaited, so the menu keeps the new choice until the answer shows it.
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: ["lists", list.id, "collaborators"],
-      }),
-  });
-  const failure = change.isError
-    ? errorMessage(change.error, "Failed to change their access")
-    : error
-      ? errorMessage(error, "Failed to load the people on this list")
-      : null;
-
-  const shownAccess = ({ userId, permissionLevel }: Collaborator) =>
-    change.isPending &&
-    change.variables.userId === userId &&
-    change.variables.to !== REMOVE
-      ? change.variables.to
-      : permissionLevel;
-
-  const choose = (member: Collaborator, to: string) => {
-    // Not a disabled menu, which would lose keyboard focus.
-    if (change.isPending || to === member.permissionLevel) return;
-    if (to === REMOVE) {
-      const warning = hasActiveInvites
-        ? " Active invite links still work, so revoke any they could use to come back."
-        : "";
-      if (!confirm(`Remove ${member.username} from this list?${warning}`)) return;
-    }
-    change.mutate({ userId: member.userId, to });
-  };
 
   return (
     <section
@@ -101,9 +49,9 @@ export function PeopleWithAccess({
       <h3 id={titleId} className="text-sm font-medium text-gray-200">
         People with Access
       </h3>
-      {failure && (
+      {!!error && (
         <p role="alert" className="text-sm text-red-400">
-          {failure}
+          {errorMessage(error, "Failed to load the people on this list")}
         </p>
       )}
       <ul className="divide-y divide-gray-800">
@@ -114,45 +62,136 @@ export function PeopleWithAccess({
         >
           Owner
         </Person>
-        {members?.map((member) => (
-          <Person
-            key={member.userId}
-            username={member.username}
-            picture={member.profilePictureUrl}
-            isYou={member.userId === user?.id}
-          >
-            {list.access === "owner" ? (
-              <Dropdown
-                className="w-30"
-                ariaLabel={`Access for ${member.username}`}
-                options={[...ROLE_OPTIONS, { key: REMOVE, label: "Remove" }]}
-                selectedKey={shownAccess(member)}
-                onSelectionChange={(key) => key && choose(member, String(key))}
-              />
-            ) : (
-              ROLE_LABELS[member.permissionLevel]
-            )}
-          </Person>
-        ))}
+        {members?.map((member) =>
+          list.access === "owner" ? (
+            <ManagedMember
+              key={member.userId}
+              listId={list.id}
+              member={member}
+              mayHaveActiveInvites={mayHaveActiveInvites}
+              onRemoved={(movedOn) => {
+                // The menu that had focus is about to go.
+                if (!movedOn) section.current?.focus();
+                onRemoved();
+              }}
+            />
+          ) : (
+            <Person
+              key={member.userId}
+              username={member.username}
+              picture={member.profilePictureUrl}
+              isYou={member.userId === user?.id}
+            >
+              {ROLE_LABELS[member.permissionLevel]}
+            </Person>
+          ),
+        )}
       </ul>
       {!members && !error && <LoadingSpinner size="sm" />}
     </section>
   );
 }
 
+/** A member as the owner sees them, with a menu to change or end their access. */
+function ManagedMember({
+  listId,
+  member,
+  mayHaveActiveInvites,
+  onRemoved,
+}: {
+  listId: string;
+  member: Collaborator;
+  mayHaveActiveInvites: boolean;
+  /** `movedOn` when they are already using something else in the dialog. */
+  onRemoved: (movedOn: boolean) => void;
+}) {
+  const { userId, username, permissionLevel } = member;
+  const queryClient = useQueryClient();
+  const row = useRef<HTMLLIElement>(null);
+  const change = useMutation({
+    mutationFn: (to: string): Promise<unknown> => {
+      const params = { id: listId, userId };
+      return to === REMOVE
+        ? ignoreNotFound(api(listsApi.deleteListCollaborator, { params }))
+        : api(listsApi.updateListCollaborator, {
+            params,
+            body: { permissionLevel: to as PermissionLevelEnum },
+          });
+    },
+    onSuccess: (_data, to) => {
+      if (to !== REMOVE) return;
+      const focused = document.activeElement;
+      const dialog = row.current?.closest("[role=dialog]");
+      onRemoved(
+        !!dialog?.contains(focused) &&
+          focused !== dialog &&
+          !row.current?.contains(focused),
+      );
+    },
+    // Awaited, so the menu keeps the new choice until the answer shows it.
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["lists", listId, "collaborators"],
+      }),
+  });
+  const shown =
+    change.isPending && change.variables !== REMOVE
+      ? change.variables
+      : permissionLevel;
+
+  const choose = (to: string) => {
+    if (to === shown) return;
+    if (to === REMOVE) {
+      const warning = mayHaveActiveInvites
+        ? " Any active invite links still work, so revoke those they could use to come back."
+        : "";
+      if (!confirm(`Remove ${username} from this list?${warning}`)) return;
+    }
+    change.mutate(to);
+  };
+
+  return (
+    <Person
+      ref={row}
+      username={username}
+      picture={member.profilePictureUrl}
+      isYou={false}
+      error={
+        change.isError &&
+        errorMessage(change.error, "Failed to change their access")
+      }
+    >
+      <Dropdown
+        className="w-30"
+        ariaLabel={`Access for ${username}`}
+        options={[...ROLE_OPTIONS, { key: REMOVE, label: "Remove" }]}
+        selectedKey={shown}
+        onSelectionChange={(key) => key && choose(String(key))}
+      />
+    </Person>
+  );
+}
+
 function Person({
+  ref,
   username,
   picture,
   isYou,
+  error,
   children,
 }: {
+  ref?: React.Ref<HTMLLIElement>;
   username: string;
   picture?: string | null;
   isYou: boolean;
+  error?: string | false;
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-3 py-2.5 text-sm text-gray-400">
+    <li
+      ref={ref}
+      className="flex flex-wrap items-center gap-3 py-2.5 text-sm text-gray-400"
+    >
       <ProfileImage
         username={username}
         src={picture}
@@ -164,6 +203,11 @@ function Person({
         {isYou && <p className="text-xs">You</p>}
       </div>
       {children}
+      {error && (
+        <p role="alert" className="basis-full text-red-400">
+          {error}
+        </p>
+      )}
     </li>
   );
 }

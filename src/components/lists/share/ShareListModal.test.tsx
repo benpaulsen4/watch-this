@@ -142,6 +142,22 @@ describe("ShareListModal for the owner", () => {
     expect(onMembersChange).toHaveBeenCalled();
   });
 
+  it("keeps a name typed while the last one was being added", async () => {
+    let finish!: () => void;
+    answers["POST /api/lists/l1/collaborators"] = () =>
+      new Promise<Response>((resolve) => {
+        finish = () => resolve(Response.json({ message: "" }));
+      });
+    show();
+    const input = screen.getByRole("textbox", { name: "Username" });
+    await userEvent.type(input, "theo{Enter}");
+    await userEvent.clear(input);
+    await userEvent.type(input, "june");
+    finish();
+    await waitFor(() => expect(sent(MEMBERS)).toHaveLength(2));
+    expect(input).toHaveValue("june");
+  });
+
   it("says why someone could not be added, until the name changes", async () => {
     answers["POST /api/lists/l1/collaborators"] = json(
       { error: "Invalid target user", code: "invalidUser" },
@@ -205,7 +221,48 @@ describe("ShareListModal for the owner", () => {
     await screen.findByText("Active Invite Links");
     await pick(/Access for mika/, "Remove");
     expect(ask).toHaveBeenCalledWith(
-      "Remove mika from this list? Active invite links still work, so revoke any they could use to come back.",
+      "Remove mika from this list? Any active invite links still work, so revoke those they could use to come back.",
+    );
+  });
+
+  it("gives the same warning when the links could not be loaded", async () => {
+    answers[INVITES] = json({ error: "Something broke" }, 500);
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    show();
+    await screen.findByRole("alert");
+    await pick(/Access for mika/, "Remove");
+    expect(ask).toHaveBeenCalledWith(
+      "Remove mika from this list? Any active invite links still work, so revoke those they could use to come back.",
+    );
+  });
+
+  it("leaves someone typing where they are when a removal finishes", async () => {
+    let finish!: () => void;
+    answers[`DELETE ${ONE_MEMBER}`] = () =>
+      new Promise<Response>((resolve) => {
+        finish = () => resolve(Response.json({ message: "" }));
+      });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    show();
+    await pick(/Access for mika/, "Remove");
+    const input = screen.getByRole("textbox", { name: "Username" });
+    await userEvent.type(input, "theo");
+    answers[MEMBERS] = json({ collaborators: [] });
+    finish();
+    await waitFor(() => expect(screen.queryByText("mika")).toBeNull());
+    expect(input).toHaveFocus();
+  });
+
+  it("takes a second change while the first is being saved", async () => {
+    const theo = { ...mika, id: "c2", userId: "u-theo", username: "theo" };
+    answers[MEMBERS] = json({ collaborators: [mika, theo] });
+    answers[`PUT ${ONE_MEMBER}`] = () => new Promise<Response>(() => undefined);
+    answers["PUT /api/lists/l1/collaborators/u-theo"] = json({ message: "" });
+    show();
+    await pick(/Access for mika/, "Can view");
+    await pick(/Access for theo/, "Can view");
+    await waitFor(() =>
+      expect(sent("PUT /api/lists/l1/collaborators/u-theo")).toHaveLength(1),
     );
   });
 
@@ -412,6 +469,18 @@ describe("ShareListModal public link", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Something broke");
     expect(control).toBeChecked();
     expect(onPublicChange).not.toHaveBeenCalled();
+  });
+
+  it("forgets a failed save once closed", async () => {
+    answers["PUT /api/lists/l1"] = json({ error: "Something broke" }, 500);
+    const { setOpen } = show();
+    await userEvent.click(screen.getByRole("switch", { name: "Public Link" }));
+    await screen.findByRole("alert");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    setOpen(false);
+    setOpen(true);
+    await row("mika");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("remembers a save in progress when the view changes", async () => {
