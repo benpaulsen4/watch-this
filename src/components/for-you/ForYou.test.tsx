@@ -97,11 +97,12 @@ describe("ForYou", () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: 0 } },
     });
-    return render(
+    const view = render(
       <QueryClientProvider client={client}>
         <ForYou />
       </QueryClientProvider>,
     );
+    return { ...view, client };
   }
   /** Fake timers, and a user who can act while they run. */
   function fakeTime() {
@@ -217,11 +218,14 @@ describe("ForYou", () => {
   });
 
   it("works out a due set without reloading the grid", async () => {
-    renderForYou({ items: [suggestion(1, "Dark")], recommendations: "due" });
+    const { client } = renderForYou({
+      items: [suggestion(1, "Dark")],
+      recommendations: "due",
+    });
     await screen.findByText("Dark");
     await waitFor(() => expect(calculate).toHaveBeenCalledTimes(1));
     expect(placeholders()).toHaveLength(0);
-    await calculate.mock.results[0]!.value;
+    await waitFor(() => expect(client.isMutating()).toBe(0));
     expect(getForYou).toHaveBeenCalledTimes(1);
   });
 
@@ -355,5 +359,81 @@ describe("ForYou", () => {
 
     await later(1500);
     expect(getForYou).toHaveBeenCalledTimes(2);
+  });
+
+  /** Every load says the same thing. */
+  const alwaysAnswer = (answer: Partial<ForYouResponse>) =>
+    getForYou.mockResolvedValue(json(response(answer)));
+
+  it("works out a set again if still due 5 minutes on", async () => {
+    fakeTime();
+    alwaysAnswer({ items: [suggestion(1, "Dark")], recommendations: "due" });
+    renderForYou();
+    await screen.findByText("Dark");
+    await resume(4 * 60_000);
+    await later(0);
+    expect(getForYou).toHaveBeenCalledTimes(2);
+    expect(calculate).toHaveBeenCalledTimes(1);
+
+    await resume();
+    await waitFor(() => expect(calculate).toHaveBeenCalledTimes(2));
+  });
+
+  it("waits for a first set being worked out elsewhere", async () => {
+    fakeTime();
+    calculate.mockResolvedValue(json({ updated: false }));
+    renderForYou(
+      { recommendations: "missing" },
+      { recommendations: "missing" },
+      { recommendations: "missing" },
+      { items: [suggestion(1, "Dark")] },
+    );
+    await later(5000);
+    expect(placeholders()).toHaveLength(12);
+
+    await later(1500);
+    expect(await screen.findByText("Dark")).toBeInTheDocument();
+    expect(placeholders()).toHaveLength(0);
+    await later(30_000);
+    expect(getForYou).toHaveBeenCalledTimes(4);
+  });
+
+  it("gives up on a first set after a minute", async () => {
+    fakeTime();
+    alwaysAnswer({ recommendations: "missing" });
+    renderForYou();
+    await later(58_000);
+    expect(placeholders()).toHaveLength(12);
+    expect(
+      screen.queryByText("Nothing to suggest right now"),
+    ).not.toBeInTheDocument();
+
+    await later(3000);
+    expect(
+      screen.getByText("Nothing to suggest right now"),
+    ).toBeInTheDocument();
+    const loads = getForYou.mock.calls.length;
+    await later(60_000);
+    expect(getForYou).toHaveBeenCalledTimes(loads);
+    expect(calculate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["between loads", false],
+    ["during the calculation", true],
+  ])("stops waiting when the page goes away %s", async (_, early) => {
+    fakeTime();
+    const calculation = held();
+    if (early) calculate.mockReturnValue(calculation.answer);
+    alwaysAnswer({ recommendations: "missing" });
+    const { client, unmount } = renderForYou();
+    await later(4000);
+    const reload = vi.spyOn(client, "invalidateQueries");
+
+    unmount();
+    await calculation.send({ updated: true });
+    await later(60_000);
+    expect(reload).not.toHaveBeenCalled();
+    expect(client.isMutating()).toBe(0);
   });
 });

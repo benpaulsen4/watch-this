@@ -1,9 +1,9 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { formatDay } from "@/components/calendar/days";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +15,7 @@ import { ForYouCard } from "./ForYouCard";
 import { ForYouGrid } from "./ForYouGrid";
 import { FOR_YOU_KEY } from "./query-key";
 import { useHoldWhileInUse } from "./useHoldWhileInUse";
+import { useRecommendationCalculation } from "./useRecommendationCalculation";
 
 const keyOf = ({ content }: ForYouItem) =>
   `${content.contentType}:${content.tmdbId}`;
@@ -44,23 +45,14 @@ export function ForYou() {
   const headingRef = useRef<HTMLDivElement>(null);
   const { refresh, setBusy, refetchOnWindowFocus, refetchOnReconnect } =
     useHoldWhileInUse();
-  const { data, isError, isFetching, refetch } = useQuery({
+  const { data, dataUpdatedAt, isError, isFetching, refetch } = useQuery({
     queryKey: FOR_YOU_KEY,
     queryFn: ({ signal }) => api(forYouApi.getForYou, undefined, { signal }),
     refetchOnWindowFocus,
     refetchOnReconnect,
   });
 
-  const { isIdle, isPending, mutate } = useMutation({
-    mutationFn: (_wasMissing: boolean) => api(forYouApi.updateRecommendations),
-    // Over a set already on screen, the new one waits for the next load.
-    onSuccess: (_, wasMissing) => (wasMissing ? refresh() : undefined),
-  });
-  const state = data?.recommendations ?? "ready";
-  useEffect(() => {
-    if (isIdle && state !== "ready") mutate(state === "missing");
-  }, [isIdle, mutate, state]);
-  const isPreparing = state === "missing" && (isIdle || isPending);
+  const isPreparing = useRecommendationCalculation(data, dataUpdatedAt, refresh);
 
   const onWatched = (item: ForYouItem) => {
     void queryClient.invalidateQueries({ queryKey: ["activity", "feed"] });
