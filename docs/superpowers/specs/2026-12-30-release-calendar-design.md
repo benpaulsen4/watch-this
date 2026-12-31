@@ -324,6 +324,9 @@ other pages do, so `today` moves on after midnight.
 ## 5. Rollout
 
 1. Set `CRON_SECRET` in Vercel (Production).
+   The first run reopens the backlog, and a reopened show no longer counts as
+   finished in a Series Finale recap generated later. Decide how to treat the 2026
+   recaps, which generate from 1 January 2027, before setting it.
 2. Apply the migration before deploying. It only adds tables.
 3. Deploy, then run the job once by hand from the Vercel dashboard. Repeat until
    nothing is left over. This fills the tables and reopens the backlog.

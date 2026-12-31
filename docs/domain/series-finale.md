@@ -307,6 +307,7 @@ See [schema.md](../database/schema.md) for column-level detail.
 These are accepted approximations. The spec gives the full reasoning.
 
 - **Films are dated by `user_content_status.updated_at`.** Re-marking a film moves it to the later year.
+- **A finished show that returns before the recap is generated is not counted as finished.** The daily release job moves it back to `watching`, and a recap counts only shows still `completed`. See [releases.md](./releases.md#returning-shows).
 - **`watched_at` is a logging time.** Ticking last night's episode this morning makes it a morning watch.
 - **Two genuine viewings of one show ticked within 2 minutes of each other count as a batch.** No episode is that short in practice, so this only loses ticks that were catch-up clicks anyway.
 - **Niche popularity is today's TMDB value,** not the value at watch time.
