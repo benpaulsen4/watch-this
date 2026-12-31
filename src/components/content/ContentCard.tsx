@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Play, Star } from "lucide-react";
+import { Check, type LucideIcon, Play, Star } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { mergeProps, useLongPress, usePress } from "react-aria";
 
@@ -15,6 +15,22 @@ import { cn, formatReleaseYear, formatVoteAverage } from "@/lib/utils";
 import { ContentDetailsModal } from "./ContentDetailsModal";
 import { PosterImage } from "./PosterImage";
 import { StatusBadge } from "./StatusBadge";
+
+const STRIP_TONES = {
+  red: "bg-red-600 text-white",
+  green: "bg-green-700 text-white",
+  white: "bg-gray-100 text-gray-900",
+  dark: "bg-gray-950 text-gray-200",
+} as const;
+
+const TICK =
+  "absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full border text-white";
+
+export interface CardStrip {
+  tone: keyof typeof STRIP_TONES;
+  icon: LucideIcon;
+  text: string;
+}
 
 export interface ContentCardProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -31,6 +47,16 @@ export interface ContentCardProps extends Omit<
   showWatchStatus?: boolean;
   /** For signed-out visitors: opens the details, but shows and changes no status. */
   readOnly?: boolean;
+  /** A line across the foot of the poster saying why the title is here. */
+  strip?: CardStrip;
+  /**
+   * A tick at the top right that marks the next episode watched, or shows that
+   * it is. Give the card a positioned parent, because the tick sits beside it.
+   */
+  tick?: { label: string; done: boolean };
+  /** Marked watched from the card. Runs once the message has gone. */
+  onQuickCompleted?: () => void;
+  onDetailsClosed?: () => void;
 }
 
 const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
@@ -45,6 +71,10 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       readOnly = false,
       className,
       onListInclusionChanged,
+      strip,
+      tick,
+      onQuickCompleted,
+      onDetailsClosed,
       ...props
     },
     ref,
@@ -96,7 +126,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     // unmounted while the overlay is up - navigating away, or a list re-render
     // after the status change it just made - would otherwise set state on a
     // component that is gone.
-    const dismissOverlayAfter = (delayMs: number) => {
+    const dismissOverlayAfter = (delayMs: number, onGone?: () => void) => {
       if (messageTimeoutRef.current) {
         clearTimeout(messageTimeoutRef.current);
       }
@@ -106,6 +136,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           setShowTickAnimation(false);
           setIsOverlayLeaving(false);
           setQuickCompleteMessage("");
+          onGone?.();
         }, 150);
       }, delayMs);
     };
@@ -121,7 +152,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         } else {
           await completeNextEpisodeMutation.mutateAsync();
         }
-        dismissOverlayAfter(2000);
+        dismissOverlayAfter(2000, onQuickCompleted);
       } catch (error) {
         console.error("Quick complete error:", error);
         setQuickCompleteMessage(
@@ -168,6 +199,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       if (isInclusionChanging) {
         onListInclusionChanged?.();
       }
+      onDetailsClosed?.();
     };
 
     const cardElement = () =>
@@ -186,7 +218,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           data-morph="card"
           aria-label={`${content.title}, ${
             content.contentType === "movie" ? "movie" : "TV show"
-          }`}
+          }${strip ? `, ${strip.text}` : ""}`}
           {...mergeProps(props, pressProps, longPressProps)}
         >
           <div className="relative aspect-2/3 overflow-hidden rounded-xl ring-1 ring-gray-800">
@@ -196,6 +228,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
               className={cn(
                 "relative h-full w-full overflow-hidden rounded-xl bg-gray-700",
                 content.posterPath && !isPosterLoaded && "animate-pulse",
+                tick?.done && "opacity-60",
               )}
             >
               {content.posterPath && !isPosterLoaded && (
@@ -217,6 +250,18 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
                 </div>
               )}
             </div>
+
+            {strip && (
+              <div
+                className={cn(
+                  "absolute inset-x-0 bottom-0 flex items-center gap-2 px-2.5 py-2 text-xs font-semibold",
+                  STRIP_TONES[strip.tone],
+                )}
+              >
+                <strip.icon className="h-3.5 w-3.5 flex-none" aria-hidden />
+                <span className="truncate">{strip.text}</span>
+              </div>
+            )}
 
             {/* Quick complete animation overlay */}
             {showTickAnimation && (
@@ -299,6 +344,31 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
             )}
           </div>
         </div>
+
+        {/* Beside the card, not in it: a button cannot hold another. */}
+        {tick &&
+          (tick.done ? (
+            <span className={cn(TICK, "border-green-700 bg-green-700")}>
+              <Check className="h-5 w-5" aria-hidden />
+            </span>
+          ) : (
+            <button
+              type="button"
+              aria-label={tick.label}
+              disabled={isQuickCompleting || showTickAnimation}
+              onClick={() => {
+                // The tick is about to go, and focus would go with it.
+                cardElement()?.focus({ preventScroll: true });
+                void handleQuickComplete();
+              }}
+              className={cn(
+                TICK,
+                "border-white/70 bg-gray-950/80 transition-colors before:absolute before:-inset-1.5 hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 disabled:opacity-0",
+              )}
+            >
+              <Check className="h-5 w-5" aria-hidden />
+            </button>
+          ))}
 
         <ContentDetailsModal
           content={content}
