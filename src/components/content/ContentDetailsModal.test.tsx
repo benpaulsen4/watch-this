@@ -245,6 +245,44 @@ describe("ContentDetailsModal", () => {
     );
   });
 
+  it("follows its prop, but not back over a status picked in it", async () => {
+    const client = setupQueryClient();
+    const modal = (watchStatus: TMDBContent["watchStatus"]) => (
+      <QueryClientProvider client={client}>
+        <ContentDetailsModal
+          content={{
+            tmdbId: 8,
+            contentType: "tv",
+            title: "Status Show",
+            overview: "Overview",
+            posterPath: null,
+            backdropPath: null,
+            releaseDate: "2023-01-01",
+            voteAverage: 8.1,
+            voteCount: 100,
+            genreIds: [],
+            popularity: 0,
+            adult: null,
+            watchStatus,
+            statusUpdatedAt: null,
+          }}
+          isOpen={true}
+          onClose={() => {}}
+        />
+      </QueryClientProvider>
+    );
+    const option = (name: string) => screen.findByRole("radio", { name: new RegExp(`^${name} status`) });
+
+    const { rerender } = render(modal("planning"));
+    rerender(modal("watching"));
+    expect(await option("Watching")).toBeChecked();
+
+    await userEvent.click(await option("Paused"));
+    await waitFor(async () => expect(await option("Paused")).toBeChecked());
+    rerender(modal("watching"));
+    expect(await option("Paused")).toBeChecked();
+  });
+
   it("is a dialog named by the title, closed by Escape or the Close button", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

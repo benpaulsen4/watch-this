@@ -457,6 +457,66 @@ describe("ContentCard", () => {
     expect(setTimeoutSpy.mock.calls.some(([, delay]) => delay === 300)).toBe(false);
   });
 
+  describe("the status", () => {
+    const planned = {
+      ...unreleased,
+      contentType: "tv",
+      title: "Silo",
+      watchStatus: "planning",
+    } as const;
+    const tick = { label: "Mark watched", done: false };
+    const card = (watchStatus: TMDBContent["watchStatus"]) => (
+      <ContentCard content={{ ...planned, watchStatus }} tick={tick} />
+    );
+    const open = () =>
+      userEvent.click(screen.getByRole("button", { name: /^Silo/ }));
+    const option = (name: string) => screen.findByRole("radio", { name: new RegExp(`^${name} status`) });
+    /** Renders the card, and gives it new data when called. */
+    function renderCard() {
+      const client = setupQueryClient();
+      const wrap = (ui: React.ReactElement) => (
+        <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+      );
+      const { container, rerender } = render(wrap(card("planning")));
+      return {
+        container,
+        update: (status: TMDBContent["watchStatus"]) =>
+          rerender(wrap(card(status))),
+      };
+    }
+
+    it("is the new one in the dialog after a tick", async () => {
+      renderCard();
+      await userEvent.click(screen.getByRole("button", { name: tick.label }));
+      await screen.findByText("S1E1: Pilot marked as watched!");
+      await open();
+      expect(await option("Watching")).toBeChecked();
+    });
+
+    it("follows new data, on the badge and in the open dialog", async () => {
+      const { container, update } = renderCard();
+      expect(container).toHaveTextContent("Planning");
+      await open();
+      expect(await option("Planning")).toBeChecked();
+
+      update("completed");
+      expect(await option("Completed")).toBeChecked();
+      expect(container).toHaveTextContent("Completed");
+      expect(container).not.toHaveTextContent("Planning");
+    });
+
+    it("keeps one picked in the dialog when rendered with the old data", async () => {
+      const { container, update } = renderCard();
+      await open();
+      await userEvent.click(await option("Paused"));
+      await waitFor(() => expect(container).toHaveTextContent("Paused"));
+
+      update("planning");
+      expect(await option("Paused")).toBeChecked();
+      expect(container).toHaveTextContent("Paused");
+    });
+  });
+
   describe("with a strip and a tick", () => {
     const show = { ...unreleased, contentType: "tv", title: "Silo" } as const;
     const strip = { tone: "red", icon: Star, text: "Today · S3E6" } as const;

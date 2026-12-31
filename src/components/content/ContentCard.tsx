@@ -5,6 +5,7 @@ import { Check, type LucideIcon, Play, Star } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { mergeProps, useLongPress, usePress } from "react-aria";
 
+import { useFollowedState } from "@/hooks/useFollowedState";
 import { api, errorMessage } from "@/lib/api/client";
 import * as contentStatusApi from "@/lib/content-status/contract";
 import type { WatchStatusEnum } from "@/lib/db/schema";
@@ -92,7 +93,9 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
   ) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isInclusionChanging, setIsInclusionChanging] = useState(false);
-    const [watchStatus, setWatchStatus] = useState(content.watchStatus);
+    const [watchStatus, setWatchStatus] = useFollowedState(
+      content.watchStatus ?? null,
+    );
     const [isQuickCompleting, setIsQuickCompleting] = useState(false);
     const [showTickAnimation, setShowTickAnimation] = useState(false);
     const [isOverlayLeaving, setIsOverlayLeaving] = useState(false);
@@ -427,7 +430,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           ))}
 
         <ContentDetailsModal
-          content={content}
+          content={{ ...content, watchStatus }}
           isOpen={isModalOpen}
           onClose={onClose}
           currentListId={currentListId}

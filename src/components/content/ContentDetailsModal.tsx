@@ -28,6 +28,7 @@ import {
 } from "react-aria-components";
 
 import { useBackToClose } from "@/hooks/useBackToClose";
+import { useFollowedState } from "@/hooks/useFollowedState";
 import { api, errorMessage } from "@/lib/api/client";
 import * as contentStatusApi from "@/lib/content-status/contract";
 import type { TMDBContent } from "@/lib/content-status/types";
@@ -72,7 +73,7 @@ export function ContentDetailsModal({
   onShowStatusChanged,
   currentListId,
 }: ContentDetailsModalProps) {
-  const [watchStatus, setWatchStatus] = useState<WatchStatusEnum | null>(
+  const [watchStatus, setWatchStatus] = useFollowedState(
     content.watchStatus ?? null,
   );
   const [selectedTab, setSelectedTab] = useState<string>("overview");
