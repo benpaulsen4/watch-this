@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
@@ -24,15 +24,11 @@ export function JoinInvite({ token, user }: JoinInviteProps) {
   // Going back can show the page as it was saved for someone who has since
   // signed out or switched account, and joining would add the wrong person.
   const outdated = !auth.loading && !auth.error && auth.user?.id !== user.id;
-  const reloadedFor = useRef<string | null>(null);
-  const { refreshSession } = auth;
   useEffect(() => {
-    if (!outdated || reloadedFor.current === user.id) return;
-    reloadedFor.current = user.id;
-    // Either side can be the one that is behind.
-    void refreshSession();
-    router.refresh();
-  }, [outdated, user.id, refreshSession, router]);
+    // Not a session check or a route refresh: either side can be the one that is
+    // behind, and Join must stay blocked until both are right.
+    if (outdated) window.location.reload();
+  }, [outdated]);
 
   const join = useMutation({
     mutationFn: () => api(acceptInvite, { params: { token } }),

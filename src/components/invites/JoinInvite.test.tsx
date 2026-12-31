@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { JoinInvite } from "./JoinInvite";
 
@@ -11,6 +11,7 @@ vi.mock("@/hooks/useProgressRouter", () => ({
 }));
 
 const june = { id: "u1", username: "june" };
+const reload = vi.fn();
 const auth = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("@/components/providers/AuthProvider", () => ({
   useAuth: () => auth.current,
@@ -40,8 +41,12 @@ describe("JoinInvite", () => {
       user: june,
       loading: false,
       error: null,
-      refreshSession: vi.fn(),
     };
+    vi.stubGlobal("location", { ...window.location, reload });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("joins, then opens the list in place of the invite", async () => {
@@ -76,8 +81,7 @@ describe("JoinInvite", () => {
     auth.current.user = user;
     show();
 
-    expect(router.refresh).toHaveBeenCalledTimes(1);
-    expect(auth.current.refreshSession).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "Join List" })).toBeNull();
     expect(screen.queryByText("Signed in as june")).not.toBeInTheDocument();
   });
@@ -90,7 +94,7 @@ describe("JoinInvite", () => {
     Object.assign(auth.current, state);
     show();
 
-    expect(router.refresh).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Join List" })).toBeEnabled();
   });
 
