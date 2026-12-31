@@ -1,3 +1,5 @@
+export { normaliseFilmRuntime } from "./film-runtime";
+
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p";
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
@@ -69,21 +71,6 @@ export interface TMDBMovieDetails extends Omit<TMDBMovie, "genre_ids"> {
   // "zero", so this must not be narrowed back to `number` -- and anything
   // stored from it goes through `normaliseFilmRuntime` first.
   runtime: number | null;
-}
-
-/**
- * Normalise a film runtime for storage.
- *
- * TMDB reports "no runtime" as `0` about as often as it reports it as `null`,
- * and a stored `0` is indistinguishable from a film that genuinely lasts no
- * time: it gets summed as a *known* zero minutes instead of being counted as
- * unknown, silently understating "hours watched". Anything non-positive
- * becomes null, which is the cache's word for "asked, and TMDB does not know".
- */
-export function normaliseFilmRuntime(
-  runtime: number | null | undefined,
-): number | null {
-  return typeof runtime === "number" && runtime > 0 ? runtime : null;
 }
 
 export interface ExtendedTMDBMovieDetails extends TMDBMovieDetails {

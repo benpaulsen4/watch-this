@@ -96,6 +96,60 @@ describe("updateRecommendations", () => {
     expect(cached.map((title) => title.title)).toContain("Arrival");
   });
 
+  describe("a suggested film's runtime", () => {
+    const suggestFilm = async (runtime: number | null) => {
+      const engine =
+        await vi.importActual<typeof import("./engine")>("./engine");
+      vi.mocked(recommend).mockImplementation(engine.recommend);
+      vi.spyOn(tmdbClient, "discoverMovies").mockResolvedValue({
+        results: [{ id: 9 }],
+      } as any);
+      vi.spyOn(tmdbClient, "discoverTVShows").mockResolvedValue({
+        results: [],
+      } as any);
+      vi.spyOn(tmdbClient, "getExtendedMovieDetails").mockResolvedValue({
+        ...showDetails(9),
+        title: "Arrival",
+        release_date: "2016-11-10",
+        adult: false,
+        credits: { cast: [] },
+        keywords: { keywords: [{ id: 5 }] },
+        runtime,
+      });
+      await follow(userId, 2, "movie", "completed");
+      await addTitle(2, "movie", "Dune");
+      await db.update(tmdbCache).set({ keywordIds: [5] });
+      expect(await updateRecommendations(userId, NOW)).toBe(true);
+    };
+    const runtimeOf = async (tmdbId: number) =>
+      (
+        await db.select().from(tmdbCache).where(eq(tmdbCache.tmdbId, tmdbId))
+      ).map((title) => title.runtime);
+
+    it("is stored with a new film", async () => {
+      await suggestFilm(116);
+      expect(await runtimeOf(9)).toEqual([116]);
+    });
+
+    it("is stored as unknown when TMDB says 0", async () => {
+      await suggestFilm(0);
+      expect(await runtimeOf(9)).toEqual([null]);
+    });
+
+    it("is filled in where it was missing", async () => {
+      await addTitle(9, "movie", "Arrival");
+      await suggestFilm(116);
+      expect(await runtimeOf(9)).toEqual([116]);
+    });
+
+    it.each([null, 0, 90])("is kept when TMDB then says %s", async (runtime) => {
+      await addTitle(9, "movie", "Arrival");
+      await db.update(tmdbCache).set({ runtime: 116 });
+      await suggestFilm(runtime);
+      expect(await runtimeOf(9)).toEqual([116]);
+    });
+  });
+
   it("learns from everything but dropped, and suggests none of it", async () => {
     await addTitle(2, "tv", "Dropped");
     await follow(userId, 2, "tv", "dropped");

@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+
 import {
   ContentType,
   type ContentTypeEnum,
@@ -11,6 +13,7 @@ import {
   type RequestOptions,
   tmdbClient,
 } from "@/lib/tmdb/client";
+import { normaliseFilmRuntime } from "@/lib/tmdb/film-runtime";
 
 export interface TitleKey {
   tmdbId: number;
@@ -26,7 +29,7 @@ export type TitleTraits = Pick<
   "tmdbId" | "contentType" | "genreIds" | "castIds" | "keywordIds"
 >;
 
-// `runtime` is optional: Series Finale's backfill looks for the rows without one.
+// `runtime` is left off for shows, whose episodes vary in length.
 export type FetchedTitle = Omit<
   TMDBCache,
   "id" | "createdAt" | "updatedAt" | "runtime"
@@ -186,6 +189,7 @@ const fromMovie = (movie: ExtendedTMDBMovieDetails): FetchedTitle => ({
   voteCount: movie.vote_count,
   popularity: movie.popularity.toString(),
   adult: movie.adult,
+  runtime: normaliseFilmRuntime(movie.runtime),
 });
 
 const fromShow = (show: ExtendedTMDBTVShowDetails): FetchedTitle => ({
@@ -330,6 +334,7 @@ export async function saveTitles(items: FetchedTitle[]): Promise<void> {
         castIds: item.castIds ?? [],
         keywordIds: item.keywordIds ?? [],
         adult: item.adult ?? null,
+        runtime: item.runtime,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
@@ -347,6 +352,8 @@ export async function saveTitles(items: FetchedTitle[]): Promise<void> {
           castIds: item.castIds ?? [],
           keywordIds: item.keywordIds ?? [],
           adult: item.adult ?? null,
+          // TMDB sometimes loses a runtime it had, so a stored one stays.
+          runtime: sql`coalesce(${tmdbCache.runtime}, excluded.runtime)`,
           updatedAt: new Date(),
         },
       });
