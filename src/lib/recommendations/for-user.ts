@@ -57,12 +57,17 @@ export function isDue(
   const computedAt = set?.computedAt;
   if (!computedAt) return true;
   const age = now.getTime() - computedAt.getTime();
-  const wait = set.sourceCount < SMALL_CATALOGUE ? 10 * MINUTE_MS : DAY_MS;
+  if (age >= 7 * DAY_MS) return true;
+
+  const changed = statuses.filter(({ updatedAt }) => updatedAt > computedAt);
+  // Only a change that a new set would take in. A date in the future, or a
+  // title that cannot be loaded, would still differ from the next set.
+  const soon =
+    set.sourceCount < SMALL_CATALOGUE &&
+    changed.some(({ updatedAt }) => updatedAt <= now);
   // The count catches what dates miss: removals, and imports dated in the past.
-  const changed = () =>
-    count !== set.sourceCount ||
-    statuses.some(({ updatedAt }) => updatedAt > computedAt);
-  return age >= 7 * DAY_MS || (age >= wait && changed());
+  const outOfDate = changed.length > 0 || count !== set.sourceCount;
+  return outOfDate && age >= (soon ? 10 * MINUTE_MS : DAY_MS);
 }
 
 const shared = (a: number[] | null, b: number[] | null) => {

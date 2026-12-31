@@ -137,13 +137,14 @@ A set is due when the user tracks something that counts as taste, and:
 - there is no set yet, or
 - it is 7 days old, or
 - it is a day old and out of date, or
-- it is 10 minutes old, was made from fewer than 10 titles, and is out of date.
-  Otherwise a new user would be stuck all day with suggestions based on their
-  first title.
+- it is 10 minutes old, was made from fewer than 10 titles, and a status has
+  changed since, dated no later than now. Otherwise a new user would be stuck all
+  day with suggestions based on their first title.
 
 Out of date means a title's status has changed since, or the number of tracked
 titles differs from the number the set was made from, which covers imports and
-removals.
+removals. A different number alone always waits a day, because a title TMDB no
+longer has makes it differ for good.
 
 `POST /api/for-you/recommendations` does the work. It checks again that the set is
 due, then claims it in one statement that fails if someone else claimed it in the

@@ -32,7 +32,7 @@ Calculating one takes several seconds and over a hundred TMDB requests, so nothi
 - **missing:** placeholders show, and the grid reloads when it finishes. If the set is still missing, because another request is making it, the grid reloads every 3 seconds until a minute after the start. A failed request ends the wait.
 - **due:** the old set stays on screen, and the new one appears on the next load
 
-`isDue()` decides, for a user tracking something other than Dropped titles: no set yet, 7 days old, or a day old and out of date. Out of date means a status has changed since, or the number of tracked titles differs from the number the set was made from, which covers imports and removals. For a set made from fewer than 10 titles the wait is 10 minutes instead of a day, so a new user is not stuck with suggestions from their first title.
+`isDue()` decides, for a user tracking something other than Dropped titles: no set yet, 7 days old, or a day old and out of date. Out of date means a status has changed since, or the number of tracked titles differs from the number the set was made from, which covers imports and removals. For a set made from fewer than 10 titles, a status changed since shortens the wait to 10 minutes, so a new user is not stuck with suggestions from their first title. A different number alone, or a date in the future, still waits a day: a title TMDB no longer has would otherwise start a calculation every 10 minutes.
 
 Claiming `claimed_at` in one statement stops two calculations at once and spaces out retries by 5 minutes.
 
