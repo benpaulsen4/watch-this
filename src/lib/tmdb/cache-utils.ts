@@ -10,6 +10,7 @@ import {
   ExtendedTMDBMovieDetails,
   ExtendedTMDBTVShowDetails,
   normaliseFilmRuntime,
+  type RequestOptions,
   tmdbClient,
 } from "./client";
 
@@ -58,14 +59,15 @@ function isExpired(updatedAt: Date): boolean {
 
 export async function addToCache(
   tmdbId: number,
-  contentType: ContentTypeEnum
+  contentType: ContentTypeEnum,
+  options?: RequestOptions
 ): Promise<TMDBContent> {
   let contentDetails: ExtendedTMDBMovieDetails | ExtendedTMDBTVShowDetails;
   let castIds: number[] = [];
   let keywordIds: number[] = [];
 
   if (contentType === ContentType.MOVIE) {
-    contentDetails = await tmdbClient.getExtendedMovieDetails(tmdbId);
+    contentDetails = await tmdbClient.getExtendedMovieDetails(tmdbId, options);
     castIds = Array.from(
       new Set(contentDetails.credits.cast.map((c) => c.id))
     ).slice(0, 50);
@@ -73,7 +75,7 @@ export async function addToCache(
       new Set(contentDetails.keywords.keywords.map((k) => k.id))
     );
   } else if (contentType === ContentType.TV) {
-    contentDetails = await tmdbClient.getExtendedTVShowDetails(tmdbId);
+    contentDetails = await tmdbClient.getExtendedTVShowDetails(tmdbId, options);
     castIds = Array.from(
       new Set(contentDetails.aggregate_credits.cast.map((c) => c.id))
     ).slice(0, 50);
@@ -145,14 +147,15 @@ export async function addToCache(
 async function updateCache(
   tmdbId: number,
   contentType: ContentTypeEnum,
-  cacheId: string
+  cacheId: string,
+  options?: RequestOptions
 ): Promise<TMDBContent> {
   let contentDetails: ExtendedTMDBMovieDetails | ExtendedTMDBTVShowDetails;
   let castIds: number[] = [];
   let keywordIds: number[] = [];
 
   if (contentType === ContentType.MOVIE) {
-    contentDetails = await tmdbClient.getExtendedMovieDetails(tmdbId);
+    contentDetails = await tmdbClient.getExtendedMovieDetails(tmdbId, options);
     castIds = Array.from(
       new Set(contentDetails.credits.cast.map((c) => c.id))
     ).slice(0, 50);
@@ -160,7 +163,7 @@ async function updateCache(
       new Set(contentDetails.keywords.keywords.map((k) => k.id))
     );
   } else if (contentType === ContentType.TV) {
-    contentDetails = await tmdbClient.getExtendedTVShowDetails(tmdbId);
+    contentDetails = await tmdbClient.getExtendedTVShowDetails(tmdbId, options);
     castIds = Array.from(
       new Set(contentDetails.aggregate_credits.cast.map((c) => c.id))
     ).slice(0, 50);
@@ -263,9 +266,11 @@ export async function ensureCached(
     )
     .limit(1);
 
-  if (!row) await addToCache(tmdbId, contentType);
+  // The release job waits on this, so a hung request must not hold it up.
+  const options = { timeoutMs: 15_000 };
+  if (!row) await addToCache(tmdbId, contentType, options);
   else if (isExpired(row.updatedAt))
-    await updateCache(tmdbId, contentType, row.id);
+    await updateCache(tmdbId, contentType, row.id, options);
 }
 
 export async function getAllCachedContent(

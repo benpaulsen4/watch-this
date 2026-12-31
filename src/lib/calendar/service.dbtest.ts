@@ -104,6 +104,19 @@ describe("getCalendar", () => {
     expect(await entriesFor(unset)).toEqual([["2026-12-16", []]]);
   });
 
+  it("reads a lower-case country's film dates", async () => {
+    await addTitle(5, "movie", "Dune: Part Three", {
+      tmdbStatus: "Released",
+      primaryDate: "2026-12-16",
+      countryDates: { US: { cinema: "2026-12-18", home: null } },
+    });
+    const user = await viewer("us");
+    await follow(user.id, 5, "movie", "planning");
+
+    const { entries } = await getCalendar(user);
+    expect(entries).toMatchObject([{ date: "2026-12-18" }]);
+  });
+
   it("lists announced seasons and undated films, but not finished ones", async () => {
     const user = await viewer();
     await addTitle(1, "tv", "Severance", {

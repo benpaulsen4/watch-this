@@ -244,9 +244,11 @@ export function isTMDBHttpError(error: unknown): error is TMDBHttpError {
   );
 }
 
-interface RequestOptions {
+export interface RequestOptions {
   /** Skip the hour-long response cache. */
   fresh?: boolean;
+  /** Abort a request that takes longer. Fresh requests always have a limit. */
+  timeoutMs?: number;
 }
 
 class TMDBClient {
@@ -254,7 +256,11 @@ class TMDBClient {
     endpoint: string,
     params: Record<string, string> = {},
     postProcessor?: (data: T) => T,
-    { fresh = false }: RequestOptions = {},
+    {
+      fresh = false,
+      // A hung request must not hold up the daily release job.
+      timeoutMs = fresh ? 15_000 : undefined,
+    }: RequestOptions = {},
   ): Promise<T> {
     if (!TMDB_API_KEY) {
       throw new Error("TMDB_API_KEY environment variable is required");
@@ -275,9 +281,9 @@ class TMDBClient {
       },
       // Cached for an hour unless the caller needs today's answer.
       ...(fresh
-        ? // A hung request must not hold up the daily release job.
-          { cache: "no-store", signal: AbortSignal.timeout(15_000) }
+        ? { cache: "no-store" }
         : { next: { revalidate: 3600 } }),
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     });
 
     console.info(
@@ -398,12 +404,16 @@ class TMDBClient {
   // Get extended movie details for caching
   async getExtendedMovieDetails(
     movieId: number,
+    options?: RequestOptions,
   ): Promise<ExtendedTMDBMovieDetails> {
     // Build the path from a numeric-only value and pass append_to_response as
     // a query param rather than concatenating into the path (API-06).
-    return this.request<ExtendedTMDBMovieDetails>(`/movie/${Number(movieId)}`, {
-      append_to_response: "credits,keywords",
-    });
+    return this.request<ExtendedTMDBMovieDetails>(
+      `/movie/${Number(movieId)}`,
+      { append_to_response: "credits,keywords" },
+      undefined,
+      options,
+    );
   }
 
   // Get TV show details
@@ -422,12 +432,16 @@ class TMDBClient {
   // Get extended TV show details for caching
   async getExtendedTVShowDetails(
     tvId: number,
+    options?: RequestOptions,
   ): Promise<ExtendedTMDBTVShowDetails> {
     // Build the path from a numeric-only value and pass append_to_response as
     // a query param rather than concatenating into the path (API-06).
-    return this.request<ExtendedTMDBTVShowDetails>(`/tv/${Number(tvId)}`, {
-      append_to_response: "aggregate_credits,keywords",
-    });
+    return this.request<ExtendedTMDBTVShowDetails>(
+      `/tv/${Number(tvId)}`,
+      { append_to_response: "aggregate_credits,keywords" },
+      undefined,
+      options,
+    );
   }
 
   // Get trending content

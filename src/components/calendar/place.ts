@@ -1,13 +1,12 @@
 const TOP_BAR_PX = 64;
 
-/** Where the day rows on screen are, first first. */
+/** Where the day rows not yet scrolled past are, first first. */
 export type Place = { id: string; top: number }[];
 
 export function notePlace(): Place {
   return [...document.querySelectorAll('[id^="day-"]')].flatMap((row) => {
     const { top, bottom } = row.getBoundingClientRect();
-    const onScreen = bottom > TOP_BAR_PX && top < window.innerHeight;
-    return onScreen ? [{ id: row.id, top }] : [];
+    return bottom > TOP_BAR_PX ? [{ id: row.id, top }] : [];
   });
 }
 

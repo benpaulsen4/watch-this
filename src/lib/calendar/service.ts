@@ -48,7 +48,7 @@ function loadTitles(userId: string, country: string | null) {
       tmdbStatus: titleReleases.tmdbStatus,
       primaryDate: titleReleases.primaryDate,
       announcedSeason: titleReleases.announcedSeason,
-      countryDates: sql<CountryReleaseDates | null>`${titleReleases.countryDates} -> ${country ?? ""}::text`,
+      countryDates: sql<CountryReleaseDates | null>`${titleReleases.countryDates} -> ${country?.toUpperCase() ?? ""}::text`,
     })
     .from(userContentStatus)
     .innerJoin(

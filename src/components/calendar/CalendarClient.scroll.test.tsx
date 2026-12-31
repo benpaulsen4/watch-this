@@ -150,6 +150,17 @@ describe("CalendarClient holding its place", () => {
     expect(scrollBy.mock.calls).toEqual([[0, -100]]);
   });
 
+  it("holds by a row below the fold when the only one on screen goes", async () => {
+    vi.stubGlobal("innerHeight", 150);
+    const { refetch } = await renderCalendar(calendar(...later));
+    vi.stubGlobal("scrollY", 150);
+    await refetch(calendar("2027-01-15", "2027-02-01"));
+    await waitFor(() =>
+      expect(screen.queryByText("S2E1 · 2027-01-12")).not.toBeInTheDocument(),
+    );
+    expect(scrollBy.mock.calls).toEqual([[0, -100]]);
+  });
+
   it("puts the page back after closing a title restores the scroll", async () => {
     const { refetch } = await renderCalendar(calendar(...later));
     scrollForReal();

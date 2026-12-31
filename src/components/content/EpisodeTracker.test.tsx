@@ -148,6 +148,29 @@ describe("EpisodeTracker", () => {
     expect(futureToggle).toBeDisabled();
   });
 
+  it("marks the calendar stale once an episode tick is saved", async () => {
+    const client = setupQueryClient();
+    client.setQueryData(["calendar"], {});
+    renderWithQuery(
+      <EpisodeTracker
+        tvShowId={tvShowId}
+        tvShowDetails={{ number_of_seasons: 1 } as TMDBTVShowDetails}
+      />,
+      client,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Season 1/i }),
+    );
+    expect(client.getQueryState(["calendar"])!.isInvalidated).toBe(false);
+
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>("button.w-6.h-6.rounded-full")!,
+    );
+    await waitFor(() =>
+      expect(client.getQueryState(["calendar"])!.isInvalidated).toBe(true),
+    );
+  });
+
   describe("unaired episodes", () => {
     const ticked = (episodeNumber: number) => ({
       seasonNumber: 1,

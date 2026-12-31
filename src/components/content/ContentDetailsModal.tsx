@@ -166,6 +166,7 @@ export function ContentDetailsModal({
       const { seasonNumber, episodeNumber } = result.episodeDetails;
       setMarkNextMessage(`S${seasonNumber}E${episodeNumber} watched`);
       queryClient.invalidateQueries({ queryKey: ["episodes", content.tmdbId] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
     },
     onError: (error) =>
       setMarkNextMessage(errorMessage(error, "Failed to mark next episode")),

@@ -136,6 +136,7 @@ export function EpisodeTracker({
       }),
     onSuccess: ({ newStatus }, variables) => {
       if (newStatus) onShowStatusChanged?.(newStatus as WatchStatusEnum);
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
       queryClient.setQueryData<SeasonData[]>(["episodes", tvShowId], (prev) => {
         const prevSeasons = prev || [];
         return prevSeasons.map((seasonData) => {
@@ -226,6 +227,7 @@ export function EpisodeTracker({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["episodes", tvShowId] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
     },
   });
 
