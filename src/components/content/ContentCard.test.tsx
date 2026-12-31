@@ -603,6 +603,24 @@ describe("ContentCard", () => {
       expect(stale).not.toHaveBeenCalled();
     });
 
+    it("does not report a success again when unmounted", async () => {
+      const onQuickCompleted = vi.fn();
+      const { unmount } = renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+        />,
+      );
+      await tickOff();
+      await waitFor(() => expect(onQuickCompleted).toHaveBeenCalledTimes(1), {
+        timeout: 3500,
+      });
+      unmount();
+
+      expect(onQuickCompleted).toHaveBeenCalledTimes(1);
+    });
+
     it("has no button once watched", () => {
       const { container } = renderWithQuery(
         <ContentCard content={show} tick={{ ...tick, done: true }} />,

@@ -158,6 +158,16 @@ const cases: {
     next: "unknown",
   },
   {
+    name: "a next season that is stored without its first episode",
+    episodes: [
+      [1, 1, PAST],
+      [2, 2, PAST],
+      [3, 1, PAST],
+    ],
+    ticked: [[1, 1]],
+    next: "notOut",
+  },
+  {
     name: "nothing ticked and no first episode",
     episodes: [[1, 2, PAST]],
     ticked: [],

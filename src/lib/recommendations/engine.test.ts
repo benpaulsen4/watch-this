@@ -196,7 +196,7 @@ describe("recommend", () => {
           [source(1, "tv")],
           options({ ...late, skipFailures: true }),
         ),
-      ).rejects.toThrow();
+      ).rejects.toThrow("ran out of time");
       await expect(
         recommend([source(1, "tv")], options(late)),
       ).resolves.toEqual([]);

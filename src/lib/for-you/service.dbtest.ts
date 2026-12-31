@@ -160,6 +160,15 @@ describe("getForYou", () => {
     ]);
   });
 
+  it("shows a show with a new season once, as today's", async () => {
+    await scheduled(1, "Silo");
+    await addEpisode(1, 1, 1, "2026-01-04");
+    await tick(user.id, 1, 1, 1);
+    await addEpisode(1, 2, 1, "2027-01-10");
+
+    expect(await lines()).toEqual(["Silo: today S2E1"]);
+  });
+
   it("fills up to twelve, without what the user now tracks", async () => {
     await scheduled(1, "Scheduled");
     const items = Array.from({ length: 14 }, (_, i) => ({

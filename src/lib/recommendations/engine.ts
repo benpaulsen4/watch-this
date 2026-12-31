@@ -42,7 +42,8 @@ export interface RecommendOptions {
   pages: number;
   /**
    * Leave out a candidate whose details cannot be fetched, instead of failing.
-   * Still fails if more than half of the requests do, or nothing is fetched.
+   * Still fails if more than half of the requests do, or none of the
+   * candidates is fetched.
    */
   skipFailures?: boolean;
   /** Epoch ms after which no more details are requested. */
@@ -297,7 +298,11 @@ export async function recommend(
   const fetched = scored.flat();
   const wanted = perType.some(({ candidates }) => candidates.length > 0);
   if (skipFailures && (failed * 2 > made || (wanted && !fetched.length))) {
-    throw new Error(`TMDB: ${failed} of ${made} detail requests failed`);
+    throw new Error(
+      made
+        ? `TMDB: ${failed} of ${made} detail requests failed`
+        : "TMDB: ran out of time before requesting any details",
+    );
   }
 
   return fetched
