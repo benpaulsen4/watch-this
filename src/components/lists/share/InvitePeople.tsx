@@ -64,10 +64,7 @@ export function InvitePeople({ listId, onAdded, onNewInvite }: InvitePeopleProps
             autoCapitalize="none"
             autoComplete="off"
             value={username}
-            onChange={(event) => {
-              setUsername(event.target.value);
-              add.reset();
-            }}
+            onChange={(event) => setUsername(event.target.value)}
           />
         </div>
         <Dropdown
@@ -86,7 +83,8 @@ export function InvitePeople({ listId, onAdded, onNewInvite }: InvitePeopleProps
       </form>
       {add.isError && (
         <p role="alert" className="text-sm text-red-400">
-          {errorMessage(add.error, "Failed to add them")}
+          Couldn&apos;t add {add.variables}:{" "}
+          {errorMessage(add.error, "Something went wrong")}
         </p>
       )}
 

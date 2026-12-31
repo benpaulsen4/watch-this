@@ -105,6 +105,12 @@ const asMember = (changes: Partial<MemberList> = {}) => {
   auth.user = { id: "u-mika" };
   return show({ access: "collaborator", ...changes });
 };
+/** An answer that waits to be let go. */
+const held = (answer: Answer) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  return { answer: () => gate.then(answer), release: () => release() };
+};
 const row = async (name: string) =>
   (await screen.findByText(name)).closest("li")!;
 const pick = async (trigger: string | RegExp, option: string) => {
@@ -158,7 +164,22 @@ describe("ShareListModal for the owner", () => {
     expect(input).toHaveValue("june");
   });
 
-  it("says why someone could not be added, until the name changes", async () => {
+  it("says who could not be added after they start on the next name", async () => {
+    const add = held(json({ error: "Invalid target user" }, 400));
+    answers["POST /api/lists/l1/collaborators"] = add.answer;
+    show();
+    const input = screen.getByRole("textbox", { name: "Username" });
+    await userEvent.type(input, "theo{Enter}");
+    await userEvent.clear(input);
+    await userEvent.type(input, "june");
+    add.release();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't add theo: Invalid target user",
+    );
+    expect(input).toHaveValue("june");
+  });
+
+  it("says why someone could not be added, until the next try", async () => {
     answers["POST /api/lists/l1/collaborators"] = json(
       { error: "Invalid target user", code: "invalidUser" },
       400,
@@ -170,8 +191,9 @@ describe("ShareListModal for the owner", () => {
       "Invalid target user",
     );
     expect(input).toHaveValue("nobody");
-    await userEvent.type(input, "x");
-    expect(screen.queryByRole("alert")).toBeNull();
+    answers["POST /api/lists/l1/collaborators"] = json({ message: "" });
+    await userEvent.type(input, "{Enter}");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   it("changes what someone can do", async () => {
@@ -251,6 +273,49 @@ describe("ShareListModal for the owner", () => {
     finish();
     await waitFor(() => expect(screen.queryByText("mika")).toBeNull());
     expect(input).toHaveFocus();
+  });
+
+  it("leaves another person's open menu alone when a removal finishes", async () => {
+    const theo = { ...mika, id: "c2", userId: "u-theo", username: "theo" };
+    answers[MEMBERS] = json({ collaborators: [mika, theo] });
+    const removal = held(json({ message: "" }));
+    answers[`DELETE ${ONE_MEMBER}`] = removal.answer;
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    show();
+    await pick(/Access for mika/, "Remove");
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Access for theo/ }),
+    );
+    answers[MEMBERS] = json({ collaborators: [theo] });
+    removal.release();
+    await waitFor(() => expect(screen.queryByText("mika")).toBeNull());
+    expect(screen.getByRole("option", { name: "Remove" })).toBeInTheDocument();
+  });
+
+  it("removes someone once, and says it is happening", async () => {
+    answers[`DELETE ${ONE_MEMBER}`] = held(json({ message: "" })).answer;
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
+    show();
+    await pick(/Access for mika/, "Remove");
+    expect(await row("mika")).toHaveTextContent("Removing…");
+    await pick(/Access for mika/, "Remove");
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends two changes to one person in order", async () => {
+    const first = held(json({ message: "" }));
+    answers[`PUT ${ONE_MEMBER}`] = first.answer;
+    show();
+    await pick(/Access for mika/, "Can view");
+    await pick(/Access for mika/, "Can edit");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent(`PUT ${ONE_MEMBER}`)).toHaveLength(1);
+
+    first.release();
+    await waitFor(() => expect(sent(`PUT ${ONE_MEMBER}`)).toHaveLength(2));
+    expect(sent(`PUT ${ONE_MEMBER}`)[1]!.body).toEqual({
+      permissionLevel: "collaborator",
+    });
   });
 
   it("takes a second change while the first is being saved", async () => {

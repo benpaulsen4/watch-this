@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 
 import { useUser } from "@/components/providers/AuthProvider";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -39,6 +39,18 @@ export function PeopleWithAccess({
   const titleId = useId();
   const section = useRef<HTMLElement>(null);
 
+  // Someone's row can go while its menu has focus.
+  const count = members?.length ?? 0;
+  const lastCount = useRef(count);
+  useLayoutEffect(() => {
+    const { activeElement } = document;
+    const focusLost =
+      activeElement === document.body ||
+      activeElement?.getAttribute("role") === "dialog";
+    if (count < lastCount.current && focusLost) section.current?.focus();
+    lastCount.current = count;
+  }, [count]);
+
   return (
     <section
       ref={section}
@@ -58,7 +70,7 @@ export function PeopleWithAccess({
         <Person
           username={list.ownerUsername}
           picture={list.ownerProfilePictureUrl}
-          isYou={list.ownerId === user?.id}
+          note={list.ownerId === user?.id && "You"}
         >
           Owner
         </Person>
@@ -69,18 +81,14 @@ export function PeopleWithAccess({
               listId={list.id}
               member={member}
               mayHaveActiveInvites={mayHaveActiveInvites}
-              onRemoved={(movedOn) => {
-                // The menu that had focus is about to go.
-                if (!movedOn) section.current?.focus();
-                onRemoved();
-              }}
+              onRemoved={onRemoved}
             />
           ) : (
             <Person
               key={member.userId}
               username={member.username}
               picture={member.profilePictureUrl}
-              isYou={member.userId === user?.id}
+              note={member.userId === user?.id && "You"}
             >
               {ROLE_LABELS[member.permissionLevel]}
             </Person>
@@ -102,13 +110,13 @@ function ManagedMember({
   listId: string;
   member: Collaborator;
   mayHaveActiveInvites: boolean;
-  /** `movedOn` when they are already using something else in the dialog. */
-  onRemoved: (movedOn: boolean) => void;
+  onRemoved: () => void;
 }) {
   const { userId, username, permissionLevel } = member;
   const queryClient = useQueryClient();
-  const row = useRef<HTMLLIElement>(null);
   const change = useMutation({
+    // One at a time for each person, so the last choice is the one that stays.
+    scope: { id: `member-${listId}-${userId}` },
     mutationFn: (to: string): Promise<unknown> => {
       const params = { id: listId, userId };
       return to === REMOVE
@@ -119,14 +127,7 @@ function ManagedMember({
           });
     },
     onSuccess: (_data, to) => {
-      if (to !== REMOVE) return;
-      const focused = document.activeElement;
-      const dialog = row.current?.closest("[role=dialog]");
-      onRemoved(
-        !!dialog?.contains(focused) &&
-          focused !== dialog &&
-          !row.current?.contains(focused),
-      );
+      if (to === REMOVE) onRemoved();
     },
     // Awaited, so the menu keeps the new choice until the answer shows it.
     onSettled: () =>
@@ -134,13 +135,12 @@ function ManagedMember({
         queryKey: ["lists", listId, "collaborators"],
       }),
   });
+  const isRemoving = change.isPending && change.variables === REMOVE;
   const shown =
-    change.isPending && change.variables !== REMOVE
-      ? change.variables
-      : permissionLevel;
+    change.isPending && !isRemoving ? change.variables : permissionLevel;
 
   const choose = (to: string) => {
-    if (to === shown) return;
+    if (isRemoving || to === shown) return;
     if (to === REMOVE) {
       const warning = mayHaveActiveInvites
         ? " Any active invite links still work, so revoke those they could use to come back."
@@ -152,10 +152,9 @@ function ManagedMember({
 
   return (
     <Person
-      ref={row}
       username={username}
       picture={member.profilePictureUrl}
-      isYou={false}
+      note={isRemoving && "Removing…"}
       error={
         change.isError &&
         errorMessage(change.error, "Failed to change their access")
@@ -173,25 +172,20 @@ function ManagedMember({
 }
 
 function Person({
-  ref,
   username,
   picture,
-  isYou,
+  note,
   error,
   children,
 }: {
-  ref?: React.Ref<HTMLLIElement>;
   username: string;
   picture?: string | null;
-  isYou: boolean;
+  note?: string | false;
   error?: string | false;
   children: React.ReactNode;
 }) {
   return (
-    <li
-      ref={ref}
-      className="flex flex-wrap items-center gap-3 py-2.5 text-sm text-gray-400"
-    >
+    <li className="flex flex-wrap items-center gap-3 py-2.5 text-sm text-gray-400">
       <ProfileImage
         username={username}
         src={picture}
@@ -200,7 +194,7 @@ function Person({
       />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium text-gray-100">{username}</p>
-        {isYou && <p className="text-xs">You</p>}
+        {note && <p className="text-xs">{note}</p>}
       </div>
       {children}
       {error && (
