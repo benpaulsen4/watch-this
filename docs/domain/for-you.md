@@ -19,15 +19,17 @@ The grid at the top of the homepage: today’s scheduled shows, then new seasons
 
 It reads `tmdb_cache` as stored. TMDB is asked only for titles with no row. They get 3 seconds in total, and the grid is then built without any that failed or have not arrived.
 
-After a tick on one of today’s cards the page updates its own copy instead of reloading. Completing a show deletes its schedule, so a reload would drop the card the user has just ticked.
+After a tick on one of today’s cards the page updates its own copy instead of asking for a reload. Completing a show deletes its schedule, so a reload would drop the card the user has just ticked.
+
+Nothing moves while a card is in use, meaning its dialog is open or its tick has not finished. Reloads wait until every card is free, and ticked shows move behind the unwatched ones then. If a reload was waiting, a show that the tick completed goes at that point.
 
 ## Recommendations
 
 One set per user in `user_recommendations`, made from every title that is not Dropped. Nothing with any status is ever suggested.
 
-Calculating one takes several seconds and over a hundred TMDB requests, so nothing waits for it. The grid says whether a set is `ready`, `due` or `missing`, and the page then calls `POST /api/for-you/recommendations`:
+Calculating one takes several seconds and over a hundred TMDB requests, so nothing waits for it. The grid says whether a set is `ready`, `due` or `missing`. On `due` or `missing` the page calls `POST /api/for-you/recommendations`, at most once every 5 minutes per visit:
 
-- **missing:** placeholders show, and the grid reloads when it finishes
+- **missing:** placeholders show, and the grid reloads when it finishes. If the set is still missing, because another request is making it, the grid reloads every 3 seconds until a minute after the start. A failed request ends the wait.
 - **due:** the old set stays on screen, and the new one appears on the next load
 
 `isDue()` decides, for a user tracking something other than Dropped titles: no set yet, 7 days old, or a day old and out of date. Out of date means a status has changed since, or the number of tracked titles differs from the number the set was made from, which covers imports and removals. For a set made from fewer than 10 titles the wait is 10 minutes instead of a day, so a new user is not stuck with suggestions from their first title.

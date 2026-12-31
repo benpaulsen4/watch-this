@@ -188,7 +188,7 @@ Order: Series Finale banner, For You, Activity, Trending Today.
 
 | Component (`src/components/for-you/`) | Does |
 | --- | --- |
-| `ForYou` | Query, key `["for-you"]`, heading, states, starting the calculation |
+| `ForYou` | Query, key `["for-you"]`, heading, states. `useRecommendationCalculation` starts the calculation, and `useHoldWhileInUse` holds reloads while a card is in use |
 | `ForYouGrid` | Two rows, Show All and Show Less |
 | `ForYouCard` | `ContentCard` with its strip and tick |
 
@@ -205,11 +205,12 @@ The watch status badge is not shown here, because the strip takes its place.
 Long text is cut with an ellipsis.
 
 **The tick.** A round button at the top right of today's cards, labelled "Mark
-S6E4 of Slow Horses watched". It does what a long press already does, with the same
-green animation naming the episode. The card then turns green and moves behind the
-unwatched ones once the animation ends, not under the user's finger. On a watched
-card it is a green mark, not a button. An error shows in the same overlay and the
-card stays as it was. To undo a tick, open the show and untick the episode.
+S6E4 of Slow Horses watched". It does what a long press already does, with the
+same green animation naming the episode. The card turns green where it is once the
+animation ends. It moves behind the unwatched ones when no card is in use, not
+under the user's finger. On a watched card it is a green mark, not a button. An
+error shows in the same overlay and the card stays as it was. To undo a tick, open
+the show and untick the episode.
 
 The tick sits beside the card's own button, not inside it, so both work with a
 keyboard and a screen reader. After a tick by keyboard, focus goes to the show's
@@ -221,10 +222,14 @@ are hidden, and gives the real number. "Show Less" returns to the heading if it
 has scrolled away. This is CSS, so nothing jumps while loading, and it starts
 collapsed on every visit.
 
-**Loading recommendations.** On `due`, the page shows the stored set and starts the
-calculation quietly. Finishing it does not reload the grid. The new set appears the
-next time the grid loads for another reason: a visit or a closed dialog, for example. On `missing`, placeholder cards fill the grid up to 12 and the
-page refetches when the calculation finishes. If that fails, the placeholders go.
+**Loading recommendations.** On `due`, the page shows the stored set and starts
+the calculation quietly. Finishing it does not reload the grid. The new set
+appears the next time the grid loads for another reason: a visit or a closed
+dialog, for example. On `missing`, placeholder cards fill the grid up to 12 and
+the page refetches when the calculation finishes. If the set is still missing,
+because another request is making it, the page refetches every 3 seconds until a
+minute after the start. If the calculation fails or the minute runs out, the
+placeholders go.
 
 **States**
 
@@ -241,8 +246,10 @@ mockup. Its own empty state goes, including the Create List shortcut, which is o
 the Lists page.
 
 **Staying current.** The query refetches when the app is resumed, so it moves on
-after midnight, after a title's dialog closes, and after a long press on a card
-other than today's. A tick also refreshes Activity.
+after midnight, and when the network returns. It also refetches after a title's
+dialog closes and after a long press on a card other than today's, including
+Trending's. While a For You card is in use these wait until it is free, except
+those from a Trending card. A tick also refreshes Activity.
 
 `UpcomingActivityCard` is removed.
 
