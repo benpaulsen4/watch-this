@@ -2,10 +2,7 @@
 
 The activity domain provides a user-visible timeline of notable events (status changes, episode progress, list collaboration/actions, profile import, and passkey lifecycle events).
 
-It consists of two related concepts returned together:
-
-- **Activities**: persisted rows in the `activity_feed` table (write-once in normal operation; rows can still be removed via cascading deletes when a user or list is deleted).
-- **Upcoming**: computed “what should you watch today?” entries derived from schedules, returned alongside activities for UI convenience.
+Activities are persisted rows in the `activity_feed` table (write-once in normal operation; rows can still be removed via cascading deletes when a user or list is deleted).
 
 Primary references:
 
@@ -84,10 +81,9 @@ Although the DB stores `activityType` as a string, UI rendering is keyed off the
 
 ## Read Model: Timeline Response
 
-The timeline endpoint returns a combined response:
+The timeline endpoint returns:
 
 - `activities`: persisted activity feed items
-- `upcoming`: computed schedule-based items for “today”
 - `hasMore` / `nextCursor`: cursor pagination for activities
 
 See [types.ts](../../src/lib/activity/types.ts).
@@ -148,23 +144,11 @@ The timeline query lives in [listActivityTimeline](../../src/lib/activity/servic
 
 Collaborator user profiles are hydrated by a secondary query for `users` matching the collected `collaborators` IDs.
 
-## Upcoming (Schedule-Derived) Items
-
-The `upcoming` field is not stored in `activity_feed`. It is computed during timeline reads in [service.ts](../../src/lib/activity/service.ts):
-
-- Determines “today” as a day-of-week (`0..6`) using the requesting user’s timezone, falling back to the server’s `getDay()` only if the formatted weekday name is unrecognised.
-- Loads rows from `show_schedules` for that day, inner-joined to `user_content_status` for `contentType="tv"` — a scheduled show with no status row does not appear.
-- **Excludes shows the user is caught up on**: `isCaughtUp` ([progress.ts](../../src/lib/releases/progress.ts)) reads the show’s stored episodes. When every aired one is ticked and the next is dated after today, the show stays out of “upcoming” until that episode airs, instead of nagging every scheduled day about an episode that does not exist yet. A show with no stored dates always qualifies.
-- Excludes shows that already had an episode watched “today”, compared in the user’s timezone (`DATE(watched_at AT TIME ZONE tz) = DATE(now() AT TIME ZONE tz)`). This query only runs when at least one candidate survived the filter above.
-- Hydrates content details using cached TMDB data, with a per-show `getCachedContent` fallback if the bulk fetch throws.
-
-This keeps schedules lightweight while making “what’s up next” available anywhere the activity feed is shown.
-
 ## UI Integration
 
 The activity UI is split into:
 
-- Dashboard widget: [ActivityFeed.tsx](../../src/components/activity/ActivityFeed.tsx) (fetches `/api/activity` with `limit=5` on small screens and `limit=10` on `md+`)
+- Dashboard widget: [ActivityFeed.tsx](../../src/components/activity/ActivityFeed.tsx) (fetches 10 entries, shows 5 on small screens, and nothing at all when there are none)
 - Full timeline page: [activity/page.tsx](../../src/app/%28authenticated%29/%28shell%29/activity/page.tsx) + [ActivityTimelineClient.tsx](../../src/components/activity/ActivityTimelineClient.tsx) (infinite pagination using `nextCursor`)
 - Entry rendering: [ActivityEntry.tsx](../../src/components/activity/ActivityEntry.tsx)
   - Converts `activityType + metadata` into human-readable text
@@ -191,9 +175,8 @@ sequenceDiagram
 
   Writer->>DB: Insert activity_feed row (best-effort)
   UI->>API: GET /api/activity?limit=...&cursor=...
-  API->>Reader: listActivityTimeline(userId, timezone, input)
+  API->>Reader: listActivityTimeline(userId, input)
   Reader->>DB: Query activity_feed + hydrate collaborators
-  Reader->>DB: Query schedules (upcoming)
-  Reader-->>API: { activities, upcoming, hasMore, nextCursor }
+  Reader-->>API: { activities, hasMore, nextCursor }
   API-->>UI: JSON response
 ```

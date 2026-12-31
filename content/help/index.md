@@ -2,7 +2,7 @@
 title: Help Center
 description: Guides, FAQs, and troubleshooting for WatchThis.
 order: 0
-lastUpdated: 2026-02-04
+lastUpdated: 2027-01-02
 ---
 
 ## Getting Started
@@ -15,6 +15,7 @@ lastUpdated: 2026-02-04
 ## Discover & Details
 
 - [Find Movies and TV Shows: Search and Trending](/help/discover/find-movies-and-tv-shows)
+- [For You: What to Watch Next](/help/discover/for-you)
 - [Browse by Genre and Filters](/help/discover/browse-by-genre-and-filters)
 - [View Details: Cast, Seasons, and Episodes](/help/discover/view-details)
 - [Where to Watch: Providers and Regions](/help/discover/where-to-watch)
@@ -38,6 +39,7 @@ lastUpdated: 2026-02-04
 - [Track TV Episodes: Mark Watched/Unwatched](/help/tracking/track-tv-episodes)
 - [Mark the Next Episode Watched](/help/tracking/mark-the-next-episode-watched)
 - [Weekly TV Schedule: Plan What to Watch](/help/tracking/weekly-tv-schedule)
+- [Release Calendar: See What’s Coming](/help/tracking/release-calendar)
 
 ## Series Finale
 

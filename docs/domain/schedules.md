@@ -1,6 +1,6 @@
 # Schedules Domain
 
-Schedules let users assign TV shows to days of the week. The app uses those assignments to surface “upcoming” watch suggestions (e.g., “it’s Monday—watch the next episode of X”) and to keep shared-list collaborators in sync when list sync is enabled.
+Schedules let users assign TV shows to days of the week. The app uses those assignments to lead the homepage with the day’s shows and to keep shared-list collaborators in sync when list sync is enabled.
 
 Primary references:
 
@@ -12,7 +12,7 @@ Primary references:
 Secondary references:
 
 - UI: [ScheduleManager.tsx](../../src/components/content/ScheduleManager.tsx)
-- Activity “upcoming” producer: [activity/service.ts](../../src/lib/activity/service.ts)
+- Today’s shows on the homepage: [for-you/service.ts](../../src/lib/for-you/service.ts)
 - Status domain cleanup: [content-status/service.ts](../../src/lib/content-status/service.ts)
 - Episode domain cleanup: [episodeUtils.ts](../../src/lib/episodes/episodeUtils.ts)
 - Profile export/import (schedules): [profile/data/service.ts](../../src/lib/profile/data/service.ts)
@@ -143,19 +143,9 @@ Delete sync behavior (best-effort):
 
 Sync errors are caught and logged so they do not fail the initiating user’s request.
 
-## Upcoming Suggestions (Schedules → Activity)
+## Today’s Shows
 
-Schedules feed the “upcoming” section of the activity feed. The activity service:
-
-- Computes “today” based on the user’s configured timezone (not the server timezone)
-- Selects the user’s scheduled shows for the computed day-of-week, inner-joined to `user_content_status` for `contentType="tv"`
-- Filters out any show the user is caught up on — every aired episode ticked and the next one dated after today — until that episode airs
-- Filters out any show where the user has already watched an episode “today” in that timezone
-- Hydrates show details from the TMDB cache and returns `UpcomingActivity[]`
-
-See [activity.md](./activity.md) for the exact filter order.
-
-In the UI, upcoming suggestions render as cards at the top of the activity feed and typically offer a one-click action to mark the “next episode” watched.
+The homepage’s For You grid starts with the shows scheduled for today in the user’s time zone. See [for-you.md](./for-you.md).
 
 ## UI Integration
 
@@ -189,6 +179,6 @@ flowchart LR
 
   DB --> Svc --> API --> UI
 
-  DB --> ActSvc[src/lib/activity/service.ts]
-  ActSvc --> UI2[Activity Feed (Upcoming)]
+  DB --> ForYou[src/lib/for-you/service.ts]
+  ForYou --> UI2[For You]
 ```

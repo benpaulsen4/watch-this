@@ -1,45 +1,33 @@
 ﻿---
 title: "Mark the Next Episode Watched"
-description: Quickly mark the next episode watched by double-tapping any show card or using the schedule prompt.
+description: Mark the next episode watched by holding a show’s card, or with the tick on today’s shows.
 order: 3
-lastUpdated: 2026-02-07
+lastUpdated: 2027-01-02
 ---
 
-WatchThis lets you quickly track your progress without opening every show's details page. The fastest way is to simply double-tap the show card.
+You can keep track without opening a show’s details.
 
-## Quick Method: Double-Tap
+## On Today’s Shows
 
-You can mark the **next available episode** as watched from any list, search result, or your dashboard:
+Shows you’ve scheduled for today are at the top of the homepage, in [For You](/help/discover/for-you). Select the tick on the poster to mark the next episode watched. The strip turns green and says **Watched**.
 
-1.  Find the TV show card.
-2.  **Double-tap** (or double-click) anywhere on the card.
-3.  A green checkmark will appear over the poster, confirming the episode (e.g., "S1E1: Pilot") is marked as watched.
+## On Any Show, by Touch
 
-This automatically:
+Press and hold the show’s card in a list, in search results or on the homepage. A green tick appears over the poster and names the episode.
 
-- Marks the next unwatched episode as "watched".
-- Updates your show status (e.g., from "Planning" to "Watching").
-- Syncs with your collaborators if enabled.
+With a mouse or keyboard, open the show and select **Mark Next** instead.
 
-## Using the Weekly Schedule Prompt
+## What Happens
 
-If you use the **Weekly Schedule**, WatchThis also provides a dedicated prompt on your dashboard:
+- The first episode after the latest one you’ve watched is marked watched.
+- The show’s status updates, for example from **Planning** to **Watching**.
+- Other people on a shared list are updated too, if syncing is on.
 
-You’ll see an **upcoming** card in your activity feed on days when:
-
-- A show is scheduled for today, and
-- You haven’t already watched an episode of that show today
-
-![Activity Feed Prompt](/help/tracking/upcoming-activity.png)
-
-To use it:
-
-1.  Find the scheduled show card in your activity feed.
-2.  Click the **Episode Watched** button.
+To undo it, open the show and untick the episode.
 
 ## If You’re "Caught Up"
 
-If double-tapping doesn't seem to work or the button says you're caught up, it usually means:
+If nothing is marked, it usually means:
 
 - **No new episodes:** You’ve watched all available episodes.
 - **Not aired yet:** The next episode hasn't been released.
@@ -51,3 +39,4 @@ Read: [Track TV Episodes](/help/tracking/track-tv-episodes).
 ## Related Articles
 
 - [Weekly TV Schedule](/help/tracking/weekly-tv-schedule)
+- [For You](/help/discover/for-you)
