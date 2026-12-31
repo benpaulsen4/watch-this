@@ -31,10 +31,17 @@ const invite = {
 const page = (value?: string) =>
   AuthPage({ searchParams: Promise.resolve({ redirect: value }) });
 
+async function pageProps(value?: string) {
+  const element = await page(value);
+  return element.props as {
+    posters: React.ReactElement;
+    className: string;
+  };
+}
+
 /** The trending posters stream in, which a synchronous render cannot follow. */
 async function trendingPosters() {
-  const element = await page();
-  const { posters } = element.props as { posters: React.ReactElement };
+  const { posters } = await pageProps();
   const { children } = posters.props as { children: React.ReactElement };
   const load = children.type as () => Promise<React.ReactElement>;
   const shown = await load();
@@ -70,6 +77,18 @@ describe("AuthPage on the way to an invite", () => {
     expect(screen.getByText("Sign-in form")).toBeInTheDocument();
   });
 
+  it("shows the list's posters instead of trending ones", async () => {
+    vi.mocked(getInvitePreview).mockResolvedValue(invite as never);
+    const { posters } = await pageProps(`/invite/${TOKEN}`);
+
+    expect(posters.type).toBe(EntryPosters);
+    expect(posters.props).toEqual({
+      posterPaths: invite.posterPaths,
+      phone: "hidden",
+    });
+    expect(tmdbClient.getTrending).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["no longer works", async () => ({ state: "invalid" })],
     [
@@ -93,6 +112,21 @@ describe("AuthPage on the way to an invite", () => {
       expect(getInvitePreview).not.toHaveBeenCalled();
     },
   );
+});
+
+// Posters take the free space on phones. Without them the form has to centre
+// itself, which covers TMDB failing after the page is sent.
+describe("AuthPage form on phones", () => {
+  it("is centred when there is no invite", async () => {
+    const { className } = await pageProps();
+    expect(className.split(" ")).toContain("max-md:my-auto");
+  });
+
+  it("stays at the top under an invite", async () => {
+    vi.mocked(getInvitePreview).mockResolvedValue(invite as never);
+    const { className } = await pageProps(`/invite/${TOKEN}`);
+    expect(className.split(" ")).not.toContain("max-md:my-auto");
+  });
 });
 
 describe("AuthPage posters", () => {

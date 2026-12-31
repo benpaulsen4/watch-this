@@ -123,11 +123,13 @@ describe("AuthForm after signing in", () => {
     replace.mockClear();
   });
 
-  it.each([
+  const redirects = [
     ["redirect=%2Finvite%2Fabc", "/invite/abc"],
     ["redirect=https%3A%2F%2Fevil.example", "/dashboard"],
     ["", "/dashboard"],
-  ])("with ?%s goes to %s", async (search, expected) => {
+  ];
+
+  it.each(redirects)("with ?%s goes to %s", async (search, expected) => {
     query.current = search;
     vi.mocked(authenticatePasskey).mockResolvedValue(undefined as never);
     const user = userEvent.setup();
@@ -140,14 +142,17 @@ describe("AuthForm after signing in", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith(expected));
   });
 
-  it("ignores an off-site redirect after registering", async () => {
-    query.current = "redirect=https%3A%2F%2Fevil.example";
-    mockedRegister.mockResolvedValue({});
+  it.each(redirects)(
+    "with ?%s goes to %s after registering",
+    async (search, expected) => {
+      query.current = search;
+      mockedRegister.mockResolvedValue({});
 
-    await submitRegistration("sam");
+      await submitRegistration("sam");
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
-  });
+      await waitFor(() => expect(replace).toHaveBeenCalledWith(expected));
+    },
+  );
 });
 
 describe("AuthForm mode", () => {

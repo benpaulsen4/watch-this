@@ -14,6 +14,7 @@ import { getSessionUser } from "@/lib/auth/session-user";
 import { getInvitePreview } from "@/lib/lists/invites";
 import type { OpenInvite } from "@/lib/lists/types";
 import { tmdbClient } from "@/lib/tmdb/client";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Sign In | WatchThis",
@@ -68,7 +69,9 @@ export default async function AuthPage({
           </Suspense>
         )
       }
-      className="gap-6 md:w-100 md:flex-none"
+      // Posters fill the space above the form on phones. Without an invite they
+      // may fail to load, so the form centres itself.
+      className={cn("gap-6 md:w-100 md:flex-none", !invite && "max-md:my-auto")}
     >
       {invite && <JoiningStrip invite={invite} />}
       <AuthForm />

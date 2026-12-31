@@ -191,20 +191,8 @@ export function AuthForm() {
           disabled={support === "checking"}
           loading={loading}
         >
-          {loading ? (
-            registering ? (
-              "Creating Account..."
-            ) : (
-              "Signing In..."
-            )
-          ) : (
-            <>
-              <Fingerprint aria-hidden="true" className="mr-2 h-4 w-4" />
-              {registering
-                ? "Create Account with Passkey"
-                : "Sign In with Passkey"}
-            </>
-          )}
+          <Fingerprint aria-hidden="true" className="mr-2 h-4 w-4" />
+          {registering ? "Create Account with Passkey" : "Sign In with Passkey"}
         </Button>
       </form>
 
