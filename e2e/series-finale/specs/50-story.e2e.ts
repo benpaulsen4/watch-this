@@ -27,7 +27,7 @@ import {
 } from "../support/story";
 import { test } from "../support/test";
 
-// ava's 2025 story (desktop, phone, small-phone; read-only): walking the
+// ava's 2026 story (desktop, phone, small-phone; read-only): walking the
 // reel by key and by tap, its progress bars and headings, closing it, the
 // crew card's cap, the summary card's Share, the small phone's tall cards,
 // and wording that must read as the recap does. On the phones ava's recap is
@@ -40,7 +40,7 @@ import { test } from "../support/test";
 // a test stops early only when the reel never rendered, after logging that.
 
 const AVA = "e2e_ava";
-const YEAR = "2025";
+const YEAR = "2026";
 const RECAP_PATH = `/series-finale/${YEAR}`;
 
 /** The story's crew card lists this many rows plus the viewer's (StoryCard.tsx CREW_SHOWN). */
@@ -48,11 +48,11 @@ const CREW_SHOWN = 5;
 
 const two = (position: number) => String(position).padStart(2, "0");
 
-/** Opens ava's 2025 story; logs whether it rendered, and stops the test if it did not. Returns the reel's length. */
+/** Opens ava's 2026 story; logs whether it rendered, and stops the test if it did not. Returns the reel's length. */
 async function openAvaStory(page: Page): Promise<number> {
   const opened = await openStory(page, YEAR);
-  check("story-ava-rendered", "ava's 2025 story renders its first card", true, opened && (await storyCard(page).isVisible()));
-  if (!opened) throw new Error("ava's 2025 story did not render; nothing else can be checked");
+  check("story-ava-rendered", "ava's 2026 story renders its first card", true, opened && (await storyCard(page).isVisible()));
+  if (!opened) throw new Error("ava's 2026 story did not render; nothing else can be checked");
   return reelLength(page);
 }
 
@@ -71,7 +71,7 @@ test("walking the reel with ArrowRight: one h1, progress bars and a heading per 
 
   check(
     "story-one-h1",
-    "the reel has one h1, 'Series Finale 2025' (each card's headline is an h2 beneath it)",
+    "the reel has one h1, 'Series Finale 2026' (each card's headline is an h2 beneath it)",
     [`Series Finale ${YEAR}`],
     (await page.getByRole("heading", { level: 1 }).allTextContents()).map((text) => text.trim()),
   );
@@ -199,12 +199,12 @@ test("closing: the 'Close story' button, and Escape, return to the recap (on a p
   check("story-close-shown", "the reel has a 'Close story' button", true, await becomesVisible(close, 5_000));
   await (hasTouch ? close.tap() : close.click());
   await page.waitForURL((url) => url.pathname === RECAP_PATH, { timeout: 10_000 }).catch(() => undefined);
-  check("story-close-to-recap", "'Close story' goes to /series-finale/2025", RECAP_PATH, new URL(page.url()).pathname);
+  check("story-close-to-recap", "'Close story' goes to /series-finale/2026", RECAP_PATH, new URL(page.url()).pathname);
 
   await openAvaStory(page);
   await page.keyboard.press("Escape");
   await page.waitForURL((url) => url.pathname === RECAP_PATH, { timeout: 10_000 }).catch(() => undefined);
-  check("story-escape-to-recap", "Escape goes to /series-finale/2025", RECAP_PATH, new URL(page.url()).pathname);
+  check("story-escape-to-recap", "Escape goes to /series-finale/2026", RECAP_PATH, new URL(page.url()).pathname);
 });
 
 test("the crew card: the top five with rank numbers, ava at her rank, and the rest counted", async ({ page }) => {
@@ -344,16 +344,16 @@ test("F5: every compare label is whole, in the story card's large discs and the 
     }
     check(
       `F5-compare-labels-whole-story-${peer}`,
-      `APP FINDING F5, fixed: on the story's compare card with ${peer} swapped in, every disc label is whole (scrollWidth <= clientWidth); see story/ava-2025-compare/${peer}`,
+      `APP FINDING F5, fixed: on the story's compare card with ${peer} swapped in, every disc label is whole (scrollWidth <= clientWidth); see story/ava-2026-compare/${peer}`,
       wholeLabels(peer),
       await compareLabels(card),
     );
-    await shotElement(card, `story/ava-2025-compare/${peer}`);
+    await shotElement(card, `story/ava-2026-compare/${peer}`);
   }
 
   // The recap panel (CompareSplit size "default").
   const rendered = await openRecap(page, YEAR);
-  check("F5-recap-rendered", "ava's 2025 recap renders", true, rendered);
+  check("F5-recap-rendered", "ava's 2026 recap renders", true, rendered);
   const chips = recapSection(page, "compare").getByText("Swap in", { exact: true }).locator("xpath=..").getByRole("button");
   for (const [index, peer] of peers.entries()) {
     if (index > 0) {
@@ -364,11 +364,11 @@ test("F5: every compare label is whole, in the story card's large discs and the 
     const panel = recapSection(page, "compare");
     check(
       `F5-compare-labels-whole-recap-${peer}`,
-      `APP FINDING F5, fixed: on the recap's compare panel with ${peer} swapped in, every disc label is whole (scrollWidth <= clientWidth); see recap/ava-2025-compare/${peer}`,
+      `APP FINDING F5, fixed: on the recap's compare panel with ${peer} swapped in, every disc label is whole (scrollWidth <= clientWidth); see recap/ava-2026-compare/${peer}`,
       wholeLabels(peer),
       await compareLabels(panel),
     );
-    await shotElement(panel, `recap/ava-2025-compare/${peer}`);
+    await shotElement(panel, `recap/ava-2026-compare/${peer}`);
   }
 });
 
@@ -411,7 +411,7 @@ test("the summary card: 'Share your card' shares, and the reel neither advances 
   const shares = await page.evaluate(() => (window as unknown as { __e2eShares: { name: string; type: string }[] }).__e2eShares);
   check(
     "story-share-called",
-    "the tap reached navigator.share with the card: one PNG, series-finale-2025.png",
+    "the tap reached navigator.share with the card: one PNG, series-finale-2026.png",
     { shared: true, files: [{ name: `series-finale-${YEAR}.png`, type: "image/png" }] },
     { shared, files: shares },
   );
@@ -557,7 +557,7 @@ test("small phone: the tallest cards scroll to their bottom, and each next card 
 test("wording matches the recap: dropped count, 'last watched' and straight days", async ({ page }) => {
   const oracle = oracleYear(AVA, YEAR);
   const rendered = await openRecap(page, YEAR);
-  check("story-parity-recap-rendered", "ava's 2025 recap renders", true, rendered);
+  check("story-parity-recap-rendered", "ava's 2026 recap renders", true, rendered);
 
   // The recap's side.
   const recapDropped = await tileValue(page, "Shows dropped");

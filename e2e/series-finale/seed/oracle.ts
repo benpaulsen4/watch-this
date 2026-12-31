@@ -12,7 +12,7 @@
 // generation, so it is recorded as null and the specs check presence/absence.
 //
 // Run through `pnpm e2e:oracle` (run.ts spawns this with buildE2eEnv()).
-// Writes artifacts/oracle.json and prints ava's 2025 block. Specs read the
+// Writes artifacts/oracle.json and prints ava's 2026 block. Specs read the
 // JSON; importing this module (for `OracleYear`) runs nothing.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -117,9 +117,9 @@ export interface OracleYear {
 
 export type Oracle = Record<string, Record<string, OracleYear>>;
 
-/** Completed years under test. Today is 2026-09-26, so 2025 is the newest. */
-const YEARS = [2023, 2024, 2025];
-const LAST_COMPLETED_YEAR = 2025;
+/** Completed years under test. The suite runs during 2027, so 2026 is the newest. */
+const YEARS = [2024, 2025, 2026];
+const LAST_COMPLETED_YEAR = 2026;
 
 // types.ts:27-28 -- THIN_YEAR_EPISODES and THIN_YEAR_TITLES; thin is below
 // BOTH (aggregate.ts:857-858).
@@ -140,7 +140,7 @@ const CREW_LIMIT = 8;
 const CREW_CAP_RULE =
   "service.ts mostActiveCollaborators: consenting collaborators (list owners and list collaborators, minus the viewer) " +
   `ranked by episodes in the viewer's window, then username by code unit, then id; the first ${CREW_LIMIT} kept -- ` +
-  "so the cap leaves out the least active, whatever their ids (e2e_jon, with nothing in 2025, is the one left out of ava's crew)";
+  "so the cap leaves out the least active, whatever their ids (e2e_jon, with nothing in 2026, is the one left out of ava's crew)";
 
 // archetype.ts:66 RITUAL_WINDOW_HOURS.
 const RITUAL_WINDOW_HOURS = 3;
@@ -634,8 +634,8 @@ async function main(): Promise<void> {
   const path = join(ARTIFACTS_DIR, "oracle.json");
   writeFileSync(path, `${JSON.stringify(oracle, null, 2)}\n`);
   console.log(`[oracle] ${Object.keys(oracle).length} users x ${YEARS.length} years -> ${path}`);
-  console.log("[oracle] e2e_ava 2025:");
-  console.log(JSON.stringify(oracle.e2e_ava?.["2025"], null, 2));
+  console.log("[oracle] e2e_ava 2026:");
+  console.log(JSON.stringify(oracle.e2e_ava?.["2026"], null, 2));
 }
 
 if (process.argv[1]?.endsWith("oracle.ts")) {

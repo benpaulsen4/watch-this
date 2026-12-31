@@ -10,7 +10,7 @@ import { storyCard } from "../support/story";
 import { test } from "../support/test";
 
 // The story-first gate (plan 6, Ben's decision 3), read-only, on a story not
-// yet gone through: e2e_cy's 2025, the one recap the seeder leaves unmarked
+// yet gone through: e2e_cy's 2026, the one recap the seeder leaves unmarked
 // (seed.ts STORY_COMPLETED). On a phone (phone, small-phone) the recap route
 // hands on to the story without showing the recap, and Close or Escape go to
 // the dashboard -- the recap is not open yet; the banner's CTA, which opens
@@ -22,7 +22,7 @@ import { test } from "../support/test";
 // 30-banner reads that banner -- so the last test confirms it is still up.
 
 const CY = "e2e_cy";
-const YEAR = "2025";
+const YEAR = "2026";
 const RECAP_PATH = `/series-finale/${YEAR}`;
 const STORY_PATH = `${RECAP_PATH}/story`;
 
@@ -31,7 +31,7 @@ test.use({ storageState: storageStatePath(CY) });
 const phoneOnly = () => test.skip(test.info().project.name === "desktop", "the phone gate: phone and small-phone only");
 const desktopOnly = () => test.skip(test.info().project.name !== "desktop", "the desktop default: desktop only");
 
-/** cy's 2025 row as stored: whether it exists, and whether its story is gone through and its banner put away. */
+/** cy's 2026 row as stored: whether it exists, and whether its story is gone through and its banner put away. */
 function cyRow(): { stored: boolean; storyCompleted: boolean; dismissed: boolean } {
   const raw = psql(
     `select (s.story_completed_at is not null)::text || ',' || (s.dismissed_at is not null)::text
@@ -61,10 +61,10 @@ async function watchForRecap(page: Page): Promise<void> {
 
 const recapSeen = (page: Page) => page.evaluate(() => (window as unknown as { __e2eRecapSeen?: boolean }).__e2eRecapSeen ?? null);
 
-test("precondition: cy's 2025 is stored and its story not gone through", async () => {
+test("precondition: cy's 2026 is stored and its story not gone through", async () => {
   check(
     "gate-cy-precondition",
-    "cy's 2025 snapshot is stored (the seeder generated it) with no story_completed_at or dismissed_at",
+    "cy's 2026 snapshot is stored (the seeder generated it) with no story_completed_at or dismissed_at",
     { stored: true, storyCompleted: false, dismissed: false },
     cyRow(),
   );
@@ -77,11 +77,11 @@ test("phone: the recap route hands a story not gone through on to the story, sho
   await page.waitForURL((url) => url.pathname === STORY_PATH, { timeout: 30_000 }).catch(() => undefined);
   check(
     "gate-phone-recap-to-story",
-    "on a phone, /series-finale/2025 replaces itself with the story; the story's first card shows and the recap's hero never did",
+    "on a phone, /series-finale/2026 replaces itself with the story; the story's first card shows and the recap's hero never did",
     { path: STORY_PATH, card: true, recapSeen: false },
     { path: new URL(page.url()).pathname, card: await becomesVisible(storyCard(page), 30_000), recapSeen: await recapSeen(page) },
   );
-  await shot(page, "story/cy-2025-gate/handed-on", { fullPage: true });
+  await shot(page, "story/cy-2026-gate/handed-on", { fullPage: true });
 });
 
 test("phone: Close and Escape go to the dashboard while the story is not gone through", async ({ page, hasTouch }) => {
@@ -105,7 +105,7 @@ test("phone: the banner's CTA opens the recap route, which hands on to the story
   await openDashboard(page);
   const link = banner(page).getByRole("link", { name: "See your Series Finale" });
   const shown = await becomesVisible(link, 30_000);
-  check("gate-phone-banner-cta", "cy's dashboard banner offers 'See your Series Finale', linking the 2025 recap", { shown: true, href: RECAP_PATH }, {
+  check("gate-phone-banner-cta", "cy's dashboard banner offers 'See your Series Finale', linking the 2026 recap", { shown: true, href: RECAP_PATH }, {
     shown,
     href: shown ? await link.getAttribute("href") : null,
   });
@@ -122,13 +122,13 @@ test("desktop: the recap is the default, shown without the story gone through, a
   await page.waitForTimeout(1_000);
   check(
     "gate-desktop-recap-shown",
-    "on desktop /series-finale/2025 shows cy's recap though her story is not gone through, and stays on it",
+    "on desktop /series-finale/2026 shows cy's recap though her story is not gone through, and stays on it",
     { recap: true, path: RECAP_PATH },
     { recap, path: new URL(page.url()).pathname },
   );
   // The viewport only: a full-page capture lays the whole recap out at once,
   // its foot included, and reaching the foot puts cy's banner away.
-  await shot(page, "recap/cy-2025-gate-desktop");
+  await shot(page, "recap/cy-2026-gate-desktop");
 
   await page.goto(STORY_PATH);
   const close = page.getByRole("button", { name: "Close story" });
@@ -141,7 +141,7 @@ test("desktop: the recap is the default, shown without the story gone through, a
 test("still read-only: cy's story is not marked gone through, nor her banner put away", async () => {
   check(
     "gate-cy-still-not-completed",
-    "after this spec, cy's 2025 still has no story_completed_at or dismissed_at",
+    "after this spec, cy's 2026 still has no story_completed_at or dismissed_at",
     { stored: true, storyCompleted: false, dismissed: false },
     cyRow(),
   );

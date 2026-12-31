@@ -15,7 +15,7 @@ import { test } from "../support/test";
 // only -- nothing here depends on the viewport. Each persona's requests go
 // through a context built from its saved storage state (no UI sign-in).
 //
-// Order matters within the file: the payload test runs first, so ava's 2025
+// Order matters within the file: the payload test runs first, so ava's 2026
 // may still be ungenerated and its timing is a first generation (the list
 // route generates every missing year). "Ungenerated" includes the seeder's
 // placeholder row (schema version 0, empty payload), which only carries her
@@ -106,23 +106,23 @@ function storedRow(username: string, label: string): { schemaVersion: number; st
   return { schemaVersion: Number(version), storyCompleted: completed === "true" };
 }
 
-/** The schema version the app writes today, read off a row the seeder generated through it (bo's 2025). */
+/** The schema version the app writes today, read off a row the seeder generated through it (bo's 2026). */
 function currentSchemaVersion(): number | null {
-  return storedRow(BO, "2025")?.schemaVersion ?? null;
+  return storedRow(BO, "2026")?.schemaVersion ?? null;
 }
 
-test("GET /api/series-finale/2025 as ava: the payload, its crew, and the first generation's time", async ({ browser }) => {
+test("GET /api/series-finale/2026 as ava: the payload, its crew, and the first generation's time", async ({ browser }) => {
   const ava = await requestAs(browser, AVA);
-  const oracle = oracleYear(AVA, "2025");
+  const oracle = oracleYear(AVA, "2026");
 
-  const storedBefore = snapshotStored(AVA, "2025");
-  const rowBefore = storedRow(AVA, "2025");
+  const storedBefore = snapshotStored(AVA, "2026");
+  const rowBefore = storedRow(AVA, "2026");
   const started = performance.now();
-  const response = await ava.get("/api/series-finale/2025");
+  const response = await ava.get("/api/series-finale/2026");
   const ms = Math.round(performance.now() - started);
   const body = (await response.json()) as { payload?: Payload; storyCompletedAt?: string | null };
 
-  check("api-payload-status", "ava's 2025 payload answers 200", 200, response.status());
+  check("api-payload-status", "ava's 2026 payload answers 200", 200, response.status());
   check("api-payload-cache-control", "the payload response is private, no-store", NO_STORE, response.headers()["cache-control"]);
   check("api-payload-present", "the response carries a payload", true, body.payload !== undefined);
   check(
@@ -163,13 +163,13 @@ test("GET /api/series-finale/2025 as ava: the payload, its crew, and the first g
     },
   );
   // The seeder stored ava's story completion on a placeholder row (schema
-  // version 0) so a phone opens her 2025 as a recap; generating over it must
+  // version 0) so a phone opens her 2026 as a recap; generating over it must
   // keep the completion (the upsert sets payload, version and generated_at
   // only), or every phone spec on her recap would land on the story instead.
-  const rowAfter = storedRow(AVA, "2025");
+  const rowAfter = storedRow(AVA, "2026");
   check(
     "api-payload-story-completion-kept",
-    "generating ava's 2025 over the seeder's placeholder row brings it to the current schema version and keeps its story completion, which the payload route returns beside the payload",
+    "generating ava's 2026 over the seeder's placeholder row brings it to the current schema version and keeps its story completion, which the payload route returns beside the payload",
     { before: { schemaVersion: 0, storyCompleted: true }, after: { schemaVersion: currentSchemaVersion(), storyCompleted: true }, returned: true },
     { before: rowBefore, after: rowAfter, returned: typeof body.storyCompletedAt === "string" },
   );
@@ -204,7 +204,7 @@ test("GET /api/series-finale/2025 as ava: the payload, its crew, and the first g
 
   note(
     "gen-time",
-    "time for GET /api/series-finale/2025 as ava; generated = no generated snapshot was stored before the call (the seeder's placeholder row does not count)",
+    "time for GET /api/series-finale/2026 as ava; generated = no generated snapshot was stored before the call (the seeder's placeholder row does not count)",
     `< ${GEN_BUDGET_MS} ms`,
     { generated: !storedBefore, ms },
     ms < GEN_BUDGET_MS,
@@ -219,7 +219,7 @@ test("GET /api/series-finale as ava: every available year, newest first, headlin
 
   check("api-list-status", "ava's list answers 200", 200, response.status());
   check("api-list-cache-control", "the list response is private, no-store", NO_STORE, response.headers()["cache-control"]);
-  check("api-list-periods", "ava's periods are 2025, 2024, 2023, newest first", ["2025", "2024", "2023"], periods.map((p) => p.label));
+  check("api-list-periods", "ava's periods are 2026, 2025, 2024, newest first", ["2026", "2025", "2024"], periods.map((p) => p.label));
   check(
     "api-list-periods-oracle",
     "ava's periods are the oracle's available years",
@@ -238,11 +238,11 @@ test("GET /api/series-finale as ava: every available year, newest first, headlin
   );
   check(
     "api-list-story-completed",
-    "the list carries each period's storyCompletedAt: set for 2025 and 2024 (the seeder marked them, and generation kept it), null for the thin 2023",
+    "the list carries each period's storyCompletedAt: set for 2026 and 2025 (the seeder marked them, and generation kept it), null for the thin 2024",
     [
+      { label: "2026", storyCompleted: true },
       { label: "2025", storyCompleted: true },
-      { label: "2024", storyCompleted: true },
-      { label: "2023", storyCompleted: false },
+      { label: "2024", storyCompleted: false },
     ],
     periods.map((p) => ({ label: p.label, storyCompleted: typeof p.storyCompletedAt === "string" })),
   );
@@ -253,18 +253,18 @@ test("the share card's status matrix", async ({ browser }) => {
   const tia = await requestAs(browser, TIA);
   const signedOut = await requestAs(browser, null);
 
-  const card = await ava.get("/api/series-finale/2025/card");
+  const card = await ava.get("/api/series-finale/2026/card");
   const bytes = await card.body();
-  check("card-ava-2025-status", "ava's 2025 card answers 200", 200, card.status());
-  check("card-ava-2025-type", "ava's 2025 card is image/png", "image/png", card.headers()["content-type"]);
-  check("card-ava-2025-size", "ava's 2025 card's PNG IHDR is 1080x1350", { width: 1080, height: 1350 }, pngSize(bytes));
-  check("card-ava-2025-cache-control", "ava's 2025 card is private, no-store", NO_STORE, card.headers()["cache-control"]);
+  check("card-ava-2026-status", "ava's 2026 card answers 200", 200, card.status());
+  check("card-ava-2026-type", "ava's 2026 card is image/png", "image/png", card.headers()["content-type"]);
+  check("card-ava-2026-size", "ava's 2026 card's PNG IHDR is 1080x1350", { width: 1080, height: 1350 }, pngSize(bytes));
+  check("card-ava-2026-cache-control", "ava's 2026 card is private, no-store", NO_STORE, card.headers()["cache-control"]);
 
   const matrix: { id: string; description: string; request: APIRequestContext; path: string; status: number }[] = [
-    { id: "card-ava-2026", description: "ava's 2026 card (year not over)", request: ava, path: "/api/series-finale/2026/card", status: 404 },
+    { id: "card-ava-2027", description: "ava's 2027 card (year not over)", request: ava, path: "/api/series-finale/2027/card", status: 404 },
     { id: "card-ava-abc", description: "ava's card for a malformed period", request: ava, path: "/api/series-finale/abc/card", status: 400 },
-    { id: "card-tia-2025", description: "tia's 2025 card (thin year)", request: tia, path: "/api/series-finale/2025/card", status: 404 },
-    { id: "card-signed-out", description: "a signed-out card request", request: signedOut, path: "/api/series-finale/2025/card", status: 401 },
+    { id: "card-tia-2026", description: "tia's 2026 card (thin year)", request: tia, path: "/api/series-finale/2026/card", status: 404 },
+    { id: "card-signed-out", description: "a signed-out card request", request: signedOut, path: "/api/series-finale/2026/card", status: 401 },
   ];
   for (const row of matrix) {
     const response = await row.request.get(row.path);
@@ -273,16 +273,16 @@ test("the share card's status matrix", async ({ browser }) => {
   }
 });
 
-test("pop12's stored 2025 percentile is above 50", async () => {
+test("pop12's stored 2026 percentile is above 50", async () => {
   const raw = psql(
     `select s.payload->'headline'->>'percentile' from series_finale s join users u on u.id = s.user_id
-     where u.username = :'u' and s.period_label = '2025';`,
+     where u.username = :'u' and s.period_label = '2026';`,
     { u: POP12 },
   );
   const percentile = raw === "" ? null : Number(raw);
   check(
     "api-pop12-percentile",
-    `pop12's stored 2025 headline.percentile (${raw || "none"}) is above 50`,
+    `pop12's stored 2026 headline.percentile (${raw || "none"}) is above 50`,
     true,
     percentile !== null && percentile > 50,
   );
@@ -291,15 +291,15 @@ test("pop12's stored 2025 percentile is above 50", async () => {
 test("share card PNGs for ava, bo, bat and flo", async ({ browser }) => {
   mkdirSync(CARDS_DIR, { recursive: true });
   const personas = [
-    { username: AVA, file: "ava-2025.png" },
-    { username: BO, file: "bo-2025.png" },
-    { username: BAT, file: "bat-2025.png" },
-    { username: FLO, file: "flo-2025.png" },
+    { username: AVA, file: "ava-2026.png" },
+    { username: BO, file: "bo-2026.png" },
+    { username: BAT, file: "bat-2026.png" },
+    { username: FLO, file: "flo-2026.png" },
   ];
   for (const { username, file } of personas) {
-    const response = await (await requestAs(browser, username)).get("/api/series-finale/2025/card");
+    const response = await (await requestAs(browser, username)).get("/api/series-finale/2026/card");
     const bytes = await response.body();
-    check(`card-save-${file}`, `${username}'s 2025 card is a 1080x1350 PNG`, { status: 200, size: { width: 1080, height: 1350 } }, {
+    check(`card-save-${file}`, `${username}'s 2026 card is a 1080x1350 PNG`, { status: 200, size: { width: 1080, height: 1350 } }, {
       status: response.status(),
       size: pngSize(bytes),
     });
@@ -307,19 +307,19 @@ test("share card PNGs for ava, bo, bat and flo", async ({ browser }) => {
   }
 
   // flo watches only films: her card has no top-show block to draw.
-  const flo = await (await requestAs(browser, FLO)).get("/api/series-finale/2025");
+  const flo = await (await requestAs(browser, FLO)).get("/api/series-finale/2026");
   const floPayload = ((await flo.json()) as { payload?: Payload }).payload;
   check(
     "card-flo-no-top-show",
-    "flo's 2025 has no top show (oracle and payload), so her card has no top-show block",
+    "flo's 2026 has no top show (oracle and payload), so her card has no top-show block",
     { oracle: null, payload: null },
-    { oracle: oracleYear(FLO, "2025").topShow, payload: floPayload === undefined ? "missing payload" : floPayload.topShow },
+    { oracle: oracleYear(FLO, "2026").topShow, payload: floPayload === undefined ? "missing payload" : floPayload.topShow },
   );
 });
 
 test("privacy: ava's payload names collaborators; her card's bytes are kept for the mutating run", async ({ browser }) => {
   const ava = await requestAs(browser, AVA);
-  const payload = ((await (await ava.get("/api/series-finale/2025")).json()) as { payload?: Payload }).payload;
+  const payload = ((await (await ava.get("/api/series-finale/2026")).json()) as { payload?: Payload }).payload;
   const collaborators = [
     ...new Set([...(payload?.crew ?? []).map((m) => m.username), ...(payload?.compare ?? []).map((p) => p.username)]),
   ].filter((username) => username !== AVA);
@@ -332,10 +332,10 @@ test("privacy: ava's payload names collaborators; her card's bytes are kept for 
 
   // The real privacy check is 80-consent-and-rename's
   // privacy-ava-card-unchanged: ava's card must be byte-identical to
-  // cards/ava-2025.png (saved above) after cy's opt-out and bo's rename. This
+  // cards/ava-2026.png (saved above) after cy's opt-out and bo's rename. This
   // byte scan cannot fail -- Satori draws text as paths, so no name is ever in
   // the PNG as text -- and is kept only as a sanity note.
-  const png = await (await ava.get("/api/series-finale/2025/card")).body();
+  const png = await (await ava.get("/api/series-finale/2026/card")).body();
   const leaked = collaborators.filter((username) => png.includes(Buffer.from(username, "utf8")));
   note(
     "privacy-card-bytes-sanity",

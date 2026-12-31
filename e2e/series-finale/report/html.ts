@@ -325,7 +325,7 @@ class Page {
   states(): string {
     const names = [
       "recap/state-loading", "recap/state-error", "recap/state-retried", "recap/state-unavailable",
-      "recap/neo-2025-unavailable", "recap/malformed-404", "recap/tia-2025-thin", "story/tia-2025-thin", "share/failure-line",
+      "recap/neo-2026-unavailable", "recap/malformed-404", "recap/tia-2026-thin", "story/tia-2026-thin", "share/failure-line",
     ].filter((n) => PAIR_COLUMNS.some((c) => this.shot(c.project, n)));
     return this.section("states", "States", this.projectGrid(names, PAIR_COLUMNS), "Loading, error and retry, unavailable, the 404 for a malformed period, a thin year, and the Share failure line.");
   }
@@ -333,7 +333,7 @@ class Page {
   consent(): string {
     const storyCard = (card: string) => {
       const nn = [...Array(20).keys()].map((i) => String(i + 1).padStart(2, "0")).find((n) => this.cardAt("desktop", n) === card);
-      const name = nn ? this.names((n) => n.startsWith(`story/ava-2025/${nn}-`))[0] : undefined;
+      const name = nn ? this.names((n) => n.startsWith(`story/ava-2026/${nn}-`))[0] : undefined;
       return name ? this.shot("desktop", name) : undefined;
     };
     const m = "desktop-mutating";
@@ -343,14 +343,14 @@ class Page {
       { project: m, label: "after bo renames", weight: 1 },
     ];
     const rows = [
-      { label: "recap crew", cells: [this.shot("desktop", "recap/ava-2025/crew"), this.shot(m, "recap/ava-2025-after-cy-optout/crew"), this.shot(m, "recap/ava-2025-after-rename/crew")] },
-      { label: "recap compare", cells: [this.shot("desktop", "recap/ava-2025/compare"), this.shot(m, "recap/ava-2025-after-cy-optout/compare"), this.shot(m, "recap/ava-2025-after-rename/compare")] },
-      { label: "recap top show", cells: [this.shot("desktop", "recap/ava-2025/top-show"), undefined, this.shot(m, "recap/ava-2025-after-rename/top-show")] },
-      { label: "story top show", cells: [storyCard("topShow"), undefined, this.shot(m, "story/ava-2025-after-rename/top-show")] },
-      { label: "story crew", cells: [storyCard("crew"), undefined, this.shot(m, "story/ava-2025-after-rename/crew")] },
-      { label: "story compare", cells: [storyCard("compare"), undefined, this.shot(m, "story/ava-2025-after-rename/compare")] },
+      { label: "recap crew", cells: [this.shot("desktop", "recap/ava-2026/crew"), this.shot(m, "recap/ava-2026-after-cy-optout/crew"), this.shot(m, "recap/ava-2026-after-rename/crew")] },
+      { label: "recap compare", cells: [this.shot("desktop", "recap/ava-2026/compare"), this.shot(m, "recap/ava-2026-after-cy-optout/compare"), this.shot(m, "recap/ava-2026-after-rename/compare")] },
+      { label: "recap top show", cells: [this.shot("desktop", "recap/ava-2026/top-show"), undefined, this.shot(m, "recap/ava-2026-after-rename/top-show")] },
+      { label: "story top show", cells: [storyCard("topShow"), undefined, this.shot(m, "story/ava-2026-after-rename/top-show")] },
+      { label: "story crew", cells: [storyCard("crew"), undefined, this.shot(m, "story/ava-2026-after-rename/crew")] },
+      { label: "story compare", cells: [storyCard("compare"), undefined, this.shot(m, "story/ava-2026-after-rename/compare")] },
       { label: "profile", cells: [undefined, this.shot(m, "profile/cy-switch-off"), this.shot(m, "profile/bo-renamed")] },
-      { label: "bo's share card", cells: [this.shot("", "cards/bo-2025"), undefined, this.shot("", "cards/bo-2025-renamed")] },
+      { label: "bo's share card", cells: [this.shot("", "cards/bo-2026"), undefined, this.shot("", "cards/bo-2026-renamed")] },
     ];
     return this.section(
       "consent",
@@ -369,9 +369,9 @@ class Page {
     const rows = [
       { label: "logout from Security (P19)", cells: [this.shot(m, "profile/logout-transition-security"), this.shot(m, "profile/logout-transition-security", true)] },
       { label: "logout from Streaming (P19)", cells: [this.shot(m, "profile/logout-transition-streaming"), this.shot(m, "profile/logout-transition-streaming", true)] },
-      { label: "bat's recap after the switch", cells: [this.shot(m, "recap/bat-2025-after-switch"), this.shot(m, "recap/bat-2025-after-switch", true)] },
-      { label: "ava's card before the switch", cells: [this.shot("", "cards/ava-2025-before-switch"), this.shot("", "cards/ava-2025-before-switch", true)] },
-      { label: "bat's downloaded card", cells: [this.shot("", "cards/bat-2025-after-switch"), this.shot("", "cards/bat-2025-after-switch", true)] },
+      { label: "bat's recap after the switch", cells: [this.shot(m, "recap/bat-2026-after-switch"), this.shot(m, "recap/bat-2026-after-switch", true)] },
+      { label: "ava's card before the switch", cells: [this.shot("", "cards/ava-2026-before-switch"), this.shot("", "cards/ava-2026-before-switch", true)] },
+      { label: "bat's downloaded card", cells: [this.shot("", "cards/bat-2026-after-switch"), this.shot("", "cards/bat-2026-after-switch", true)] },
     ];
     return this.section(
       "switch",

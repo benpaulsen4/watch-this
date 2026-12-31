@@ -19,7 +19,7 @@ export interface Shot {
   src: string;
   /** The project folder, or "" for a share card or a shot outside any project. */
   project: string;
-  /** The name the spec gave it (`recap/ava-2025/hero`), or `cards/<file>` for a share card. */
+  /** The name the spec gave it (`recap/ava-2026/hero`), or `cards/<file>` for a share card. */
   name: string;
 }
 
@@ -273,7 +273,7 @@ export function loadArtifacts(artifactsDir: string): Artifacts {
 
 const re = (source: string) => new RegExp(source);
 
-/** 40-recap's checks per recap section (ava 2025 only). */
+/** 40-recap's checks per recap section (ava 2026 only). */
 const RECAP_SECTION_CHECKS: Record<string, RegExp[]> = {
   hero: [/^recap-hero-/],
   tiles: [/^recap-tile-/, /^recap-zone-edges-discriminate$/],
@@ -288,7 +288,7 @@ const RECAP_SECTION_CHECKS: Record<string, RegExp[]> = {
   footer: [/^recap-footer-/],
 };
 
-/** 50-story's checks per story card (ava 2025 only), by card id. */
+/** 50-story's checks per story card (ava 2026 only), by card id. */
 const STORY_CARD_CHECKS: Record<string, RegExp[]> = {
   intro: [/^story-ava-rendered$/, /^story-one-h1/, /^story-left-at-start$/, /^story-walk-(cards|headings)$/, /^story-cards-without-h2$/],
   hours: [/^story-reach-hours$/, /^story-parity-straight-days$/],
@@ -322,36 +322,36 @@ type Rule = [RegExp, (m: RegExpMatchArray, project: string, cardAt: CardAt) => R
 
 // First match wins. Shot names come from the specs' shot()/shotElement() calls.
 const RULES: Rule[] = [
-  [/^(recap|story)\/ava-2025-compare\/([\w-]+)$/, (m) => [re(`^F5-compare-labels-whole-${m[1]}-${m[2]}$`)]],
-  [/^story\/cy-2025-gate\//, () => [/^gate-phone-/, /^gate-cy-/]],
-  [/^recap\/cy-2025-gate-desktop$/, () => [/^gate-desktop-/]],
-  [/^story\/cy-2025-completion\//, () => [/^completion-(precondition|starts|summary|posted|stored|recap-link)/]],
-  [/^recap\/cy-2025-after-completion$/, () => [/^completion-(link-opens|recap-route|no-second|close)/]],
+  [/^(recap|story)\/ava-2026-compare\/([\w-]+)$/, (m) => [re(`^F5-compare-labels-whole-${m[1]}-${m[2]}$`)]],
+  [/^story\/cy-2026-gate\//, () => [/^gate-phone-/, /^gate-cy-/]],
+  [/^recap\/cy-2026-gate-desktop$/, () => [/^gate-desktop-/]],
+  [/^story\/cy-2026-completion\//, () => [/^completion-(precondition|starts|summary|posted|stored|recap-link)/]],
+  [/^recap\/cy-2026-after-completion$/, () => [/^completion-(link-opens|recap-route|no-second|close)/]],
   [/^recap\/([a-z]+)-(\d{4})\/full$/, (m) => [
     re(`^visual-${m[1]}-${m[2]}-`),
-    ...(m[1] === "ava" && m[2] === "2025" ? [/^recap-ava-rendered$/, /^recap-header-/] : []),
+    ...(m[1] === "ava" && m[2] === "2026" ? [/^recap-ava-rendered$/, /^recap-header-/] : []),
   ]],
   [/^recap\/([a-z]+)-(\d{4})\/thin-card$/, (m) => [re(`^visual-${m[1]}-${m[2]}-thin$`), re(`^gating-${m[1]}-${m[2]}-`)]],
   [/^recap\/([a-z]+)-(\d{4})\/([\w-]+)$/, (m) => [
     re(`^visual-${m[1]}-${m[2]}-sections$`),
     ...(m[3] === "big-day" ? [re(`^visual-${m[1]}-${m[2]}-clock-disclosure$`)] : []),
     ...(m[3] === "rhythm" ? [re(`^visual-${m[1]}-${m[2]}-late-share$`)] : []),
-    ...(m[1] === "ava" && m[2] === "2025" ? (RECAP_SECTION_CHECKS[m[3]!] ?? []) : []),
+    ...(m[1] === "ava" && m[2] === "2026" ? (RECAP_SECTION_CHECKS[m[3]!] ?? []) : []),
   ]],
-  [/^recap\/ava-2025-after-cy-optout\//, () => [/^consent-after-/]],
-  [/^recap\/ava-2025-after-rename\//, () => [/^rename-ava-recap$/, /^rename-recap-/]],
-  [/^story\/ava-2025-after-rename\//, () => [/^rename-story-/]],
-  [/^recap\/bat-2025-after-switch$/, () => [/^switch-(bat|same|no|observer)-/]],
+  [/^recap\/ava-2026-after-cy-optout\//, () => [/^consent-after-/]],
+  [/^recap\/ava-2026-after-rename\//, () => [/^rename-ava-recap$/, /^rename-recap-/]],
+  [/^story\/ava-2026-after-rename\//, () => [/^rename-story-/]],
+  [/^recap\/bat-2026-after-switch$/, () => [/^switch-(bat|same|no|observer)-/]],
   [/^recap\/state-(\w+)$/, (m) => [re(`^recap-state-${m[1]}-`)]],
   [/^recap\/malformed-404$/, () => [/^gating-malformed-/]],
-  [/^recap\/neo-2025-unavailable$/, () => [/^gating-neo-2025-/]],
-  [/^recap\/tia-2025-thin$/, () => [/^gating-tia-2025-(oracle-thin|recap-|no-)/]],
-  [/^story\/tia-2025(\/thin|-thin)$/, () => [/^story-visual-tia-/, /^gating-tia-2025-story-/]],
+  [/^recap\/neo-2026-unavailable$/, () => [/^gating-neo-2026-/]],
+  [/^recap\/tia-2026-thin$/, () => [/^gating-tia-2026-(oracle-thin|recap-|no-)/]],
+  [/^story\/tia-2026(\/thin|-thin)$/, () => [/^story-visual-tia-/, /^gating-tia-2026-story-/]],
   [/^story\/([a-z]+)-(\d{4})\/(\d\d)-/, (m, project, cardAt) => {
     const [, user, year, nn] = m;
     const patterns = [re(`^story-visual-${user}-${year}-${nn}-`)];
     if (nn === "01") patterns.push(re(`^story-visual-${user}-${year}-(rendered|cards)$`));
-    if (user === "ava" && year === "2025") {
+    if (user === "ava" && year === "2026") {
       patterns.push(re(`^story-walk-${nn}-`));
       const card = cardAt(project, nn!);
       if (card) patterns.push(...(STORY_CARD_CHECKS[card] ?? []));
@@ -378,11 +378,11 @@ const RULES: Rule[] = [
   ]],
   [/^share\/failure-line$/, () => [/^share-failure-/]],
   [/^auth\/registered-dashboard$/, () => [/^auth-/]],
-  [/^cards\/ava-2025-downloaded$/, () => [/^share-desktop-download/]],
-  [/^cards\/ava-2025-shared-from-story$/, () => [/^share-story-/]],
-  [/^cards\/bo-2025-renamed$/, () => [/^rename-bo-card/]],
-  [/^cards\/ava-2025-before-switch$/, () => [/^switch-ava-(card|prefetch)$/]],
-  [/^cards\/bat-2025-after-switch$/, () => [/^switch-bat-(download|card-)/]],
+  [/^cards\/ava-2026-downloaded$/, () => [/^share-desktop-download/]],
+  [/^cards\/ava-2026-shared-from-story$/, () => [/^share-story-/]],
+  [/^cards\/bo-2026-renamed$/, () => [/^rename-bo-card/]],
+  [/^cards\/ava-2026-before-switch$/, () => [/^switch-ava-(card|prefetch)$/]],
+  [/^cards\/bat-2026-after-switch$/, () => [/^switch-bat-(download|card-)/]],
   [/^cards\/([a-z]+)-(\d{4})$/, (m) => [
     re(`^card-${m[1]}-${m[2]}-`),
     re(`^card-save-${m[1]}-${m[2]}\\.png$`),

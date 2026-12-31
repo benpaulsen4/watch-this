@@ -21,9 +21,9 @@ import { test } from "../support/test";
 // The story's screenshot set (desktop, phone, small-phone; webkit-phone
 // where WebKit runs): one full-page shot per card,
 // story/<user>-<year>/<nn>-<heading-slug>, for a full year with a crew
-// (ava 2025), a one-show year with no crew (bat 2025) and a films-only year
-// (flo 2025, whose long username tests the summary card); and the thin
-// story (tia 2025). A card with no h2 is named by its card id instead.
+// (ava 2026), a one-show year with no crew (bat 2026) and a films-only year
+// (flo 2026, whose long username tests the summary card); and the thin
+// story (tia 2026). A card with no h2 is named by its card id instead.
 // Which cards appear is checked against the oracle, and every card's width
 // against its column and the viewport. The rhythm card's archetype picture
 // and the months card's weekday strip are checked against the oracle, and on
@@ -33,7 +33,7 @@ import { test } from "../support/test";
 // summary card posts nothing.
 
 const FLO = "e2e_flo_watches_only_films_and_has_a_long_name";
-const YEAR = "2025";
+const YEAR = "2026";
 
 const STORIES: { user: string; slug: string }[] = [
   { user: "e2e_ava", slug: "ava" },
@@ -157,7 +157,7 @@ test.describe(`tia-${YEAR}`, () => {
   test(`story tia-${YEAR}: the thin-year card`, async ({ page }) => {
     const opened = await openStory(page, YEAR);
     const thin = page.getByRole("heading", { name: `Not much of a ${YEAR}` });
-    check("story-visual-tia-thin", "tia's thin 2025 story is the thin-year card", true, opened && (await thin.isVisible()));
+    check("story-visual-tia-thin", "tia's thin 2026 story is the thin-year card", true, opened && (await thin.isVisible()));
     check("story-visual-tia-no-reel", "the thin story has no reel (no progress bars)", 0, await page.getByRole("progressbar").count());
     await shot(page, `story/tia-${YEAR}/thin`, { fullPage: true });
   });

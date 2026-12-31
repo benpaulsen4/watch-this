@@ -1,5 +1,5 @@
 // Screenshots land at artifacts/screenshots/<project>/<name>.png, where `name`
-// is a slash path such as `recap/ava-2025/hero`. Animations are disabled so
+// is a slash path such as `recap/ava-2026/hero`. Animations are disabled so
 // repeated runs capture the same frame.
 import { join } from "node:path";
 

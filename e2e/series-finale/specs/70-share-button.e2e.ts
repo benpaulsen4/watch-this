@@ -14,7 +14,7 @@ import { test } from "../support/test";
 
 // The Share button (read-only; desktop + phone). The recap heading's Share
 // prefetches the card when it mounts, then:
-//   - desktop (no navigator.share with files): downloads series-finale-2025.png;
+//   - desktop (no navigator.share with files): downloads series-finale-2026.png;
 //   - phone: hands navigator.share exactly one File and nothing else. The
 //     share sheet is stubbed with addInitScript -- resolved, or rejected with
 //     an AbortError (the person cancelled) -- and the call recorded;
@@ -22,7 +22,7 @@ import { test } from "../support/test";
 // The story's summary card carries the same button ("Share your card").
 
 const AVA = "e2e_ava";
-const YEAR = "2025";
+const YEAR = "2026";
 const CARD_PATH = `/api/series-finale/${YEAR}/card`;
 const CARD_NAME = `series-finale-${YEAR}.png`;
 const FAILURE_LINE = "That card could not be made. Try again in a moment.";
@@ -121,11 +121,11 @@ function headingShare(page: Page): Locator {
   return page.getByRole("button", { name: "Share", exact: true });
 }
 
-/** Opens ava's 2025 recap; logs whether it rendered, and stops the test if it did not. */
+/** Opens ava's 2026 recap; logs whether it rendered, and stops the test if it did not. */
 async function openAvaRecap(page: Page, id: string): Promise<void> {
   const rendered = await openRecap(page, YEAR);
-  check(id, "ava's 2025 recap renders", true, rendered);
-  if (!rendered) throw new Error("ava's 2025 recap did not render; there is no Share button");
+  check(id, "ava's 2026 recap renders", true, rendered);
+  if (!rendered) throw new Error("ava's 2026 recap did not render; there is no Share button");
 }
 
 /** Taps (touch) or clicks the button, as the project's device would. */
@@ -139,7 +139,7 @@ async function failureLineAfterSettling(page: Page): Promise<number> {
   return page.getByText(FAILURE_LINE).count();
 }
 
-test("desktop: Share downloads series-finale-2025.png, the card prefetched on mount", async ({ page }) => {
+test("desktop: Share downloads series-finale-2026.png, the card prefetched on mount", async ({ page }) => {
   desktopOnly();
   const cardRequests = recordCardRequests(page);
   const prefetched = page.waitForResponse((response) => isCard(new URL(response.url())));
@@ -280,8 +280,8 @@ test("phone: the story summary's 'Share your card' shares the same way", async (
   await stubShareSheet(page, "share");
   const downloads = recordDownloads(page);
   const opened = await openStory(page, YEAR);
-  check("share-story-rendered", "ava's 2025 story renders", true, opened);
-  if (!opened) throw new Error("ava's 2025 story did not render");
+  check("share-story-rendered", "ava's 2026 story renders", true, opened);
+  if (!opened) throw new Error("ava's 2026 story did not render");
   const reached = await goToCard(page, "summary");
   check("share-story-summary", "ArrowRight reaches the summary card", true, reached);
   if (!reached) throw new Error("the summary card was never reached");
