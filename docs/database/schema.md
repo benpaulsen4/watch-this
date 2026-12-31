@@ -152,7 +152,7 @@ The titles suggested to a user on the homepage, one row per user. See [for-you.m
 - Columns:
   - `user_id` (uuid, PK, FK → users.id, cascade delete)
   - `items` (jsonb, default `[]`; best first, array of `{ tmdbId, contentType, like }`, where `like` is a title key or null)
-  - `source_count` (int, default `0`): how many titles it was made from
+  - `source_count` (int, default `0`): how many titles it was made from; dropped and unloadable ones are not counted
   - `computed_at` (timestamptz, optional): when the calculation behind `items` started; null until one has finished
   - `claimed_at` (timestamptz, required): when the latest calculation started
 

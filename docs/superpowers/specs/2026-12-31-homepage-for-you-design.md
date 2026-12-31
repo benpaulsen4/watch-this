@@ -1,7 +1,7 @@
 # Homepage: For You
 
 Date: 2026-12-31
-Status: Approved. Small corrections made while planning.
+Status: Approved. Small corrections made while planning and in review.
 Mockups: https://claude.ai/artifact/Kq8E3ysmGedrMMMKrJxYiY (Home frames)
 Brief: [redesign briefs](./2026-12-30-redesign-briefs.md)
 Builds on: [release calendar](./2026-12-30-release-calendar-design.md) (PR #71)
@@ -53,9 +53,9 @@ S1E1 with none ticked.
 | --- | --- | --- |
 | Known and aired | The episode is stored and dated today or earlier | "Today · S6E4" |
 | Not out | It is stored with a later date or none, or the latest ticked season is stored and nothing follows it | Hidden |
-| Unknown | The latest ticked season is not stored. Old seasons are not. | "Today" |
+| Unknown | The stored dates cannot say: the latest ticked season is not stored (old seasons are not), or nothing follows the latest tick and a gap in the stored seasons comes before a later one | "Today" |
 
-With none ticked the result is S1E1, unless it is stored and not out.
+With none ticked the result is S1E1. It is not out if season 1 is stored and its episode 1 is missing or not yet aired.
 
 This replaces `isCaughtUp`, which could show a card whose tick then failed: with a
 gap in the ticks, it looked at the skipped episode while the tick looked at the
@@ -101,8 +101,9 @@ catalogue:
 | Shows and movies | One ranking | Ranked apart, then alternated, starting with the type the user tracks more | Scores grow with the number of titles tracked, so one ranking gave twelve shows and no movies |
 
 For You also leaves out titles that are not released yet, and skips a candidate
-whose details cannot be fetched instead of failing. A user who tracks only one
-type gets only that type.
+whose details cannot be fetched instead of failing, unless more than half of the
+lookups fail. Tracked titles with no cached details are cached first. A user who
+tracks only one type gets only that type.
 
 It keeps the best 12 of each type, so there are spares when the user starts
 tracking some.
@@ -114,7 +115,8 @@ Paused or has Completed, using the same weights on shared genres, keywords and
 cast. The highest wins, and a tie goes to the most recently updated. A film can be
 like a show. The two must share a keyword or cast member: with genres alone in
 common, for a user with only Planning titles, or for a remake with the same name,
-the strip says "Recommended".
+the strip says "Recommended". It also does when the named title no longer has one
+of those three statuses.
 
 ### Storage
 
@@ -124,7 +126,7 @@ A new table, `user_recommendations`, one row per user:
 | --- | --- |
 | `user_id` | Primary key, deleted with the user |
 | `items` (jsonb) | `{ tmdbId, contentType, like: { tmdbId, contentType } \| null }[]` |
-| `source_count` | How many titles it was calculated from |
+| `source_count` | How many titles it was calculated from, dropped or unloadable ones aside |
 | `computed_at` | Null until the first one finishes |
 | `claimed_at` | When the latest calculation started |
 
@@ -134,17 +136,23 @@ A set is due when the user tracks something that counts as taste, and:
 
 - there is no set yet, or
 - it is 7 days old, or
-- it is a day old and a title's status has changed since, or
-- it is 10 minutes old, was made from fewer than 10 titles, and a status has
-  changed since. Otherwise a new user would be stuck all day with suggestions
-  based on their first title.
+- it is a day old and out of date, or
+- it is 10 minutes old, was made from fewer than 10 titles, and is out of date.
+  Otherwise a new user would be stuck all day with suggestions based on their
+  first title.
+
+Out of date means a title's status has changed since, or the number of tracked
+titles differs from the number the set was made from, which covers imports and
+removals.
 
 `POST /api/for-you/recommendations` does the work. It checks again that the set is
 due, then claims it in one statement that fails if someone else claimed it in the
 last 5 minutes. So two tabs, or a TMDB outage, cannot start a pile of
 calculations. It answers `{ updated: boolean }` when finished. `maxDuration` is 60.
 
-On failure the old set stays.
+A run loads no missing title after 15 seconds and starts no new lookup after 40.
+On failure the old set stays. That includes more than half of the lookups failing,
+and none of the user's titles loading.
 
 ## 3. API
 
@@ -167,7 +175,8 @@ type ForYouItem = { content: TMDBContent } & (
 ```
 
 It reads `tmdb_cache` as stored, like the calendar, and makes TMDB requests only
-for a title with no row at all. One that cannot be fetched is left out.
+for a title with no row at all. Those titles get 3 seconds in total, and the grid
+is then built without any that failed or have not arrived.
 
 `tracksAnything` is true when any title has a status that counts as taste.
 

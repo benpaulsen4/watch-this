@@ -11,7 +11,7 @@ lastUpdated: 2027-01-02
 
 In this order:
 
-- **Today** (red): shows you’ve scheduled for today and are **Watching** or **Planning**. The strip names your next episode when WatchThis knows it.
+- **Today** (red): shows you’ve scheduled for today and are **Watching** or **Planning**. The strip names your next episode when WatchThis knows it. A show you’re caught up on waits until there’s a new episode to watch.
 - **Watched** (green): a show scheduled for today once you’ve watched an episode. It stays until midnight, unless that finished the show.
 - **Season out now** (white): a new season of a show you’re **Watching**. It goes once you’ve ticked an episode of it, or after 30 days.
 - **Like…** or **Recommended** (dark): suggestions, up to 12 titles in all.
@@ -24,7 +24,7 @@ Select the tick on the poster to mark the next episode watched. Read: [Mark the 
 
 ## How Suggestions Are Chosen
 
-WatchThis looks for titles that share genres, themes and cast with everything you track, except what you’ve **Dropped**. **Like Severance** means that, of the titles you’ve started or finished, Severance has the most in common with this one.
+WatchThis looks for titles that share genres, themes and cast with everything you track, except what you’ve **Dropped**. **Like Severance** means that, of the titles you’re **Watching**, have **Paused** or have **Completed**, Severance has the most in common with this one.
 
 Anything you already track is never suggested, including titles you’ve dropped.
 

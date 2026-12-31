@@ -17,7 +17,7 @@ The grid at the top of the homepage: today’s scheduled shows, then new seasons
 2. **New seasons:** season 2 or later of a show being watched, started in the last 30 days, with nothing ticked in it.
 3. **Recommendations:** the stored set, without anything the user now tracks, until there are 12 items. Only recommendations are limited.
 
-It reads `tmdb_cache` as stored. TMDB is asked only for a title with no row, and one that fails is left out.
+It reads `tmdb_cache` as stored. TMDB is asked only for titles with no row. They get 3 seconds in total, and the grid is then built without any that failed or have not arrived.
 
 After a tick the page updates its own copy instead of reloading. Completing a show deletes its schedule, so a reload would drop the card the user has just ticked.
 
@@ -30,9 +30,11 @@ Calculating one takes several seconds and over a hundred TMDB requests, so nothi
 - **missing:** placeholders show, and the grid reloads when it finishes
 - **due:** the old set stays on screen, and the new one appears on the next load
 
-`isDue()` decides: no set yet, 7 days old, or a day old with a status changed since. A set made from fewer than 10 titles only has to be 10 minutes old, so a new user is not stuck with suggestions from their first title.
+`isDue()` decides, for a user tracking something other than Dropped titles: no set yet, 7 days old, or a day old and out of date. Out of date means a status has changed since, or the number of tracked titles differs from the number the set was made from, which covers imports and removals. A set made from fewer than 10 titles only has to be 10 minutes old, so a new user is not stuck with suggestions from their first title.
 
-Claiming `claimed_at` in one statement stops two calculations at once and spaces out retries by 5 minutes. A failure keeps the old set.
+Claiming `claimed_at` in one statement stops two calculations at once and spaces out retries by 5 minutes.
+
+A run first caches any tracked title with no cached details, for up to 15 seconds. It starts no new lookup after 40 seconds. The old set stays if the run fails, including when more than half of the lookups for suggestions fail or none of the user’s titles load.
 
 ### Compared With Lists
 
@@ -40,4 +42,4 @@ Both use `recommend()`. Lists look for titles matching all of the top cast, genr
 
 ### “Like Severance”
 
-The title the user has started or finished that shares most with the suggestion. They must share a keyword or cast member. Otherwise, or when the two have the same name, the strip says “Recommended”.
+The title the user is Watching, has Paused or has Completed that shares most with the suggestion. They must share a keyword or cast member. The strip says “Recommended” when no title does, when the two have the same name, or when the named title no longer has one of those statuses.
