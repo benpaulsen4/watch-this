@@ -81,13 +81,13 @@ export function AuthForm() {
       // A failed refresh keeps the held user, who may be someone else.
       clearAuth();
       await refreshSession();
-      // Replaced, so going back does not offer to sign in again.
+      // Replaced, so going back does not offer to sign in again. Still loading
+      // until the next page shows.
       router.replace(redirectTo);
     } catch (err) {
       const message = errorMessage(err, "Registration failed");
       if (isUsernameError(err)) setUsernameError(message);
       else setError(message);
-    } finally {
       setLoading(false);
     }
   };
@@ -108,7 +108,6 @@ export function AuthForm() {
       router.replace(redirectTo);
     } catch (err) {
       setError(errorMessage(err, "Authentication failed"));
-    } finally {
       setLoading(false);
     }
   };

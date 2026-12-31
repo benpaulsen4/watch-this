@@ -28,13 +28,8 @@ export async function generateMetadata({
   const { token } = await params;
   const robots = { index: false, follow: false };
 
-  // The address holds the token, so requests from here send only the origin.
-  const referrer = "strict-origin";
-
   const invite = await loadInvite(token);
-  if (invite.state !== "open") {
-    return { title: "Invite | WatchThis", robots, referrer };
-  }
+  if (invite.state !== "open") return { title: "Invite | WatchThis", robots };
 
   const title = `Join "${invite.listName}" on WatchThis`;
   const description = `${invite.ownerUsername} invited you.`;
@@ -44,7 +39,6 @@ export async function generateMetadata({
     title,
     description,
     robots,
-    referrer,
     openGraph: {
       title,
       description,
@@ -99,7 +93,7 @@ export default async function InvitePage({ params }: InvitePageProps) {
     >
       <InviteDetails invite={invite} />
       {user ? (
-        <JoinInvite token={token} username={user.username} />
+        <JoinInvite token={token} user={{ id: user.id, username: user.username }} />
       ) : (
         <div className="flex flex-col gap-3 max-md:mt-auto lg:flex-row lg:*:flex-1">
           <Button size="lg" asChild>

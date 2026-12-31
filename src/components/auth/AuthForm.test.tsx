@@ -114,6 +114,9 @@ describe("AuthForm registration errors", () => {
     await submitRegistration("sam");
 
     await screen.findByText("Registration verification failed");
+    expect(
+      screen.getByRole("button", { name: "Create Account with Passkey" }),
+    ).toBeEnabled();
     expect(errorBox("Registration verification failed")).not.toBeNull();
   });
 });
@@ -140,6 +143,8 @@ describe("AuthForm after signing in", () => {
     );
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(expected));
+    // The next page is still loading, so the form must not be usable again.
+    expect(screen.getByRole("button", { name: /Loading/ })).toBeDisabled();
   });
 
   it.each(redirects)(
@@ -151,6 +156,7 @@ describe("AuthForm after signing in", () => {
       await submitRegistration("sam");
 
       await waitFor(() => expect(replace).toHaveBeenCalledWith(expected));
+      expect(screen.getByRole("button", { name: /Loading/ })).toBeDisabled();
     },
   );
 });

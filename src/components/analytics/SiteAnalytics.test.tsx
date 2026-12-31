@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { SiteAnalytics, withoutInviteToken } from "./SiteAnalytics";
+import { SiteAnalytics, withoutTokens } from "./SiteAnalytics";
 
 const sent = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }));
 vi.mock("@vercel/analytics/next", () => ({
@@ -20,7 +20,7 @@ vi.mock("@vercel/speed-insights/next", () => ({
 const TOKEN = "Abc-123_abcdefghijklmn";
 const site = "https://watch.test";
 
-describe("withoutInviteToken", () => {
+describe("withoutTokens", () => {
   it.each([
     [`/invite/${TOKEN}`, "/invite/[token]"],
     [`/invite/${TOKEN}?utm=x`, "/invite/[token]?utm=x"],
@@ -78,9 +78,11 @@ describe("withoutInviteToken", () => {
       `/auth?redirect=%252Finvite%252F${TOKEN}%253Futm`,
       "/auth?redirect=%252Finvite%252F[token]%253Futm",
     ],
+    ["/auth/claim?token=eyJh.eyJz.c2ln", "/auth/claim?token=[token]"],
+    ["/auth/claim?a=b&token=eyJh.eyJz#x", "/auth/claim?a=b&token=[token]#x"],
     ["/lists/abc", "/lists/abc"],
   ])("turns %s into %s", (path, expected) => {
-    expect(withoutInviteToken({ type: "pageview", url: site + path })).toEqual({
+    expect(withoutTokens({ type: "pageview", url: site + path })).toEqual({
       type: "pageview",
       url: site + expected,
     });
@@ -89,8 +91,8 @@ describe("withoutInviteToken", () => {
   it("is given to both products", () => {
     render(<SiteAnalytics />);
     expect(sent.props.map(({ beforeSend }) => beforeSend)).toEqual([
-      withoutInviteToken,
-      withoutInviteToken,
+      withoutTokens,
+      withoutTokens,
     ]);
   });
 });

@@ -16,9 +16,18 @@ import type { OpenInvite } from "@/lib/lists/types";
 import { tmdbClient } from "@/lib/tmdb/client";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Sign In | WatchThis",
-};
+interface AuthPageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: AuthPageProps): Promise<Metadata> {
+  const registering = (await searchParams)?.mode === "register";
+  return {
+    title: `${registering ? "Create Account" : "Sign In"} | WatchThis`,
+  };
+}
 
 /** The invite someone is on their way to, if it still works. */
 async function inviteAt(path: string): Promise<OpenInvite | null> {
@@ -28,8 +37,10 @@ async function inviteAt(path: string): Promise<OpenInvite | null> {
     const invite = await getInvitePreview(null, token);
     return invite.state === "open" ? invite : null;
   } catch (error) {
-    // Only decoration here, so signing in must still work.
-    console.error("Failed to load the invite for the sign-in page:", error);
+    // Only decoration here, so signing in must still work. The database error's
+    // own message lists the query's parameters, which include the token.
+    const reason = (error instanceof Error && error.cause) || error;
+    console.error("Failed to load the invite for the sign-in page:", reason);
     return null;
   }
 }
@@ -48,11 +59,7 @@ async function TrendingPosters() {
   return <EntryPosters posterPaths={await trendingPosters()} phone="fill" />;
 }
 
-export default async function AuthPage({
-  searchParams,
-}: {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function AuthPage({ searchParams }: AuthPageProps) {
   const redirectTo = safeRedirect((await searchParams)?.redirect);
   if (await getSessionUser()) return redirect(redirectTo);
 

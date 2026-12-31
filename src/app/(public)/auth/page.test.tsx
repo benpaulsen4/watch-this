@@ -7,7 +7,7 @@ import { getSessionUser } from "@/lib/auth/session-user";
 import { getInvitePreview } from "@/lib/lists/invites";
 import { tmdbClient } from "@/lib/tmdb/client";
 
-import AuthPage from "./page";
+import AuthPage, { generateMetadata } from "./page";
 
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/auth/session-user", () => ({ getSessionUser: vi.fn() }));
@@ -105,6 +105,17 @@ describe("AuthPage on the way to an invite", () => {
     expect(screen.queryByText(/Joining/)).not.toBeInTheDocument();
   });
 
+  it("keeps the token out of the logs when the read fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const cause = new Error("connection refused");
+    vi.mocked(getInvitePreview).mockRejectedValue(
+      new Error(`Failed query: select 1\nparams: ${TOKEN}`, { cause }),
+    );
+    await page(`/invite/${TOKEN}`);
+
+    expect(log).toHaveBeenCalledWith(expect.any(String), cause);
+  });
+
   it.each(["/lists/abc", "/invite/abc/more", "https://evil.example/invite/abc"])(
     "looks up nothing for %s",
     async (value) => {
@@ -140,5 +151,16 @@ describe("AuthPage posters", () => {
   it("are left out when TMDB fails", async () => {
     vi.mocked(tmdbClient.getTrending).mockRejectedValue(new Error("down"));
     await expect(trendingPosters()).resolves.toEqual([]);
+  });
+});
+
+describe("AuthPage title", () => {
+  it.each([
+    ["register", "Create Account | WatchThis"],
+    [undefined, "Sign In | WatchThis"],
+  ])("with mode %s is %s", async (mode, title) => {
+    await expect(
+      generateMetadata({ searchParams: Promise.resolve({ mode }) }),
+    ).resolves.toEqual({ title });
   });
 });

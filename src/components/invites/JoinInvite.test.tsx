@@ -10,23 +10,38 @@ vi.mock("@/hooks/useProgressRouter", () => ({
   useProgressRouter: () => router,
 }));
 
+const june = { id: "u1", username: "june" };
+const auth = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+vi.mock("@/components/providers/AuthProvider", () => ({
+  useAuth: () => auth.current,
+}));
+
 const answer = (status: number, body: unknown) =>
   vi
     .spyOn(global, "fetch")
     .mockImplementation(async () => Response.json(body, { status }));
 
-const join = async () => {
+const show = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <JoinInvite token="tok" username="june" />
+      <JoinInvite token="tok" user={june} />
     </QueryClientProvider>,
   );
+
+const join = async () => {
+  show();
   await userEvent.click(screen.getByRole("button", { name: "Join List" }));
 };
 
 describe("JoinInvite", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    auth.current = {
+      user: june,
+      loading: false,
+      error: null,
+      refreshSession: vi.fn(),
+    };
   });
 
   it("joins, then opens the list in place of the invite", async () => {
@@ -46,6 +61,39 @@ describe("JoinInvite", () => {
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
   });
 
+  it("reloads the page when the session has ended", async () => {
+    answer(401, { error: "Authentication required", code: "unauthenticated" });
+    await join();
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  });
+
+  // Going back can show the page as it was saved for whoever was signed in.
+  it.each([
+    ["nobody", null],
+    ["someone else", { id: "u2", username: "sam" }],
+    ["someone else who took the name", { id: "u2", username: "june" }],
+  ])("reloads instead of joining when it is now %s", (_who, user) => {
+    auth.current.user = user;
+    show();
+
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(auth.current.refreshSession).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Join List" })).toBeNull();
+    expect(screen.queryByText("Signed in as june")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["is still being checked", { user: null, loading: true }],
+    ["could not be checked", { user: null, error: "Failed to load session" }],
+    ["was renamed", { user: { id: "u1", username: "juno" } }],
+  ])("still lets them join when the account %s", (_why, state) => {
+    Object.assign(auth.current, state);
+    show();
+
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Join List" })).toBeEnabled();
+  });
+
   it("stays and explains any other failure", async () => {
     answer(500, { error: "Something broke" });
     await join();
@@ -56,11 +104,7 @@ describe("JoinInvite", () => {
   });
 
   it("says who is joining, and lets them leave it", () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <JoinInvite token="tok" username="june" />
-      </QueryClientProvider>,
-    );
+    show();
     expect(screen.getByText("Signed in as june")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Not Now" })).toHaveAttribute(
       "href",

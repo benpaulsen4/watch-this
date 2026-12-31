@@ -25,7 +25,7 @@ describe("ProfileImage", () => {
     expect(screen.getByText("B")).toBeInTheDocument();
   });
 
-  // The load or error event can fire before React is listening for it.
+  // The load event can fire before React is listening for it.
   describe("when the picture settled before mounting", () => {
     const settled = (complete: boolean, naturalWidth: number) => {
       const image = HTMLImageElement.prototype;
@@ -44,14 +44,12 @@ describe("ProfileImage", () => {
       expect(screen.getByRole("img")).toHaveClass("opacity-100");
     });
 
-    it("shows the fallback for a picture that has failed", () => {
-      settled(true, 0);
-      expect(screen.getByText("C")).toBeInTheDocument();
-      expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    });
-
-    it("keeps the initial over a picture still loading", () => {
-      settled(false, 0);
+    // Failed, or an SVG without a size of its own, whose load event may follow.
+    it.each([
+      ["one that failed or has no size", true],
+      ["one still loading", false],
+    ])("keeps the initial over %s", (_which, complete) => {
+      settled(complete, 0);
       expect(screen.getByText("C")).toBeInTheDocument();
       expect(screen.getByRole("img")).toHaveClass("opacity-0");
     });

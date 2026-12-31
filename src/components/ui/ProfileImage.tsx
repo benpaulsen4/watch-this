@@ -39,12 +39,10 @@ export function ProfileImage({
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
 
-  // A server-rendered picture can load or fail before hydration, when nothing
-  // hears the event.
-  const checkSettled = useCallback((img: HTMLImageElement | null) => {
-    if (!img?.complete) return;
-    if (img.naturalWidth > 0) setImageLoading(false);
-    else setImageError(true);
+  // A server-rendered picture can load before hydration, when nothing hears the
+  // event. One that failed needs nothing: the initial is already showing.
+  const checkLoaded = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth > 0) setImageLoading(false);
   }, []);
 
   // Generate consistent gradient based on username
@@ -77,7 +75,7 @@ export function ProfileImage({
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        ref={checkSettled}
+        ref={checkLoaded}
         src={src}
         alt={`${username}'s profile picture`}
         className={`w-full h-full object-cover ${imageLoading ? "opacity-0" : "opacity-100"} transition-opacity duration-200`}

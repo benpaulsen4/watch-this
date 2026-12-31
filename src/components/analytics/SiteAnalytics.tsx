@@ -10,14 +10,20 @@ const SLASH = String.raw`(?:\/|%(?:25)*2F)`;
 const TOKEN = String.raw`(?:(?!%(?:25)*(?:2F|3F|23|26))[^/?#&])+`;
 const INVITE_TOKEN = new RegExp(`(${SLASH}invite${SLASH}+)${TOKEN}`, "gi");
 
+// The link that adds a passkey to an account from another device.
+const CLAIM_TOKEN = /([?&]token=)[^&#]+/gi;
+
 /**
- * An invite link lets whoever holds it join a list, so its token must not reach
- * analytics. It also appears encoded, in the sign-in page's `?redirect=`.
+ * Whoever holds an invite token can join a list, and whoever holds a claim token
+ * can add a passkey, so neither may reach analytics. An invite's also appears
+ * encoded, in the sign-in page's `?redirect=`.
  */
-export function withoutInviteToken<T extends { url: string }>(event: T): T {
+export function withoutTokens<T extends { url: string }>(event: T): T {
   return {
     ...event,
-    url: event.url.replace(INVITE_TOKEN, "$1[token]"),
+    url: event.url
+      .replace(INVITE_TOKEN, "$1[token]")
+      .replace(CLAIM_TOKEN, "$1[token]"),
   };
 }
 
@@ -25,8 +31,8 @@ export function withoutInviteToken<T extends { url: string }>(event: T): T {
 export function SiteAnalytics() {
   return (
     <>
-      <Analytics beforeSend={withoutInviteToken} />
-      <SpeedInsights beforeSend={withoutInviteToken} />
+      <Analytics beforeSend={withoutTokens} />
+      <SpeedInsights beforeSend={withoutTokens} />
     </>
   );
 }

@@ -12,9 +12,9 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/auth/session-user", () => ({ getSessionUser: vi.fn() }));
 vi.mock("@/lib/lists/invites", () => ({ getInvitePreview: vi.fn() }));
 vi.mock("@/components/invites/JoinInvite", () => ({
-  JoinInvite: ({ token, username }: { token: string; username: string }) => (
+  JoinInvite: ({ token, user }: { token: string; user: typeof june }) => (
     <p>
-      Join {token} as {username}
+      Join {token} as {user.username} ({user.id})
     </p>
   ),
 }));
@@ -67,7 +67,7 @@ describe("InvitePage", () => {
     await show();
 
     expect(getInvitePreview).toHaveBeenCalledWith("u1", "tok");
-    expect(screen.getByText("Join tok as june")).toBeInTheDocument();
+    expect(screen.getByText("Join tok as june (u1)")).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Create Account to Join" }),
     ).not.toBeInTheDocument();
@@ -127,7 +127,6 @@ describe("invite metadata", () => {
     await expect(generateMetadata({ params })).resolves.toMatchObject({
       ...preview,
       robots: noindex,
-      referrer: "strict-origin",
       openGraph: { ...preview, images: "/opengraph-image" },
       twitter: { ...preview, images: "/opengraph-image" },
     });
@@ -138,7 +137,6 @@ describe("invite metadata", () => {
     await expect(generateMetadata({ params })).resolves.toEqual({
       title: "Invite | WatchThis",
       robots: noindex,
-      referrer: "strict-origin",
     });
   });
 });

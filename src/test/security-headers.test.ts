@@ -63,4 +63,12 @@ describe("security headers", () => {
       /^max-age=\d+; includeSubDomains$/,
     );
   });
+
+  it.each(["/invite/abc", "/auth", "/auth/claim"])(
+    "keeps the address of %s, which can hold a token, out of every referrer",
+    async (path) => {
+      const headers = await headersFor(path);
+      expect(headers.get("Referrer-Policy")).toBe("strict-origin");
+    },
+  );
 });

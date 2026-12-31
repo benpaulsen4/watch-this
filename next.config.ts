@@ -93,6 +93,12 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
+      // These addresses can hold a token (an invite, or a new device's claim),
+      // so not even the site's own requests carry them. The last match wins.
+      ...["/invite/:path*", "/auth/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Referrer-Policy", value: "strict-origin" }],
+      })),
     ];
   },
 };
