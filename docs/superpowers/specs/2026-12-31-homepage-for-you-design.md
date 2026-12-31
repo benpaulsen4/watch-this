@@ -210,8 +210,8 @@ S6E4 of Slow Horses watched". It does what a long press already does, with the
 same green animation naming the episode. The card turns green where it is once the
 animation ends. It moves behind the unwatched ones when no card is in use, not
 under the user's finger. On a watched card it is a green mark, not a button. An
-error shows in the same overlay and the card stays as it was. To undo a tick, open
-the show and untick the episode.
+error shows in the same overlay, and the grid reloads once it has gone, because the
+card may be out of date. To undo a tick, open the show and untick the episode.
 
 The tick sits beside the card's own button, not inside it, so both work with a
 keyboard and a screen reader. After a tick by keyboard, focus goes to the show's
@@ -248,8 +248,8 @@ the Lists page.
 
 **Staying current.** The query refetches when the app is resumed, so it moves on
 after midnight, and when the network returns. It also refetches after a title's
-dialog closes and after a long press on a card other than today's, including
-Trending's. While a For You card is in use these wait until it is free, except
+dialog closes, after a tick or long press that fails, and after a long press on a
+card other than today's, including Trending's. While a For You card is in use these wait until it is free, except
 those from a Trending card. A tick also refreshes Activity.
 
 `UpcomingActivityCard` is removed.
