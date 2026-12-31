@@ -8,6 +8,7 @@ import {
   type NewEpisodeRelease,
   type NewTitleRelease,
   type NewUser,
+  showSchedules,
   titleReleases,
   tmdbCache,
   userContentStatus,
@@ -82,8 +83,23 @@ export async function tick(
   seasonNumber: number,
   episodeNumber: number,
   watched = true,
+  watchedAt: Date | null = null,
 ): Promise<void> {
-  await db
-    .insert(episodeWatchStatus)
-    .values({ userId, tmdbId, seasonNumber, episodeNumber, watched });
+  await db.insert(episodeWatchStatus).values({
+    userId,
+    tmdbId,
+    seasonNumber,
+    episodeNumber,
+    watched,
+    watchedAt,
+  });
+}
+
+/** `dayOfWeek` counts from Sunday as 0. */
+export async function schedule(
+  userId: string,
+  tmdbId: number,
+  dayOfWeek: number,
+): Promise<void> {
+  await db.insert(showSchedules).values({ userId, tmdbId, dayOfWeek });
 }
