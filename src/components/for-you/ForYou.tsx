@@ -81,7 +81,8 @@ export function ForYou() {
     if (!data || moveWatchedBack(data.items)) return;
     const focused = focusedRef.current;
     focusedRef.current = null;
-    if (focused?.checkVisibility?.() === false) toggleRef.current?.focus();
+    if (focused?.checkVisibility?.() === false)
+      toggleRef.current?.focus({ preventScroll: true });
   }, [data]);
 
   const onWatched = (item: ForYouItem) => {

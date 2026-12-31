@@ -329,6 +329,27 @@ describe("ForYou", () => {
     expect(getForYou).toHaveBeenCalledTimes(2);
   });
 
+  it("drops a reload paused offline when a card comes into use", async () => {
+    const user = fakeTime();
+    renderForYou(
+      { items: [suggestion(1, "Dark"), suggestion(2, "Andor")] },
+      { items: [suggestion(2, "Andor")] },
+    );
+    await screen.findByText("Dark");
+    await act(async () => onlineManager.setOnline(false));
+    await resume();
+    await user.click(screen.getByText("Dark"));
+    await act(async () => onlineManager.setOnline(true));
+    await later(0);
+    expect(getForYou).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByText("Close dialog"));
+    await waitFor(() =>
+      expect(cards()).toEqual(["Andor, TV show, Recommended"]),
+    );
+    expect(getForYou).toHaveBeenCalledTimes(2);
+  });
+
   it("waits for a tick's message before showing a finished calculation", async () => {
     const user = fakeTime();
     const calculation = held();
@@ -490,12 +511,14 @@ describe("ForYou", () => {
     it("hands its focus to Show All", async () => {
       renderForYou({ items });
       await screen.findByText("Silo");
+      const showAll = screen.getByRole("button", { name: "Show All 3" });
+      const focus = vi.spyOn(showAll, "focus");
       tickOf("Bluey").focus();
       await userEvent.keyboard("{Enter}");
       await moved();
-      expect(
-        screen.getByRole("button", { name: "Show All 3" }),
-      ).toHaveFocus();
+      expect(showAll).toHaveFocus();
+      // A tick by touch focuses the card too, and the page must not jump.
+      expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
     });
 
     it("hands focus to Show All however late the move is", async () => {

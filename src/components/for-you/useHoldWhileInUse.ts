@@ -26,7 +26,9 @@ export function useHoldWhileInUse(onAllFree: () => void) {
     if (isBusy) {
       busy.current.add(key);
       // A load already out may not have what this card is about to save.
-      if (queryClient.isFetching({ queryKey: FOR_YOU_KEY })) {
+      // Paused offline counts: it would be sent when the network returns.
+      const state = queryClient.getQueryState(FOR_YOU_KEY);
+      if (state && state.fetchStatus !== "idle") {
         wanted.current = true;
         void queryClient.cancelQueries({ queryKey: FOR_YOU_KEY });
       }
