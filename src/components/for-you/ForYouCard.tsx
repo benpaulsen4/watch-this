@@ -39,7 +39,10 @@ function stripOf(item: ForYouItem): CardStrip {
 
 interface ForYouCardProps extends Pick<
   ContentCardProps,
-  "onQuickCompleted" | "onDetailsClosed" | "onBusyChange"
+  | "onQuickCompleted"
+  | "onQuickCompleteFailed"
+  | "onDetailsClosed"
+  | "onBusyChange"
 > {
   item: ForYouItem;
   index: number;
@@ -51,6 +54,7 @@ export function ForYouCard({ item, index, ...callbacks }: ForYouCardProps) {
       ? {
           label: `Mark ${episodeCode(item) ?? "the next episode"} of ${item.content.title} watched`,
           done: item.watched,
+          episode: item.episode ?? undefined,
         }
       : undefined;
 

@@ -11,6 +11,8 @@ You can keep track without opening a show’s details.
 
 Shows you’ve scheduled for today are at the top of the homepage, in [For You](/help/discover/for-you). Select the tick on the poster to mark the next episode watched. The strip turns green and says **Watched**.
 
+If the strip names an episode that has since been ticked somewhere else, nothing is marked and the page updates.
+
 ## On Any Show, by Touch
 
 Press and hold the show’s card in a list, in search results or on the homepage. A green tick appears over the poster and names the episode.

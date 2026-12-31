@@ -7,5 +7,6 @@ import { markNextEpisodeWatched } from "@/lib/episodes/service";
 export const POST = authedRoute(
   episodesApi.markNextEpisodeWatched,
   markNextEpisodeWatchedSchemas,
-  ({ user, body }) => markNextEpisodeWatched(user.id, body.tmdbId),
+  ({ user, body }) =>
+    markNextEpisodeWatched(user.id, body.tmdbId, body.expected),
 );

@@ -134,6 +134,7 @@ export function ForYou() {
                 item={item}
                 index={index}
                 onQuickCompleted={() => void onWatched(item)}
+                onQuickCompleteFailed={() => void refresh()}
                 onDetailsClosed={() => void refresh()}
                 onBusyChange={(busy) => setBusy(keyOf(item), busy)}
               />

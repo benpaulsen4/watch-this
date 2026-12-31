@@ -76,10 +76,11 @@ describe("ForYou", () => {
         episodeDetails: { seasonNumber: 3, episodeNumber: 6, name: "Barricades" },
       }),
     );
-    vi.stubGlobal("fetch", (url: string) => {
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
       if (url === "/api/for-you") return getForYou();
       if (url === "/api/for-you/recommendations") return calculate();
-      if (url === "/api/status/episodes/next") return markNext();
+      if (url === "/api/status/episodes/next") 
+        return markNext(JSON.parse(String(init?.body)));
       throw new Error(`Unexpected request: ${url}`);
     });
   });
@@ -236,6 +237,44 @@ describe("ForYou", () => {
       "Dark, TV show, Recommended",
     ]);
     expect(getForYou).toHaveBeenCalledTimes(1);
+  });
+
+  it("ticks only the episode it names, and reloads when that is not next", async () => {
+    const user = fakeTime();
+    markNext.mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({
+        error: "That's no longer the next episode",
+        code: "differentEpisode",
+      }),
+    });
+    renderForYou(
+      { items: [today(1, "Silo"), today(2, "Bluey", { episode: null })] },
+      { items: [today(1, "Silo", { episode: null, watched: true })] },
+    );
+    await screen.findByText("Silo");
+    await user.click(tickOf("Silo"));
+    await screen.findByText("That's no longer the next episode");
+    expect(markNext).toHaveBeenLastCalledWith({
+      tmdbId: 1,
+      expected: { seasonNumber: 3, episodeNumber: 6 },
+    });
+
+    // Bluey is still in use when Silo's message goes, so the reload waits.
+    await later(1500);
+    await user.click(
+      screen.getByRole("button", {
+        name: "Mark the next episode of Bluey watched",
+      }),
+    );
+    expect(markNext).toHaveBeenLastCalledWith({ tmdbId: 2 });
+    await later(2000);
+    expect(getForYou).toHaveBeenCalledTimes(1);
+
+    await later(2000);
+    await waitFor(() => expect(cards()).toEqual(["Silo, TV show, Watched"]));
+    expect(getForYou).toHaveBeenCalledTimes(2);
   });
 
   it("reloads after a title's dialog closes", async () => {

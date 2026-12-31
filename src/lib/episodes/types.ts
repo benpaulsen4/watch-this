@@ -51,7 +51,11 @@ export interface MarkNextEpisodeResult {
   };
 }
 
-export type MarkNextEpisodeError = "notFound" | "noNextEpisode" | "notAired";
+export type MarkNextEpisodeError =
+  | "notFound"
+  | "noNextEpisode"
+  | "notAired"
+  | "differentEpisode";
 
 export interface DeleteEpisodeStatusesResponse {
   message: string;

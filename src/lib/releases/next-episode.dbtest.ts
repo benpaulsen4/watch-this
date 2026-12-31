@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { db, episodeWatchStatus } from "@/lib/db";
 import { markNextEpisodeWatched } from "@/lib/episodes/service";
 import { tmdbClient } from "@/lib/tmdb/client";
 import {
@@ -208,7 +209,11 @@ describe("getNextEpisodes", () => {
     ).toBe(next);
 
     // The tick has to agree with the card it is on.
-    const marked = await markNextEpisodeWatched(userId, SHOW);
+    const expected =
+      typeof found === "string"
+        ? undefined
+        : { seasonNumber: found.season, episodeNumber: found.episode };
+    const marked = await markNextEpisodeWatched(userId, SHOW, expected);
     if (found === "notOut") expect(typeof marked).toBe("string");
     else if (found === "unknown") expect(marked).toHaveProperty("episode");
     else
@@ -218,5 +223,22 @@ describe("getNextEpisodes", () => {
           episodeNumber: found.episode,
         },
       });
+  });
+
+  it.each([
+    ["is out", PAST],
+    ["is not out", FUTURE],
+  ])("ticks nothing when another episode is next and %s", async (_, airDate) => {
+    onTmdb([
+      [6, 4, PAST],
+      [6, 5, airDate],
+    ]);
+    await tick(userId, SHOW, 6, 4);
+
+    const expected = { seasonNumber: 6, episodeNumber: 4 };
+    expect(await markNextEpisodeWatched(userId, SHOW, expected)).toBe(
+      "differentEpisode",
+    );
+    expect(await db.select().from(episodeWatchStatus)).toHaveLength(1);
   });
 });

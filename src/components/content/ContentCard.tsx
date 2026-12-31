@@ -52,10 +52,17 @@ export interface ContentCardProps extends Omit<
   /**
    * A tick at the top right that marks the next episode watched, or shows that
    * it is. Give the card a positioned parent, because the tick sits beside it.
+   * With `episode`, the tick and a long press mark that one or nothing.
    */
-  tick?: { label: string; done: boolean };
+  tick?: {
+    label: string;
+    done: boolean;
+    episode?: { season: number; episode: number };
+  };
   /** Marked watched from the card. Runs once the message has gone. */
   onQuickCompleted?: () => void;
+  /** Could not be marked. Runs once the message has gone. */
+  onQuickCompleteFailed?: () => void;
   onDetailsClosed?: () => void;
   /** True while its dialog or quick-complete message is up. */
   onBusyChange?: (busy: boolean) => void;
@@ -76,6 +83,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       strip,
       tick,
       onQuickCompleted,
+      onQuickCompleteFailed,
       onDetailsClosed,
       onBusyChange,
       ...props
@@ -94,13 +102,15 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
 
     const posterRef = useRef<HTMLDivElement>(null);
     const messageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-    const unreportedRef = useRef(false);
+    const unreportedRef = useRef<"completed" | "failed" | null>(null);
     const onQuickCompletedRef = useRef(onQuickCompleted);
+    const onQuickCompleteFailedRef = useRef(onQuickCompleteFailed);
 
     const onBusyChangeRef = useRef(onBusyChange);
 
     useEffect(() => {
       onQuickCompletedRef.current = onQuickCompleted;
+      onQuickCompleteFailedRef.current = onQuickCompleteFailed;
       onBusyChangeRef.current = onBusyChange;
     });
 
@@ -112,10 +122,11 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       return () => onBusyChangeRef.current?.(false);
     }, [isBusy]);
 
-    const reportCompletion = () => {
-      if (!unreportedRef.current) return;
-      unreportedRef.current = false;
-      onQuickCompletedRef.current?.();
+    const reportOutcome = () => {
+      const outcome = unreportedRef.current;
+      unreportedRef.current = null;
+      if (outcome === "completed") onQuickCompletedRef.current?.();
+      if (outcome === "failed") onQuickCompleteFailedRef.current?.();
     };
 
     const completeMovieMutation = useMutation({
@@ -136,7 +147,15 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     const completeNextEpisodeMutation = useMutation({
       mutationFn: () =>
         api(episodesApi.markNextEpisodeWatched, {
-          body: { tmdbId: content.tmdbId },
+          body: {
+            tmdbId: content.tmdbId,
+            ...(tick?.episode && {
+              expected: {
+                seasonNumber: tick.episode.season,
+                episodeNumber: tick.episode.episode,
+              },
+            }),
+          },
         }),
       onSuccess: (result) => {
         if (result.newStatus)
@@ -162,7 +181,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           setShowTickAnimation(false);
           setIsOverlayLeaving(false);
           setQuickCompleteMessage("");
-          reportCompletion();
+          reportOutcome();
         }, 150);
       }, delayMs);
     };
@@ -180,10 +199,12 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         } else {
           await completeNextEpisodeMutation.mutateAsync();
         }
-        unreportedRef.current = true;
+        unreportedRef.current = "completed";
         dismissOverlayAfter(2000);
       } catch (error) {
         console.error("Quick complete error:", error);
+        // An earlier success still to be reported matters more.
+        unreportedRef.current ??= "failed";
         setQuickCompleteMessage(
           errorMessage(error, "Failed to update status"),
         );
@@ -220,7 +241,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         if (messageTimeoutRef.current) {
           clearTimeout(messageTimeoutRef.current);
         }
-        reportCompletion();
+        reportOutcome();
       };
     }, []);
 

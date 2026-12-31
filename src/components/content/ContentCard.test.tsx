@@ -519,6 +519,60 @@ describe("ContentCard", () => {
       expect(onQuickCompleted).not.toHaveBeenCalled();
     });
 
+    /** What was sent to mark an episode watched. */
+    const sent = () =>
+      fetchMock.mock.calls
+        .filter(([url]) => url === "/api/status/episodes/next")
+        .map(([, init]) => JSON.parse(String(init?.body)));
+
+    it.each([
+      ["the tick", () => fireEvent.click(screen.getByLabelText(tick.label))],
+      ["a long press", () => longPress(screen.getByLabelText(/^Silo/))],
+    ])("sends the episode it names from %s", async (_, mark) => {
+      const episode = { season: 3, episode: 6 };
+      renderWithQuery(
+        <ContentCard content={show} tick={{ ...tick, episode }} />,
+      );
+      mark();
+      await screen.findByText("S1E1: Pilot marked as watched!");
+      expect(sent()).toEqual([
+        {
+          tmdbId: show.tmdbId,
+          expected: { seasonNumber: 3, episodeNumber: 6 },
+        },
+      ]);
+    });
+
+    it("sends no episode when it names none", async () => {
+      renderWithQuery(<ContentCard content={show} tick={tick} />);
+      await tickOff();
+      expect(sent()).toEqual([{ tmdbId: show.tmdbId }]);
+    });
+
+    it("reports a failure once its message has gone", async () => {
+      fetchMock.mockResolvedValue(failed);
+      const onQuickCompleteFailed = vi.fn();
+      const onQuickCompleted = vi.fn();
+      renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+          onQuickCompleteFailed={onQuickCompleteFailed}
+        />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: tick.label }));
+      await screen.findByText("Not aired yet");
+      expect(onQuickCompleteFailed).not.toHaveBeenCalled();
+
+      await waitFor(
+        () => expect(onQuickCompleteFailed).toHaveBeenCalledTimes(1),
+        { timeout: 4500 },
+      );
+      expect(screen.queryByText("Not aired yet")).not.toBeInTheDocument();
+      expect(onQuickCompleted).not.toHaveBeenCalled();
+    });
+
     const failed = {
       ok: false,
       status: 400,
@@ -533,11 +587,13 @@ describe("ContentCard", () => {
 
     it("reports a success once when a long press then fails", async () => {
       const onQuickCompleted = vi.fn();
+      const onQuickCompleteFailed = vi.fn();
       renderWithQuery(
         <ContentCard
           content={show}
           tick={tick}
           onQuickCompleted={onQuickCompleted}
+          onQuickCompleteFailed={onQuickCompleteFailed}
         />,
       );
       await tickOff();
@@ -553,6 +609,7 @@ describe("ContentCard", () => {
         { timeout: 4500 },
       );
       expect(onQuickCompleted).toHaveBeenCalledTimes(1);
+      expect(onQuickCompleteFailed).not.toHaveBeenCalled();
     }, 10_000);
 
     it("waits for a later long press before reporting", async () => {

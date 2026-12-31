@@ -110,9 +110,11 @@ export async function batchUpdateEpisodeStatuses(
   };
 }
 
+/** With `expected`, marks nothing when a different episode is next. */
 export async function markNextEpisodeWatched(
   userId: string,
   tmdbId: number,
+  expected?: { seasonNumber: number; episodeNumber: number },
 ): Promise<MarkNextEpisodeResult | MarkNextEpisodeError> {
   let showDetails;
   try {
@@ -172,6 +174,12 @@ export async function markNextEpisodeWatched(
       nextEpisodeNumber = 1;
     }
   }
+  if (
+    expected &&
+    (expected.seasonNumber !== nextSeasonNumber ||
+      expected.episodeNumber !== nextEpisodeNumber)
+  )
+    return "differentEpisode";
   let nextEpisodeDetails;
   try {
     nextEpisodeDetails = await tmdbClient.getTVEpisodeDetails(
