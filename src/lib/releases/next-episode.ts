@@ -95,7 +95,12 @@ export async function getNextEpisodes(
       ),
   ]);
 
-  const episodes = Map.groupBy(stored, (episode) => episode.tmdbId);
+  const episodes = new Map<number, typeof stored>();
+  for (const episode of stored) {
+    const ofShow = episodes.get(episode.tmdbId);
+    if (ofShow) ofShow.push(episode);
+    else episodes.set(episode.tmdbId, [episode]);
+  }
   const latest = new Map(ticked.map((episode) => [episode.tmdbId, episode]));
   return new Map(
     showIds.map((id) => [
