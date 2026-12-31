@@ -44,7 +44,7 @@ export type CachedContentRow = Pick<TMDBCache, keyof typeof cacheColumns>;
 // `first_air_date` on announced-but-unscheduled titles, and `new Date("")` is
 // an Invalid Date, which the NOT NULL `release_date` column rejects at insert
 // time. Adding any upcoming title to a list therefore threw. Mirrors the guard
-// already used in `src/lib/lists/recommendations.ts`.
+// already used in `src/lib/recommendations/engine.ts`.
 function toReleaseDate(value: string | null | undefined): Date {
   if (!value) return new Date(0);
   const parsed = new Date(value);

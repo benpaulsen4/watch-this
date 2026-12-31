@@ -21,6 +21,8 @@ It reads `tmdb_cache` as stored. TMDB is asked only for titles with no row. They
 
 After a tick on one of today’s cards the page updates its own copy instead of asking for a reload. Completing a show deletes its schedule, so a reload would drop the card the user has just ticked.
 
+A tick sends the episode the card names as `expected`, so when another is next, nothing is marked, the card says so and the page reloads.
+
 Nothing moves while a card is in use, meaning its dialog is open or its tick has not finished. Reloads wait until every card is free, and ticked shows move behind the unwatched ones then. If a reload was waiting, a show that the tick completed goes at that point.
 
 ## Recommendations
