@@ -13,10 +13,14 @@ import {
   WatchStatus,
   type WatchStatusEnum,
 } from "@/lib/db";
-import { type TitleKey, titleKey } from "@/lib/recommendations/engine";
+import {
+  mapWithConcurrency,
+  type TitleKey,
+  titleKey,
+} from "@/lib/recommendations/engine";
 import { isDue } from "@/lib/recommendations/for-user";
 import { getNextEpisodes } from "@/lib/releases/next-episode";
-import { getTimezoneDateKey, resolveTimeZone } from "@/lib/time";
+import { getTimezoneDateKey } from "@/lib/time";
 import {
   cacheColumns,
   ensureCached,
@@ -29,31 +33,31 @@ import type { ForYouItem, ForYouResponse } from "./types";
 /** Recommendations fill the grid up to this. Nothing else is limited. */
 const GRID_SIZE = 12;
 const NEW_SEASON_DAYS = 30;
+const FETCH_CONCURRENCY = 4;
+const FETCH_BUDGET_MS = 3000;
+/** A recommendation can be said to be like a title with one of these. */
+const LIKEABLE: ReadonlySet<string> = new Set([
+  WatchStatus.WATCHING,
+  WatchStatus.PAUSED,
+  WatchStatus.COMPLETED,
+]);
 
 const showKey = (tmdbId: number) =>
   titleKey({ tmdbId, contentType: ContentType.TV });
 
-interface TodaysShow {
-  tmdbId: number;
-  watchedToday: boolean;
-}
-
 /** Shows scheduled for this weekday that the user is still following. */
-function loadTodaysShows(
-  userId: string,
-  today: string,
-  timeZone: string,
-): Promise<TodaysShow[]> {
+function loadTodaysShows(userId: string, today: string) {
   return db
     .select({
       tmdbId: showSchedules.tmdbId,
-      watchedToday: sql<boolean>`exists (
-        select 1 from ${episodeWatchStatus} w
+      // Which day this was is worked out here: Postgres rejects some zone names
+      // that `Intl` accepts, and reads offsets such as "+10:00" backwards.
+      lastWatchedAt: sql<Date | null>`(
+        select max(w.watched_at) from ${episodeWatchStatus} w
         where w.user_id = ${userId}
           and w.tmdb_id = ${showSchedules.tmdbId}
           and w.watched
-          and (w.watched_at at time zone ${timeZone})::date = ${today}::date
-      )`,
+      )`.mapWith(episodeWatchStatus.watchedAt),
     })
     .from(showSchedules)
     .innerJoin(
@@ -78,8 +82,8 @@ function loadTodaysShows(
 }
 
 /**
- * The newest season of each show being watched, if it started in the last
- * month and none of it is ticked. Latest start first.
+ * The newest season of each show being watched that started in the last month
+ * and has nothing ticked. Latest start first.
  */
 function loadNewSeasons(userId: string, today: string) {
   return db.execute<{ tmdb_id: number; season: number }>(sql`
@@ -93,18 +97,18 @@ function loadNewSeasons(userId: string, today: string) {
         and s.content_type = ${ContentType.TV}
         and s.status = ${WatchStatus.WATCHING}
       where e.season_number >= 2
+        and not exists (
+          select 1 from episode_watch_status w
+          where w.user_id = ${userId}
+            and w.tmdb_id = e.tmdb_id
+            and w.season_number = e.season_number
+            and w.watched
+        )
       group by e.tmdb_id, e.season_number
       having min(e.air_date)
         between ${today}::date - ${NEW_SEASON_DAYS}::int and ${today}::date
       order by e.tmdb_id, e.season_number desc
     ) n
-    where not exists (
-      select 1 from episode_watch_status w
-      where w.user_id = ${userId}
-        and w.tmdb_id = n.tmdb_id
-        and w.season_number = n.season
-        and w.watched
-    )
     order by starts desc, tmdb_id
   `);
 }
@@ -122,22 +126,47 @@ async function readCache(titles: TitleKey[]) {
   return new Map(rows.map((row) => [titleKey(row), mapToContent(row)]));
 }
 
-/** Details as stored, fetching only what has never been. A failure is left out. */
+/**
+ * Caches what it can of `titles` within `budgetMs`. Fetches already running
+ * then are left to finish, and no more are started.
+ */
+async function cacheWithin(titles: TitleKey[], budgetMs: number) {
+  let expired = false;
+  let timer: NodeJS.Timeout | undefined;
+  const fetching = mapWithConcurrency(titles, FETCH_CONCURRENCY, async (t) => {
+    if (expired) return;
+    try {
+      await ensureCached(t.tmdbId, t.contentType);
+    } catch {
+      // The title is left out.
+    }
+  });
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      expired = true;
+      resolve();
+    }, budgetMs);
+  });
+  await Promise.race([fetching, timeout]);
+  clearTimeout(timer);
+}
+
+/** Details as stored, fetching only what has never been. */
 async function loadContent(
   titles: TitleKey[],
+  budgetMs: number,
 ): Promise<Map<string, TMDBContent>> {
   const cached = await readCache(titles);
   const missing = titles.filter((title) => !cached.has(titleKey(title)));
   if (missing.length === 0) return cached;
 
-  await Promise.allSettled(
-    missing.map((title) => ensureCached(title.tmdbId, title.contentType)),
-  );
+  await cacheWithin(missing, budgetMs);
   return new Map([...cached, ...(await readCache(missing))]);
 }
 
 export async function getForYou(
   user: Pick<User, "id" | "timezone">,
+  fetchBudgetMs = FETCH_BUDGET_MS,
 ): Promise<ForYouResponse> {
   const today = getTimezoneDateKey(new Date(), user.timezone);
   const [statuses, todaysShows, newSeasons, [set]] = await Promise.all([
@@ -150,7 +179,7 @@ export async function getForYou(
       })
       .from(userContentStatus)
       .where(eq(userContentStatus.userId, user.id)),
-    loadTodaysShows(user.id, today, resolveTimeZone(user.timezone)),
+    loadTodaysShows(user.id, today),
     loadNewSeasons(user.id, today),
     db
       .select()
@@ -159,28 +188,41 @@ export async function getForYou(
   ]);
   const tracked = new Map(statuses.map((row) => [titleKey(row), row]));
 
+  const scheduled = todaysShows.map(({ tmdbId, lastWatchedAt }) => ({
+    tmdbId,
+    watchedToday:
+      lastWatchedAt !== null &&
+      getTimezoneDateKey(lastWatchedAt, user.timezone) === today,
+  }));
   const nextEpisodes = await getNextEpisodes(
     user.id,
-    todaysShows.filter((s) => !s.watchedToday).map((s) => s.tmdbId),
+    scheduled.filter((s) => !s.watchedToday).map((s) => s.tmdbId),
     today,
   );
-  const shownToday = todaysShows.filter(
+  const shownToday = scheduled.filter(
     (show) => show.watchedToday || nextEpisodes.get(show.tmdbId) !== "notOut",
   );
   const todaysIds = new Set(shownToday.map((show) => show.tmdbId));
   const seasons = newSeasons.filter((row) => !todaysIds.has(row.tmdb_id));
-  const suggestions = (set?.items ?? []).filter(
-    (item) => !tracked.has(titleKey(item)),
-  );
+  const suggestions = (set?.items ?? [])
+    .filter((item) => !tracked.has(titleKey(item)))
+    .map((item) => {
+      const status = item.like && tracked.get(titleKey(item.like))?.status;
+      const likeable = status && LIKEABLE.has(status);
+      return { ...item, like: likeable ? item.like : null };
+    });
 
-  const content = await loadContent([
-    ...[...todaysIds, ...seasons.map((row) => row.tmdb_id)].map((tmdbId) => ({
-      tmdbId,
-      contentType: ContentType.TV,
-    })),
-    ...suggestions,
-    ...suggestions.flatMap(({ like }) => like ?? []),
-  ]);
+  const content = await loadContent(
+    [
+      ...[...todaysIds, ...seasons.map((row) => row.tmdb_id)].map((tmdbId) => ({
+        tmdbId,
+        contentType: ContentType.TV,
+      })),
+      ...suggestions,
+      ...suggestions.flatMap(({ like }) => like ?? []),
+    ],
+    fetchBudgetMs,
+  );
   const contentOf = (key: string): TMDBContent[] => {
     const details = content.get(key);
     if (!details) return [];

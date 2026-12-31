@@ -130,6 +130,21 @@ describe("getForYou", () => {
     expect(await lines(behind)).toEqual(["Sunday's: today S1E1"]);
   });
 
+  // Intl takes this spelling of the zone, and Postgres may not.
+  it.each([
+    ["an old tick", "2027-01-03T12:00:00Z", "today"],
+    // Already the 10th in Calcutta.
+    ["a tick from today", "2027-01-09T20:00:00Z", "watched"],
+  ])("reads %s in Asia/Calcutta", async (_, watchedAt, what) => {
+    await scheduled(1, "Silo");
+    await tick(user.id, 1, 1, 1, true, new Date("2026-12-01T12:00:00Z"));
+    await tick(user.id, 1, 1, 2, true, new Date(watchedAt));
+
+    expect(await lines({ ...user, timezone: "Asia/Calcutta" })).toEqual([
+      `Silo: ${what}`,
+    ]);
+  });
+
   it("counts a season as new for 30 days, until some of it is ticked", async () => {
     const show = async (
       id: number,
@@ -169,6 +184,16 @@ describe("getForYou", () => {
     expect(await lines()).toEqual(["Silo: today S2E1"]);
   });
 
+  it("offers the newest new season with nothing ticked", async () => {
+    await addTitle(1, "tv", "Silo");
+    await follow(user.id, 1, "tv", "watching");
+    await addEpisode(1, 2, 1, "2027-01-03");
+    await addEpisode(1, 3, 1, "2027-01-08");
+    await tick(user.id, 1, 3, 1);
+
+    expect(await lines()).toEqual(["Silo: season 2"]);
+  });
+
   it("fills up to twelve, without what the user now tracks", async () => {
     await scheduled(1, "Scheduled");
     const items = Array.from({ length: 14 }, (_, i) => ({
@@ -199,6 +224,16 @@ describe("getForYou", () => {
     expect(await lines()).toEqual(["Dune: like null"]);
   });
 
+  it("does not say something is like a title since dropped", async () => {
+    await addTitle(1, "tv", "Severance");
+    await follow(user.id, 1, "tv", "dropped");
+    await addTitle(2, "tv", "Dark");
+    await recommendations([
+      { tmdbId: 2, contentType: "tv", like: { tmdbId: 1, contentType: "tv" } },
+    ]);
+    expect(await lines()).toEqual(["Dark: like null"]);
+  });
+
   it("never cuts today's shows", async () => {
     for (let id = 1; id <= 13; id++) await scheduled(id, `Show ${id}`);
     await addTitle(50, "tv", "Suggested");
@@ -214,6 +249,27 @@ describe("getForYou", () => {
 
     expect(await lines()).toEqual(["Known: today S1E1"]);
     expect(ensureCached).toHaveBeenCalledExactlyOnceWith(2, "tv");
+  });
+
+  it("does not wait on slow titles, or start more once out of time", async () => {
+    const pending: ((error: Error) => void)[] = [];
+    vi.mocked(ensureCached).mockImplementation(
+      () => new Promise((_, reject) => pending.push(reject)),
+    );
+    await scheduled(1, "Known");
+    for (let id = 2; id <= 7; id++) {
+      await follow(user.id, id, "tv", "watching");
+      await schedule(user.id, id, SUNDAY);
+    }
+
+    const { items } = await getForYou(user, 50);
+    expect(items.map(describeItem)).toEqual(["Known: today S1E1"]);
+    expect(ensureCached).toHaveBeenCalledTimes(4);
+
+    // Failing late must neither go unhandled nor let the rest start.
+    for (const reject of pending) reject(new Error("TMDB 500"));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(ensureCached).toHaveBeenCalledTimes(4);
   });
 
   it("says whether recommendations need working out", async () => {
