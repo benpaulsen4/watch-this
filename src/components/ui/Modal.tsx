@@ -92,7 +92,11 @@ export function Modal({
             <AriaButton
               aria-label="Close"
               onPress={onClose}
-              className="absolute top-4 right-4 z-10 bg-gray-800/60 hover:bg-gray-800 text-white rounded-full p-2 transition-colors"
+              className={cn(
+                "absolute right-4 z-10 bg-gray-800/60 hover:bg-gray-800 text-white rounded-full p-2 transition-colors",
+                // Level with the title.
+                hasHeader ? "top-3" : "top-4",
+              )}
             >
               <X className="h-5 w-5" />
             </AriaButton>
@@ -100,7 +104,7 @@ export function Modal({
 
           <div className="flex flex-col">
             {hasHeader && (
-              <div className="px-6 py-4 border-b border-gray-800 bg-gray-900/60">
+              <div className="px-6 py-4 rounded-t-xl border-b border-gray-800 bg-gray-900/60">
                 {title && (
                   <Heading slot="title" className="text-xl font-semibold text-gray-100">
                     {title}
@@ -117,7 +121,7 @@ export function Modal({
             </div>
 
             {hasFooter && (
-              <div className="px-6 py-4 border-t border-gray-800 bg-gray-900/60">
+              <div className="px-6 py-4 rounded-b-xl border-t border-gray-800 bg-gray-900/60">
                 {footer}
               </div>
             )}

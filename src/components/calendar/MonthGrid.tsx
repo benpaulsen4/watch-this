@@ -112,7 +112,7 @@ export function MonthGrid({
         <h2 aria-live="polite" className="font-semibold text-gray-100">
           {formatMonth(month)}
         </h2>
-        <div className="-mr-2 flex">
+        <div className="-mr-2.5 flex">
           <Button
             variant="ghost"
             size="icon"
