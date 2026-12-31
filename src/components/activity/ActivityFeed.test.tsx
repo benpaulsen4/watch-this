@@ -4,7 +4,6 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,11 +14,6 @@ import { ActivityFeed } from "./ActivityFeed";
 // Mock router
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-}));
-
-// Avoid heavy modal internals requiring AuthProvider by mocking
-vi.mock("../content/ContentDetailsModal", () => ({
-  ContentDetailsModal: () => null,
 }));
 
 // Simple render helper with React Query client
@@ -69,7 +63,7 @@ describe("ActivityFeed", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders upcoming and activity sections on success", async () => {
+  it("renders the activity section on success", async () => {
     const response = {
       activities: [
         {
@@ -82,7 +76,6 @@ describe("ActivityFeed", () => {
           createdAt: new Date().toISOString(),
         },
       ],
-      upcoming: [{ tmdbId: 101, title: "The Show", posterPath: "/poster.jpg" }],
       hasMore: false,
     };
     // @ts-expect-error allow assigning to global
@@ -96,11 +89,10 @@ describe("ActivityFeed", () => {
     expect(await screen.findByText("Activity")).toBeInTheDocument();
     expect(screen.getByText("View All")).toBeInTheDocument();
 
-    // Upcoming card shows show name (wait for data render)
-    expect(await screen.findByText("The Show")).toBeInTheDocument();
-
     // Activity entry shows description from metadata
-    expect(screen.getByText(/created list "My List"/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/created list "My List"/),
+    ).toBeInTheDocument();
   });
 
   describe("resuming the installed app", () => {
@@ -134,7 +126,7 @@ describe("ActivityFeed", () => {
     it("shows a friend's new activity without navigating", async () => {
       const respondWith = (activities: unknown[]) => ({
         ok: true,
-        json: async () => ({ activities, upcoming: [], hasMore: false }),
+        json: async () => ({ activities, hasMore: false }),
       });
       const fetchMock = vi
         .fn()
@@ -168,7 +160,6 @@ describe("ActivityFeed", () => {
           ok: true,
           json: async () => ({
             activities: [listActivity],
-            upcoming: [],
             hasMore: false,
           }),
         })
@@ -207,7 +198,6 @@ describe("ActivityFeed", () => {
         ok: true,
         json: async () => ({
           activities: manyActivities,
-          upcoming: [],
           hasMore: false,
         }),
       }));
@@ -246,38 +236,15 @@ describe("ActivityFeed", () => {
     });
   });
 
-  it("shows empty state when no upcoming and no activities", async () => {
-    const response = { activities: [], upcoming: [], hasMore: false };
+  it("shows nothing at all without any activity", async () => {
     // @ts-expect-error allow assigning to global
     global.fetch = vi.fn(async () => ({
       ok: true,
-      json: async () => response,
+      json: async () => ({ activities: [], hasMore: false }),
     }));
-    renderWithClient(<ActivityFeed currentUsername="alice" />);
-    expect(
-      await screen.findByText(
-        /No recent activity\. Start watching content or managing your lists to see activity here\./,
-      ),
-    ).toBeInTheDocument();
-    // CTA links/buttons exist
-    expect(screen.getByText("Discover Content")).toBeInTheDocument();
-    expect(screen.getByText("Create List")).toBeInTheDocument();
-  });
-
-  it("opens create list modal from empty state CTA", async () => {
-    const response = { activities: [], upcoming: [], hasMore: false };
-    // @ts-expect-error allow assigning to global
-    global.fetch = vi.fn(async () => ({
-      ok: true,
-      json: async () => response,
-    }));
-    renderWithClient(<ActivityFeed currentUsername="alice" />);
-    expect(await screen.findByText(/No recent activity/)).toBeInTheDocument();
-    // Click Create List
-    const btn = screen.getByRole("button", { name: /Create List/i });
-    const user = userEvent.setup();
-    await user.click(btn);
-    // Modal title appears
-    expect(await screen.findByText(/Create New List/i)).toBeInTheDocument();
+    const { container } = renderWithClient(
+      <ActivityFeed currentUsername="alice" />,
+    );
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });

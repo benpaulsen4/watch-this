@@ -5,10 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 const listActivityTimeline = vi.fn();
 
 vi.mock("@/lib/auth/webauthn", () => ({
-  getCurrentUser: vi.fn(async () => ({
-    id: "user-1",
-    timezone: "Australia/Brisbane",
-  })),
+  getCurrentUser: vi.fn(async () => ({ id: "user-1" })),
 }));
 
 vi.mock("@/lib/activity/service", () => ({
@@ -25,13 +22,12 @@ const get = (search = "") =>
   );
 
 describe("GET /api/activity", () => {
-  it("passes the user's timezone and the parsed query", async () => {
+  it("passes the user and the parsed query", async () => {
     listActivityTimeline.mockResolvedValue({ activities: [], hasMore: false });
     const response = await get("?limit=20&cursor=abc&type=list_created");
     expect(response.status).toBe(200);
     expect(listActivityTimeline).toHaveBeenCalledWith(
       "user-1",
-      "Australia/Brisbane",
       { limit: 20, cursor: "abc", type: "list_created" },
     );
   });
@@ -42,11 +38,9 @@ describe("GET /api/activity", () => {
       listActivityTimeline.mockResolvedValue({ activities: [], hasMore: false });
       const response = await get(search);
       expect(response.status).toBe(200);
-      expect(listActivityTimeline).toHaveBeenCalledWith(
-        "user-1",
-        "Australia/Brisbane",
-        { limit: 10 },
-      );
+      expect(listActivityTimeline).toHaveBeenCalledWith("user-1", {
+        limit: 10,
+      });
     },
   );
 

@@ -6,28 +6,19 @@ import {
   inArray,
   lt,
   or,
-  sql,
 } from "drizzle-orm";
 
 import {
   activityFeed,
-  ContentType,
   db,
-  episodeWatchStatus,
   listCollaborators,
   lists,
-  showSchedules,
-  userContentStatus,
   users,
 } from "../db";
-import { getEpisodeProgress, isCaughtUp } from "../releases/progress";
-import { getTimezoneDateKey, resolveTimeZone } from "../time";
-import { getAllCachedContent, getCachedContent } from "../tmdb/cache-utils";
 import type {
   ActivityItem,
   ActivityTimelineResponse,
   ListActivityInput,
-  UpcomingActivity,
 } from "./types";
 
 /**
@@ -74,11 +65,8 @@ function decodeCursor(
 
 export async function listActivityTimeline(
   userId: string,
-  userTimezone: string,
   input: ListActivityInput
 ): Promise<ActivityTimelineResponse | "invalidCursor"> {
-  const timeZone = resolveTimeZone(userTimezone);
-
   // Clamp both floor and ceiling so a caller cannot request an unbounded page.
   const limit = Math.min(Math.max(1, input.limit || 10), 100);
   let cursorDate: Date | undefined;
@@ -188,124 +176,9 @@ export async function listActivityTimeline(
     })),
   }));
 
-  const dayNameFormatter = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    weekday: "short",
-  });
-  const dayName = dayNameFormatter.format(new Date());
-  const dayMap: Record<string, number> = {
-    Sun: 0,
-    Mon: 1,
-    Tue: 2,
-    Wed: 3,
-    Thu: 4,
-    Fri: 5,
-    Sat: 6,
-  };
-  const today = dayMap[dayName] ?? new Date().getDay();
-
-  const upcomingRows = await db
-    .select({
-      tmdbId: showSchedules.tmdbId,
-      scheduleId: showSchedules.id,
-      status: userContentStatus.status,
-      statusUpdatedAt: userContentStatus.updatedAt,
-    })
-    .from(showSchedules)
-    .innerJoin(
-      userContentStatus,
-      and(
-        eq(showSchedules.userId, userContentStatus.userId),
-        eq(showSchedules.tmdbId, userContentStatus.tmdbId),
-        eq(userContentStatus.contentType, "tv")
-      )
-    )
-    .where(
-      and(eq(showSchedules.userId, userId), eq(showSchedules.dayOfWeek, today))
-    );
-
-  const todayKey = getTimezoneDateKey(new Date(), timeZone);
-  const progress = await getEpisodeProgress(
-    userId,
-    upcomingRows.map((row) => row.tmdbId)
-  );
-  const candidateUpcomingRows = upcomingRows.filter(
-    (row) => !isCaughtUp(progress.get(row.tmdbId) ?? [], todayKey)
-  );
-
-  let watchedTodayTmdbIds = new Set<number>();
-  if (candidateUpcomingRows.length > 0) {
-    const watchedTodayRows = await db
-      .select()
-      .from(episodeWatchStatus)
-      .where(
-        and(
-          eq(episodeWatchStatus.userId, userId),
-          inArray(
-            episodeWatchStatus.tmdbId,
-            candidateUpcomingRows.map((row) => row.tmdbId)
-          ),
-          eq(episodeWatchStatus.watched, true),
-          sql`DATE(${episodeWatchStatus.watchedAt} AT TIME ZONE ${timeZone}) = DATE(now() AT TIME ZONE ${timeZone})`
-        )
-      );
-    watchedTodayTmdbIds = new Set(
-      watchedTodayRows.map((row) => row.tmdbId as number)
-    );
-  }
-
-  const rowsToHydrate = candidateUpcomingRows.filter(
-    (row) => !watchedTodayTmdbIds.has(row.tmdbId)
-  );
-
-  const upcoming: UpcomingActivity[] = [];
-  if (rowsToHydrate.length > 0) {
-    try {
-      const detailsList = await getAllCachedContent(
-        rowsToHydrate.map((row) => ({
-          tmdbId: row.tmdbId,
-          contentType: ContentType.TV,
-        })),
-        userId
-      );
-
-      detailsList.forEach((details, index) => {
-        // getAllCachedContent maps its input 1:1 and documents that it retains
-        // input ordering, so index `index` is the row that produced `details`.
-        const row = rowsToHydrate[index];
-        if (!row) return;
-
-        upcoming.push({
-          ...details,
-          scheduleId: row.scheduleId,
-        });
-      });
-    } catch {
-      const fallbackDetails = await Promise.allSettled(
-        rowsToHydrate.map((row) =>
-          getCachedContent(row.tmdbId, ContentType.TV, userId)
-        )
-      );
-
-      fallbackDetails.forEach((result, index) => {
-        if (result.status !== "fulfilled") return;
-
-        // Promise.allSettled preserves the length and order of its input, so
-        // this index is always in range.
-        const row = rowsToHydrate[index];
-        if (!row) return;
-
-        upcoming.push({
-          ...result.value,
-          scheduleId: row.scheduleId,
-        });
-      });
-    }
-  }
-
   const lastRow = resultRows[resultRows.length - 1];
   const nextCursor =
     hasMore && lastRow ? encodeCursor(lastRow.createdAt, lastRow.id) : null;
 
-  return { activities, upcoming, hasMore, nextCursor };
+  return { activities, hasMore, nextCursor };
 }

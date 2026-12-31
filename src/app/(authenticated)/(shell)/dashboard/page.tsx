@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ActivityFeed } from "@/components/activity/ActivityFeed";
 import { PosterGrid } from "@/components/content/PosterGrid";
 import TrendingStrip from "@/components/content/TrendingStrip";
+import { ForYou } from "@/components/for-you/ForYou";
 import { SeriesFinaleBanner } from "@/components/series-finale/SeriesFinaleBanner";
 import { Button } from "@/components/ui/Button";
 
@@ -19,8 +20,10 @@ export default async function DashboardPage() {
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <SeriesFinaleBanner />
 
+      <ForYou />
+
       {/* Activity Feed */}
-      <section className="mb-8">
+      <section className="mb-10 empty:hidden">
         <ActivityFeed currentUsername={user.username} />
       </section>
 
