@@ -11,7 +11,7 @@ Primary references:
 
 ## Configuration
 
-- `TMDB_API_KEY` is required (see [.env.example](../../.env.example) and [README.md](../../README.md)).
+- `TMDB_ACCESS_TOKEN` is required (see [.env.example](../../.env.example) and [README.md](../../README.md)).
 
 ## Pattern: Thin API Route → Client → Optional Enrichment
 

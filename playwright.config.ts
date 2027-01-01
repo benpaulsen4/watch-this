@@ -76,7 +76,7 @@ export default defineConfig({
     },
   ],
   // No `env` here, and no buildE2eEnv() at config load: Playwright's reporters
-  // serialise the config, and a webServer env once wrote the real TMDB key
+  // serialise the config, and a webServer env once wrote the real TMDB token
   // into artifacts/results.json (E7). run.ts builds the env for the server
   // itself, and `pnpm e2e:test` scans artifacts/ for secrets afterwards.
   webServer: {

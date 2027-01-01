@@ -12,7 +12,7 @@ Primary references:
 
 - Install dependencies with `pnpm install` (not npm: `pnpm-lock.yaml` is the lockfile) and create `.env.local` from `.env.example`.
 - Ensure Postgres is running and `DATABASE_URL` points to it.
-- Set `TMDB_API_KEY`.
+- Set `TMDB_ACCESS_TOKEN`.
 - Set `WEBAUTHN_SECRET` (required for signing session + challenge tokens).
 
 ## Database

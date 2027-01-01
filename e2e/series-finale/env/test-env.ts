@@ -52,18 +52,18 @@ export function assertSuiteInDate(now: Date = new Date()): void {
   }
 }
 
-/** The TMDB key from the env, else the one line in .env.local. Never logged. */
-export function readTmdbKey(): string {
-  if (process.env.TMDB_API_KEY) return process.env.TMDB_API_KEY;
+/** The TMDB token from the env, else the one line in .env.local. Never logged. */
+export function readTmdbToken(): string {
+  if (process.env.TMDB_ACCESS_TOKEN) return process.env.TMDB_ACCESS_TOKEN;
   const path = join(process.cwd(), ".env.local");
   if (existsSync(path)) {
     const line = readFileSync(path, "utf8")
       .split("\n")
-      .find((l) => l.trim().startsWith("TMDB_API_KEY="));
+      .find((l) => l.trim().startsWith("TMDB_ACCESS_TOKEN="));
     const value = line?.split("=").slice(1).join("=").trim().replace(/^["']|["']$/g, "");
     if (value) return value;
   }
-  throw new Error("TMDB_API_KEY is not set (env or .env.local)");
+  throw new Error("TMDB_ACCESS_TOKEN is not set (env or .env.local)");
 }
 
 function runSecret(): string {
@@ -74,13 +74,13 @@ function runSecret(): string {
 }
 
 /** Everything the app server, migrations and the seeder need. Explicit, so .env.local cannot leak in. */
-export function buildE2eEnv(tmdbKey = readTmdbKey()): NodeJS.ProcessEnv {
+export function buildE2eEnv(tmdbToken = readTmdbToken()): NodeJS.ProcessEnv {
   assertE2eDatabaseUrl(E2E_DATABASE_URL);
   return {
     ...process.env,
     NODE_ENV: "production",
     DATABASE_URL: E2E_DATABASE_URL,
-    TMDB_API_KEY: tmdbKey,
+    TMDB_ACCESS_TOKEN: tmdbToken,
     SITE_URL: E2E_BASE_URL,
     NEXT_PUBLIC_SITE_URL: E2E_BASE_URL,
     WEBAUTHN_RP_NAME: "WatchThis E2E",

@@ -25,7 +25,7 @@ Movie and TV watchlists for you and your friends, with passkey security, shared 
 - pnpm -- the exact version is pinned by `packageManager` in `package.json`, and
   any pnpm from 9.7 on switches to it automatically
 - PostgreSQL
-- TMDB API key
+- TMDB API Read Access Token
 
 ## Quick start
 
@@ -51,7 +51,7 @@ Copy-Item .env.example .env.local
 
 3. Update `.env.local`
 
-At minimum, set `DATABASE_URL` and `TMDB_API_KEY`.
+At minimum, set `DATABASE_URL` and `TMDB_ACCESS_TOKEN`.
 
 4. Set up the database
 
@@ -88,7 +88,7 @@ See [.env.example](.env.example) for the full list. Common variables:
 | Variable             | Purpose                                                             |
 | -------------------- | ------------------------------------------------------------------- |
 | `DATABASE_URL`       | PostgreSQL connection string                                        |
-| `TMDB_API_KEY`       | TMDB API key used for search/details/recommendations                |
+| `TMDB_ACCESS_TOKEN`  | TMDB API Read Access Token, for search, details and recommendations |
 | `SITE_URL`           | Public base URL, for canonical/OG/sitemap URLs                      |
 | `WEBAUTHN_RP_ID`     | Relying Party ID (domain), e.g. `localhost`                         |
 | `WEBAUTHN_ORIGIN`    | WebAuthn origin, e.g. `http://localhost:3000`                       |

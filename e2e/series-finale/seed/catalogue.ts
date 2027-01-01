@@ -6,8 +6,8 @@
 // season shapes, and rewrites the lock. Entries already resolved are returned
 // as they are, with no TMDB traffic at all.
 //
-// Run directly to resolve the lock once. It needs TMDB_API_KEY, so launch it
-// with buildE2eEnv() (the key comes from .env.local via readTmdbKey(); it is
+// Run directly to resolve the lock once. It needs TMDB_ACCESS_TOKEN, so launch it
+// with buildE2eEnv() (the token comes from .env.local via readTmdbToken(); it is
 // never printed):
 //   pnpm e2e:seed --resolve-only   (once Task 4 wires the flag)
 import { readFileSync, writeFileSync } from "node:fs";

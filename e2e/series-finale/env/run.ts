@@ -279,7 +279,7 @@ async function runPlaywright(env: NodeJS.ProcessEnv, args: string[]): Promise<vo
  */
 function scanSecrets(env: NodeJS.ProcessEnv): void {
   const leaks = findSecretLeaks(ARTIFACTS_DIR, [
-    { name: "TMDB_API_KEY", value: env.TMDB_API_KEY },
+    { name: "TMDB_ACCESS_TOKEN", value: env.TMDB_ACCESS_TOKEN },
     { name: "WEBAUTHN_SECRET", value: env.WEBAUTHN_SECRET },
   ]);
   if (leaks.length > 0) {

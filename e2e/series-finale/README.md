@@ -18,7 +18,7 @@ The matching Playwright browsers must already be cached locally
 cached, stop and ask before downloading anything.
 
 The seeder fetches the cast's TMDB metadata through the app's own cache
-code, so a run needs network access to TMDB and `TMDB_API_KEY` (from the
+code, so a run needs network access to TMDB and `TMDB_ACCESS_TOKEN` (from the
 environment, else the one line in the repo's `.env.local`; never printed).
 
 ## Running
@@ -38,7 +38,7 @@ pnpm e2e:test        # empties artifacts/evidence.jsonl, runs Playwright twice (
                      # whatever the first run's result; fails if either failed; then scans
                      # artifacts/ for secrets. `<playwright args>` go to both runs; args
                      # with --project run as one plain `playwright test` instead
-pnpm e2e:scan-secrets  # fail if any artifact holds the TMDB key or WebAuthn secret (names files only)
+pnpm e2e:scan-secrets  # fail if any artifact holds the TMDB token or WebAuthn secret (names files only)
 pnpm e2e:gallery     # artifacts/index.html + artifacts/report.md from whatever artifacts/ holds
                      # (no db, no app), then the secret scan
 pnpm e2e:db:reset    # a fresh, empty container (down + up)
@@ -228,7 +228,7 @@ in `seed/personas.ts` until it passes.
 - `seed/catalogue.ts` + `seed/catalogue.lock.json` -- the real TMDB titles
   the cast watches, pinned by id with TV season shapes (aired episodes only).
   `resolveCatalogue()` fills in unresolved entries and rewrites the lock; it
-  needs `TMDB_API_KEY`, so run it under `buildE2eEnv()`.
+  needs `TMDB_ACCESS_TOKEN`, so run it under `buildE2eEnv()`.
 - `seed/personas.ts` -- the cast (`PERSONAS`): each account's zone, creation
   date, per-year shows/films/rhythm, planning list and owned lists. ava's
   zone-edge episodes are lopsided (one at 2026's start, two at its end), so
