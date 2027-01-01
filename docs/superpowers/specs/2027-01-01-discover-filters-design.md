@@ -61,8 +61,8 @@ Checked against TMDB on 2027-01-01:
 Under the search box, one row that wraps: All / Shows / Movies, **Genre**,
 **Released**, the **On My Services** switch, and the sort at the far right.
 
-- **Genre** opens a menu of chips. The button names what is picked, "Sci-Fi,
-  Mystery", and "Sci-Fi +2" from three. The foot says "Matches any you pick" and has
+- **Genre** opens a menu of chips. The button names what is picked, "Mystery,
+  Sci-Fi", and "Sci-Fi +2" from three. The foot says "Matches any you pick" and has
   Clear.
 - **Released** opens the same kind of menu, for a single choice. Clear undoes it.
 - **Clear All** appears beside the filters when any is on. It resets type, genre,
@@ -95,7 +95,7 @@ message for screen readers says when results have changed.
 
 ### The address
 
-`/search?type=tv&genre=sci-fi&genre=mystery&released=2020s&services=1&sort=rated&q=…`
+`/search?type=tv&genre=mystery&genre=sci-fi&released=2020s&services=1&sort=rated&q=…`
 
 - Defaults are left out, so plain `/search` is the unfiltered page.
 - Anything not recognised is ignored, like the route today.
