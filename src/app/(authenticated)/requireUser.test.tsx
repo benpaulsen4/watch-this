@@ -31,9 +31,6 @@ vi.mock("@/lib/lists/service", () => ({
   listLists: vi.fn(),
 }));
 vi.mock("@/lib/lists/access", () => ({ isMemberList: vi.fn() }));
-vi.mock("@/lib/tmdb/client", () => ({
-  tmdbClient: { getMovieGenres: vi.fn(), getTVGenres: vi.fn() },
-}));
 vi.mock("@/components/content/TrendingStrip", () => ({ default: () => null }));
 vi.mock("@/components/activity/ActivityFeed", () => ({
   ActivityFeed: () => null,
@@ -148,7 +145,19 @@ describe("authenticated pages with no session", () => {
         }),
       "%2Flists%2Flist-1",
     ],
-    ["search", () => SearchPage(), "%2Fsearch"],
+    [
+      "search",
+      () => SearchPage({ searchParams: Promise.resolve({}) }),
+      "%2Fsearch",
+    ],
+    [
+      "filtered search",
+      () =>
+        SearchPage({
+          searchParams: Promise.resolve({ type: "tv", genre: ["drama", "war"] }),
+        }),
+      "%2Fsearch%3Ftype%3Dtv%26genre%3Ddrama%26genre%3Dwar",
+    ],
     ["activity", () => ActivityPage(), "%2Factivity"],
     ["profile", () => ProfilePage(), "%2Fprofile"],
     [

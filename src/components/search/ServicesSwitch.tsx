@@ -30,7 +30,7 @@ export function ServicesSwitch({
       {hasNone && (
         <Link
           href="/profile#streaming"
-          className="text-sm text-red-400 underline underline-offset-4 hover:text-red-300"
+          className="inline-flex min-h-11 items-center text-sm text-red-400 underline underline-offset-4 hover:text-red-300 md:min-h-0"
         >
           Choose Your Services
         </Link>

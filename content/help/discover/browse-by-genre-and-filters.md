@@ -1,56 +1,41 @@
-﻿---
+---
 title: Browse by Genre and Filters
-description: Narrow Discover results by content type, genre, year, and sorting.
+description: Narrow Discover by type, genre, release date, and what you can stream.
 order: 2
-lastUpdated: 2026-02-04
+lastUpdated: 2027-01-01
 ---
 
-Filters help you narrow down what you see in **Discover** when you’re browsing (or searching) for movies and TV shows.
+Filters narrow down what you see in **Discover**.
 
-## Open Filters
+## Where to Find Them
 
-1. Select **Discover** in the navigation.
-2. Click **Filters** to open the filter panel.
-
-![Filters Panel](/help/discover/discover-filters.png)
+- **On a computer or tablet**, they’re in a row under the search box. Each change applies straight away.
+- **On a phone**, type and sorting are always in view. Select **Filters** for the rest, make your choices, then select **Show Results**. The filters you’ve turned on appear above the results. Select one to remove it.
 
 ## Filter Options
 
-### Content Type
+- **All**, **Shows** or **Movies**.
+- **Genre**: pick as many as you like. Results match any of them. Some genres only exist for one type: **Horror**, for example, only finds movies.
+- **Released**: this year, last year, a decade, or **Older**. A show counts by when it first aired, even if it’s still running.
+- **On My Services**: only titles included with your streaming services, or free on them with ads. Choose your country and services in your profile first. Read: [Set Your Region and Streaming Providers](/help/getting-started/set-your-region-and-streaming-providers).
 
-Choose:
+## Sorting
 
-- **All** (movies and TV shows)
-- **Movies**
-- **TV Shows**
-
-### Genre
-
-Pick a single genre (or **All Genres**) to focus your browse results.
-
-### Year
-
-Use **Year** to focus on a release window.
-
-Note: the Year filter works best when you’ve selected **Movies** or **TV Shows** (some search providers don’t support “year” for mixed results).
-
-### Sort By
-
-Choose how results are ordered:
-
-- **Popularity**
-- **Rating**
-- **Release Date**
-- **Title**
+- **Popular**: what people are looking at now.
+- **Top Rated**: the highest ratings, leaving out titles with few votes.
+- **Newest**: the latest releases, leaving out titles almost nobody has rated yet.
 
 ## Clear Filters
 
-Click **Clear Filters** to reset everything back to the defaults.
+Select **Clear All**. Your sorting stays as it was.
 
-## Tips
+## Keep or Share Your Filters
 
-- If you want to browse by genre or popularity, clear the search box so you’re in browse mode.
-- If you’re searching by title, focus on **Content Type** and (when available) **Year**.
+Your filters are part of the page’s address, so they’re still there when you go back or reload. Bookmark the address to keep them, or send it to someone else who uses WatchThis.
+
+## While You’re Searching
+
+Only **All**, **Shows** and **Movies** work with a search. Your other filters come back when you clear the search box.
 
 ## Related Articles
 

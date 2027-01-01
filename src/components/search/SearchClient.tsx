@@ -1,292 +1,211 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Filter, TrendingUp } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
+import { TrendingUp } from "lucide-react";
 
 import { SearchInput } from "@/components/search/SearchInput";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import Dropdown from "@/components/ui/Dropdown";
+import { useDiscoverFilters } from "@/hooks/useDiscoverFilters";
 import { api } from "@/lib/api/client";
-import type { TMDBGenre } from "@/lib/tmdb/client";
+import type { TMDBContent } from "@/lib/content-status/types";
+import {
+  countFilters,
+  filterParams,
+  NO_FILTERS,
+  withType,
+} from "@/lib/discover/filters";
 import * as tmdbApi from "@/lib/tmdb/contract";
+import { cn } from "@/lib/utils";
 
 import { ContentCard } from "../content/ContentCard";
 import { PosterGrid } from "../content/PosterGrid";
+import { TypeFilter } from "../content/TypeFilter";
+import { useStreamingPreferences } from "../providers/AuthProvider";
 import { PageHeading } from "../shell/PageHeading";
+import { DesktopFilters } from "./DesktopFilters";
+import { PhoneFilters } from "./PhoneFilters";
 
-type ContentType = "all" | "movie" | "tv";
-type SortBy =
-  | "popularity.desc"
-  | "vote_average.desc"
-  | "release_date.desc";
+const titleKey = ({ contentType, tmdbId }: TMDBContent) =>
+  `${contentType}-${tmdbId}`;
+
+/** Popularity moves between requests, so a page can repeat a title. */
+const withoutRepeats = (titles: TMDBContent[]) => [
+  ...new Map(titles.map((title) => [titleKey(title), title])).values(),
+];
+
+/** Names of the services saved for the user's country, once known. */
+function useSavedServices(): string[] | undefined {
+  const { streamingPreferences } = useStreamingPreferences();
+  return streamingPreferences?.providers
+    .filter(({ region }) => region === streamingPreferences.country?.toUpperCase())
+    .map(({ name }) => name ?? "Unnamed service");
+}
 
 export interface SearchClientProps {
-  genres: TMDBGenre[];
+  /** In the user's time zone. */
+  thisYear: number;
   children: React.ReactNode;
 }
 
-export function SearchClient({ genres, children }: SearchClientProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [contentType, setContentType] = useState<ContentType>("all");
-  const [selectedGenre, setSelectedGenre] = useState<string>("");
-  const [selectedYear, setSelectedYear] = useState<string>("");
-  const [sortBy, setSortBy] = useState<SortBy>("popularity.desc");
-  const [showFilters, setShowFilters] = useState(false);
+export function SearchClient({ thisYear, children }: SearchClientProps) {
+  const address = useDiscoverFilters();
+  const { setFilters, search, setSearch } = address;
+  const services = useSavedServices();
+  // The server ignores it too, when there are no services to filter by.
+  const filters = {
+    ...address.filters,
+    services: address.filters.services && services?.length !== 0,
+  };
+  const { type, ...params } = filterParams(filters);
 
-  const discoverQuery = useInfiniteQuery({
-    queryKey: [
-      "tmdb",
-      "discover",
-      { contentType, sortBy, selectedGenre, selectedYear },
-    ],
+  const discovered = useInfiniteQuery({
+    queryKey: ["tmdb", "discover", { type, ...params }],
+    enabled: !search,
     queryFn: ({ pageParam, signal }) =>
       api(
         tmdbApi.discoverContent,
-        {
-          query: {
-            page: pageParam,
-            sort_by: sortBy,
-            type: contentType === "all" ? undefined : contentType,
-            genre: selectedGenre || undefined,
-            year: selectedYear || undefined,
-          },
-        },
+        { query: { type, ...params, page: pageParam } },
         { signal },
       ),
     initialPageParam: 1,
-    getNextPageParam: (lastPage, pages) => {
-      const currentPage = pages.length;
-      return currentPage < (lastPage.totalPages || 1)
-        ? currentPage + 1
-        : undefined;
-    },
+    getNextPageParam: ({ page, totalPages }) =>
+      page < totalPages ? page + 1 : undefined,
+    placeholderData: keepPreviousData,
   });
-
-  const searchResultsQuery = useQuery({
-    queryKey: ["tmdb", "search", { q: searchQuery, contentType, selectedYear }],
-    enabled: !!searchQuery.trim(),
+  const found = useQuery({
+    queryKey: ["tmdb", "search", { search, type: filters.type }],
+    enabled: !!search,
     queryFn: ({ signal }) =>
       api(
         tmdbApi.searchContent,
-        {
-          query: {
-            q: searchQuery,
-            type: contentType,
-            year:
-              selectedYear && contentType !== "all" ? selectedYear : undefined,
-          },
-        },
+        { query: { q: search, type: filters.type } },
         { signal },
       ),
   });
 
-  const handleSearch = useCallback((query: string) => {
-    setSearchQuery(query);
-  }, []);
+  const { isPending, isPlaceholderData, refetch } = search ? found : discovered;
+  const titles = search
+    ? found.data?.results
+    : discovered.data &&
+      withoutRepeats(discovered.data.pages.flatMap(({ results }) => results));
+  const isFiltered = type !== undefined || countFilters(filters) > 0;
+  const showsTrending = !search && !isFiltered && filters.sort === "popular";
 
-  const loadMore = () => {
-    if (!searchQuery && discoverQuery.hasNextPage) {
-      discoverQuery.fetchNextPage();
-    }
+  const controls = {
+    filters,
+    onChange: setFilters,
+    thisYear,
+    services,
   };
-
-  const clearFilters = () => {
-    setSelectedGenre("");
-    setSelectedYear("");
-    setSortBy("popularity.desc");
-    setContentType("all");
-  };
-
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 50 }, (_, i) => currentYear - i);
-
-  const displayContent = useMemo(() => {
-    if (searchQuery) {
-      return searchResultsQuery.data?.results || [];
-    }
-    const pages = discoverQuery.data?.pages || [];
-    return pages.flatMap((p) => p.results || []);
-  }, [searchQuery, searchResultsQuery.data, discoverQuery.data]);
-
-  const searchLoading = searchResultsQuery.isFetching;
-  const contentLoading = discoverQuery.isLoading && displayContent.length === 0;
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <PageHeading
-        title="Discover"
-        actions={
-          <Button
-            variant={showFilters ? "default" : "outline"}
-            onClick={() => setShowFilters(!showFilters)}
-          >
-            <Filter className="mr-2 h-4 w-4" />
-            Filters
-          </Button>
-        }
-      />
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <PageHeading title="Discover" />
 
-      {/* Search */}
-      <div className="mb-8">
+      <div className="mb-4">
         <SearchInput
-          value={searchQuery}
-          onSearch={handleSearch}
+          value={search}
+          onSearch={setSearch}
           placeholder="Search movies and TV shows..."
-          loading={searchResultsQuery.isFetching}
+          aria-label="Search movies and TV shows"
+          loading={!!search && found.isFetching}
         />
       </div>
 
-      {/* Filters */}
-      {showFilters && (
-        <Card variant="entertainment" className="mb-8">
-          <CardHeader>
-            <CardTitle>Filters</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Content Type
-                </label>
-                <Dropdown
-                  placeholder="All"
-                  selectedKey={contentType}
-                  onSelectionChange={(key) => {
-                    setContentType((key as ContentType) || "all");
-                  }}
-                  options={[
-                    { key: "all", label: "All" },
-                    { key: "movie", label: "Movies" },
-                    { key: "tv", label: "TV Shows" },
-                  ]}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Genre
-                </label>
-                <Dropdown
-                  placeholder="All Genres"
-                  selectedKey={selectedGenre}
-                  onSelectionChange={(key) => {
-                    setSelectedGenre(String(key ?? ""));
-                  }}
-                  isDisabled={!!searchQuery}
-                  options={[
-                    { key: "", label: "All Genres" },
-                    ...genres.map((genre) => ({
-                      key: String(genre.id),
-                      label: genre.name,
-                    })),
-                  ]}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Year
-                </label>
-                <Dropdown
-                  placeholder="All Years"
-                  selectedKey={selectedYear}
-                  onSelectionChange={(key) => {
-                    setSelectedYear(String(key ?? ""));
-                  }}
-                  isDisabled={!!searchQuery && contentType === "all"}
-                  options={[
-                    { key: "", label: "All Years" },
-                    ...years.map((year) => ({
-                      key: String(year),
-                      label: String(year),
-                    })),
-                  ]}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Sort By
-                </label>
-                <Dropdown
-                  placeholder="Popularity"
-                  selectedKey={sortBy}
-                  onSelectionChange={(key) => {
-                    setSortBy((key as SortBy) || "popularity.desc");
-                  }}
-                  isDisabled={!!searchQuery}
-                  options={[
-                    { key: "popularity.desc", label: "Popularity" },
-                    { key: "vote_average.desc", label: "Rating" },
-                    { key: "release_date.desc", label: "Release Date" },
-                  ]}
-                />
-              </div>
+      <div className="mb-8">
+        {search ? (
+          <div className="flex">
+            <TypeFilter
+              value={filters.type}
+              onChange={(next) => setFilters(withType(filters, next))}
+            />
+          </div>
+        ) : (
+          <>
+            <div className="hidden md:block">
+              <DesktopFilters {...controls} />
             </div>
-
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={clearFilters}>
-                Clear Filters
-              </Button>
+            <div className="md:hidden">
+              <PhoneFilters {...controls} />
             </div>
-          </CardContent>
-        </Card>
-      )}
+          </>
+        )}
+      </div>
 
-      {/* Results */}
       <section>
-        {searchQuery && (
+        {search && (
           <h2 className="mb-6 text-xl font-semibold text-gray-100">
-            {`Search Results for "${searchQuery}"`}
+            Search Results for “{search}”
           </h2>
         )}
+        {/* Always mounted, or screen readers miss the changes. */}
+        <p role="status" className="sr-only">
+          {titles && !isPlaceholderData && `${titles.length} titles shown`}
+        </p>
 
-        {searchLoading || contentLoading ? (
-          <PosterGrid skeletonCount={20} />
-        ) : displayContent.length > 0 ? (
-          <>
+        {titles?.length ? (
+          <div
+            className={cn(
+              "transition-opacity",
+              isPlaceholderData && "opacity-50",
+            )}
+          >
             <PosterGrid>
-              {/* Content type is part of the key because a TMDB id is only
-                  unique within a type, and this list is "all" by default. */}
-              {displayContent.map((item, index) => (
+              {titles.map((title, index) => (
                 <ContentCard
-                  key={`${item.contentType}-${item.tmdbId}`}
-                  content={item}
+                  key={titleKey(title)}
+                  content={title}
                   className="card-in"
                   style={{ "--i": index } as React.CSSProperties}
                 />
               ))}
             </PosterGrid>
 
-            {!searchQuery && discoverQuery.hasNextPage && (
-              <div className="flex justify-center mt-8">
+            {!search && discovered.hasNextPage && (
+              <div className="mt-8 flex flex-col items-center gap-3">
+                {discovered.isFetchNextPageError && (
+                  <p role="alert" className="text-sm text-red-400">
+                    Couldn&apos;t load more. Please try again.
+                  </p>
+                )}
                 <Button
-                  onClick={loadMore}
+                  onClick={() => void discovered.fetchNextPage()}
                   variant="outline"
-                  loading={discoverQuery.isFetchingNextPage}
+                  loading={discovered.isFetchingNextPage}
                 >
                   Load More
                 </Button>
               </div>
             )}
-          </>
+          </div>
+        ) : isPending ? (
+          <PosterGrid skeletonCount={20} />
+        ) : titles ? (
+          <NoTitles
+            search={search}
+            onClear={
+              isFiltered
+                ? () => setFilters({ ...NO_FILTERS, sort: filters.sort })
+                : undefined
+            }
+          />
         ) : (
-          <div className="text-center py-8">
-            <p className="text-gray-400">
-              {searchQuery
-                ? `No results found for "${searchQuery}"`
-                : "No content available"}
-            </p>
+          <div className="py-12 text-center">
+            <p className="mb-4 text-gray-300">Couldn&apos;t load titles</p>
+            <Button variant="outline" onClick={() => void refetch()}>
+              Try Again
+            </Button>
           </div>
         )}
       </section>
 
-      {/* Trending */}
-      {!searchQuery && children && (
+      {showsTrending && children && (
         <section className="mt-12">
-          <div className="flex items-center gap-2 mb-6">
+          <div className="mb-6 flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-red-400" />
             <h2 className="text-xl font-semibold text-gray-100">
               Trending Today
@@ -296,5 +215,35 @@ export function SearchClient({ genres, children }: SearchClientProps) {
         </section>
       )}
     </main>
+  );
+}
+
+function NoTitles({
+  search,
+  onClear,
+}: {
+  search: string;
+  /** Left out when no filter is on. */
+  onClear?: () => void;
+}) {
+  if (search) {
+    return (
+      <p className="py-12 text-center text-gray-400">
+        No results found for “{search}”
+      </p>
+    );
+  }
+  return (
+    <div className="py-12 text-center">
+      <p className="mb-1 font-semibold text-gray-100">
+        Nothing matches those filters
+      </p>
+      <p className="mb-4 text-gray-400">Remove one or two and try again.</p>
+      {onClear && (
+        <Button variant="outline" onClick={onClear}>
+          Clear All
+        </Button>
+      )}
+    </div>
   );
 }

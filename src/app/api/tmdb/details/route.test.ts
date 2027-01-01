@@ -8,10 +8,8 @@ import { tmdbError } from "@/test/tmdb-error";
 const tmdb = {
   getMovieCredits: vi.fn(),
   getMovieDetails: vi.fn(),
-  getMovieGenres: vi.fn(),
   getTVAggregateCredits: vi.fn(),
   getTVEpisodeDetails: vi.fn(),
-  getTVGenres: vi.fn(),
   getTVSeasonDetails: vi.fn(),
   getTVShowDetails: vi.fn(),
 };
@@ -27,7 +25,6 @@ vi.mock("@/lib/tmdb/client", async (importOriginal) => ({
 
 const details = await import("./route");
 const credits = await import("../credits/route");
-const genres = await import("../genres/route");
 const episodes = await import("../episodes/[id]/route");
 
 const headers = { cookie: "session=valid" };
@@ -99,30 +96,6 @@ describe("GET /api/tmdb/credits", () => {
     const response = await credits.GET(get("credits?type=movie"));
     expect(response.status).toBe(400);
     expect(tmdb.getMovieCredits).not.toHaveBeenCalled();
-  });
-});
-
-describe("GET /api/tmdb/genres", () => {
-  it("merges, de-duplicates and sorts both lists by default", async () => {
-    tmdb.getMovieGenres.mockResolvedValue({
-      genres: [
-        { id: 2, name: "Drama" },
-        { id: 1, name: "Action" },
-      ],
-    });
-    tmdb.getTVGenres.mockResolvedValue({ genres: [{ id: 2, name: "Drama" }] });
-    const response = await genres.GET(get("genres"));
-    await expect(response.json()).resolves.toEqual({
-      genres: [
-        { id: 1, name: "Action" },
-        { id: 2, name: "Drama" },
-      ],
-    });
-  });
-
-  it("rejects an unknown type", async () => {
-    const response = await genres.GET(get("genres?type=books"));
-    expect(response.status).toBe(400);
   });
 });
 

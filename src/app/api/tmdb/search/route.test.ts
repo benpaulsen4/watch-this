@@ -3,14 +3,13 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
 const tmdb = {
-  discoverMovies: vi.fn(),
-  discoverTVShows: vi.fn(),
   getTrending: vi.fn(),
   searchMovies: vi.fn(),
   searchMulti: vi.fn(),
   searchTVShows: vi.fn(),
 };
 const mapAllWithContentStatus = vi.fn();
+const discoverTitles = vi.fn();
 
 vi.mock("@/lib/auth/webauthn", () => ({
   getCurrentUser: vi.fn(async () => ({ id: "user-1" })),
@@ -24,6 +23,10 @@ vi.mock("@/lib/tmdb/client", async (importOriginal) => ({
 vi.mock("@/lib/content-status/service", () => ({
   mapAllWithContentStatus: (...args: unknown[]) =>
     mapAllWithContentStatus(...args),
+}));
+
+vi.mock("@/lib/discover/service", () => ({
+  discover: (...args: unknown[]) => discoverTitles(...args),
 }));
 
 const search = await import("./route");
@@ -56,10 +59,10 @@ describe("GET /api/tmdb/search", () => {
     });
   });
 
-  it("passes year and page to a typed search", async () => {
+  it("passes the page to a typed search", async () => {
     tmdb.searchMovies.mockResolvedValue(page());
-    await search.GET(get("search?q=dune&type=movie&year=2021&page=2"));
-    expect(tmdb.searchMovies).toHaveBeenCalledWith("dune", 2, 2021);
+    await search.GET(get("search?q=dune&type=movie&page=2"));
+    expect(tmdb.searchMovies).toHaveBeenCalledWith("dune", 2);
     expect(mapAllWithContentStatus).not.toHaveBeenCalled();
   });
 
@@ -72,11 +75,8 @@ describe("GET /api/tmdb/search", () => {
 
   it.each([
     ["search?q=%20%20", "Search query is required"],
-    ["search?q=dune&year=2021", "Year cannot be used with multi search"],
-    ["search?q=dune&type=tv&year=1899", "Year must be between 1900 and next 5 years"],
-    ["search?q=dune&type=tv&year=3000", "Year must be between 1900 and next 5 years"],
-    ["search?q=dune&page=0", "Page must be between 1 and 1000"],
-    ["search?q=dune&page=1001", "Page must be between 1 and 1000"],
+    ["search?q=dune&page=0", "Page must be between 1 and 500"],
+    ["search?q=dune&page=501", "Page must be between 1 and 500"],
   ])("rejects %s", async (path, error) => {
     const response = await search.GET(get(path));
     expect(response.status).toBe(400);
@@ -85,51 +85,52 @@ describe("GET /api/tmdb/search", () => {
 });
 
 describe("GET /api/tmdb/discover", () => {
-  it("passes valid filters through", async () => {
-    tmdb.discoverMovies.mockResolvedValue(page());
-    await discover.GET(
-      get("discover?type=movie&genre=18&year=1999&sort_by=vote_average.desc&page=3"),
-    );
-    expect(tmdb.discoverMovies).toHaveBeenCalledWith({
-      page: 3,
-      genre: 18,
-      year: 1999,
-      sortBy: "vote_average.desc",
-    });
-  });
-
-  it("drops invalid filters instead of rejecting them", async () => {
-    tmdb.discoverTVShows.mockResolvedValue(page());
-    const response = await discover.GET(
-      get("discover?type=tv&genre=abc&year=1800&sort_by=title.asc"),
-    );
-    expect(response.status).toBe(200);
-    expect(tmdb.discoverTVShows).toHaveBeenCalledWith({
+  const ask = async (query: string) => {
+    discoverTitles.mockResolvedValue({
       page: 1,
-      genre: undefined,
-      year: undefined,
-      sortBy: undefined,
+      results: [],
+      totalPages: 0,
+      totalResults: 0,
+    });
+    const response = await discover.GET(get(`discover?${query}`));
+    return { response, call: discoverTitles.mock.lastCall };
+  };
+
+  it("reads every filter", async () => {
+    const { call } = await ask(
+      "type=tv&genre=drama&genre=war&released=1990s&services=1&sort=rated&page=3",
+    );
+    expect(call).toEqual([
+      expect.objectContaining({ id: "user-1" }),
+      {
+        type: "tv",
+        genres: ["drama", "war"],
+        released: "1990s",
+        services: true,
+        sort: "rated",
+      },
+      3,
+    ]);
+  });
+
+  it.each([
+    ["nothing", ""],
+    ["unknown values", "type=books&genre=abc&released=soon&services=yes&sort=title"],
+    ["the parameters it used to take", "genre=18&year=1999&sort_by=vote_average.desc"],
+    ["a genre the type lacks", "type=tv&genre=horror"],
+  ])("ignores %s", async (_, query) => {
+    const { response, call } = await ask(query);
+    expect(response.status).toBe(200);
+    expect(call![1]).toMatchObject({
+      genres: [],
+      released: null,
+      services: false,
+      sort: "popular",
     });
   });
 
-  it("merges both types by popularity when no type is given", async () => {
-    tmdb.discoverMovies.mockResolvedValue({
-      ...page([{ id: 1, popularity: 1 }]),
-      total_pages: 2,
-    });
-    tmdb.discoverTVShows.mockResolvedValue({
-      ...page([{ id: 2, popularity: 5 }]),
-      total_pages: 3,
-    });
-    mapAllWithContentStatus.mockImplementation(async (items) => items);
-    const response = await discover.GET(get("discover"));
-    const body = await response.json();
-    expect(body.results.map((r: { id: number }) => r.id)).toEqual([2, 1]);
-    expect(body.totalPages).toBe(5);
-  });
-
-  it("still rejects an unknown type", async () => {
-    const response = await discover.GET(get("discover?type=books"));
+  it("rejects a page TMDB would refuse", async () => {
+    const { response } = await ask("page=501");
     expect(response.status).toBe(400);
   });
 });

@@ -3,29 +3,25 @@ import { Suspense } from "react";
 import { ContentCardSkeleton } from "@/components/content/ContentCardSkeleton";
 import TrendingStrip from "@/components/content/TrendingStrip";
 import { SearchClient } from "@/components/search/SearchClient";
-import { tmdbClient } from "@/lib/tmdb/client";
+import { getTimezoneDateKey } from "@/lib/time";
 
 import { requireUser } from "../../requireUser";
 
-export default async function SearchPage() {
-  const user = await requireUser("/search");
+interface SearchPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
 
-  const [movieGenres, tvGenres] = await Promise.all([
-    tmdbClient.getMovieGenres(),
-    tmdbClient.getTVGenres(),
-  ]);
+export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const query = new URLSearchParams(
+    Object.entries(await searchParams).flatMap(([key, value]) =>
+      [value ?? []].flat().map((item) => [key, item]),
+    ),
+  ).toString();
+  const user = await requireUser(query ? `/search?${query}` : "/search");
+  const today = getTimezoneDateKey(new Date(), user.timezone);
 
-  // Combine and deduplicate genres
-  const allGenres = [...movieGenres.genres, ...tvGenres.genres];
-  const uniqueGenres = allGenres.filter(
-    (genre, index, self) => index === self.findIndex((g) => g.id === genre.id)
-  );
-
-  const sortedGenres = uniqueGenres.sort((a, b) =>
-    a.name.localeCompare(b.name)
-  );
   return (
-    <SearchClient genres={sortedGenres}>
+    <SearchClient thisYear={Number(today.slice(0, 4))}>
       <Suspense
         fallback={Array.from({ length: 20 }).map((_, i) => (
           <ContentCardSkeleton key={i} index={i} />

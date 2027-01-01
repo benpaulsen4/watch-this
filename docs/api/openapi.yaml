@@ -3466,19 +3466,12 @@ paths:
             default: all
             enum: [all, movie, tv]
         - in: query
-          name: year
-          required: false
-          schema:
-            type: integer
-            minimum: 1900
-            description: "At most five years from now. Not allowed when type is all."
-        - in: query
           name: page
           required: false
           schema:
             type: integer
             minimum: 1
-            maximum: 1000
+            maximum: 500
             default: 1
       responses:
         "200":
@@ -3521,6 +3514,9 @@ paths:
     get:
       tags: [TMDB]
       summary: Discover content (enriched with content status)
+      description: >-
+        Unknown filter values are ignored. With no type, a page of movies and a
+        page of TV shows are merged by the sort.
       security:
         - cookieAuth: []
       parameters:
@@ -3529,43 +3525,67 @@ paths:
           required: false
           schema:
             type: string
-            enum: [movie, tv]
+            default: all
+            enum: [all, movie, tv]
         - in: query
           name: genre
           required: false
+          description: Matches any of them.
           schema:
-            type: integer
-            minimum: 1
-            description: Ignored when invalid.
+            type: array
+            items:
+              type: string
+              enum:
+                - action
+                - adventure
+                - animation
+                - comedy
+                - crime
+                - documentary
+                - drama
+                - family
+                - fantasy
+                - history
+                - horror
+                - kids
+                - music
+                - mystery
+                - reality
+                - romance
+                - sci-fi
+                - thriller
+                - war
+                - western
         - in: query
-          name: year
-          required: false
-          schema:
-            type: integer
-            minimum: 1900
-            description: At most five years from now. Ignored when invalid.
-        - in: query
-          name: sort_by
+          name: released
           required: false
           schema:
             type: string
-            enum:
-              - popularity.desc
-              - popularity.asc
-              - vote_average.desc
-              - vote_average.asc
-              - release_date.desc
-              - release_date.asc
-              - first_air_date.desc
-              - first_air_date.asc
-            description: Ignored when invalid.
+            pattern: "^((19|20)[0-9]{2}|(19|20)[0-9]0s|older)$"
+            description: A year, a decade such as 1990s, or older.
+        - in: query
+          name: services
+          required: false
+          schema:
+            type: string
+            enum: ["1"]
+            description: >-
+              Only titles on the user's saved streaming services in their country.
+              Ignored when there are none.
+        - in: query
+          name: sort
+          required: false
+          schema:
+            type: string
+            default: popular
+            enum: [popular, rated, newest]
         - in: query
           name: page
           required: false
           schema:
             type: integer
             minimum: 1
-            maximum: 1000
+            maximum: 500
             default: 1
       responses:
         "200":
@@ -3747,56 +3767,6 @@ paths:
                           type: [string, "null"]
                         profile_path:
                           type: [string, "null"]
-        "400":
-          description: Validation error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "500":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-  /api/tmdb/genres:
-    get:
-      tags: [TMDB]
-      summary: Get genres
-      security:
-        - cookieAuth: []
-      parameters:
-        - in: query
-          name: type
-          required: false
-          schema:
-            type: string
-            enum: [movie, tv, all]
-      responses:
-        "200":
-          description: Genres list
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [genres]
-                properties:
-                  genres:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, name]
-                      properties:
-                        id:
-                          type: integer
-                        name:
-                          type: string
         "400":
           description: Validation error
           content:

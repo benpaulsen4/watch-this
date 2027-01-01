@@ -17,14 +17,12 @@ export const GET = authedRoute(
         intermediateResults = await tmdbClient.searchMovies(
           query.q,
           query.page,
-          query.year,
         );
         break;
       case "tv":
         intermediateResults = await tmdbClient.searchTVShows(
           query.q,
           query.page,
-          query.year,
         );
         break;
       case "all":

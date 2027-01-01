@@ -2,7 +2,6 @@ import { defineContract, schemas, type } from "../api/contract";
 import type { TMDBContentSearchResult } from "../content-status/types";
 import type {
   TMDBEpisode,
-  TMDBGenre,
   TMDBMovieDetails,
   TMDBSeason,
   TMDBTVShowDetails,
@@ -12,7 +11,6 @@ import type {
   getContentDetailsSchemas,
   getContentWatchProvidersSchemas,
   getCreditsSchemas,
-  getGenresSchemas,
   getRegionWatchProvidersSchemas,
   getSeasonOrEpisodeSchemas,
   getTrendingSchemas,
@@ -40,14 +38,6 @@ export const getCredits = defineContract({
   label: "tmdb/credits",
   schemas: schemas<typeof getCreditsSchemas>(),
   response: type<{ cast: CastMember[] }>(),
-});
-
-export const getGenres = defineContract({
-  method: "GET",
-  path: "/api/tmdb/genres",
-  label: "TMDB genres",
-  schemas: schemas<typeof getGenresSchemas>(),
-  response: type<{ genres: TMDBGenre[] }>(),
 });
 
 export const getSeasonOrEpisode = defineContract({

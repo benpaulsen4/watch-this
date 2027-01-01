@@ -1,309 +1,213 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Mock } from "vitest";
-import { afterEach,beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { api } from "@/lib/api/client";
+import * as tmdbApi from "@/lib/tmdb/contract";
 
 import { SearchClient } from "./SearchClient";
-vi.mock("../content/ContentDetailsModal", () => ({
-  ContentDetailsModal: () => null,
+
+const preferences = vi.hoisted(() => ({
+  current: null as null | {
+    country: string | null;
+    providers: { id: number; name: string; region: string }[];
+  },
 }));
 
-function createQueryClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+vi.mock("@/lib/api/client", async (original) => ({
+  ...(await original<object>()),
+  api: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+vi.mock("../providers/AuthProvider", () => ({
+  useStreamingPreferences: () => ({ streamingPreferences: preferences.current }),
+}));
+vi.mock("../content/ContentCard", () => ({
+  ContentCard: ({ content }: any) => <article>{content.title}</article>,
+}));
+
+const title = (tmdbId: number, name = `Title ${tmdbId}`, contentType = "movie") => ({
+  tmdbId,
+  contentType,
+  title: name,
+});
+const pageOf = (results: unknown[], page = 1, totalPages = 1) => ({
+  page,
+  results,
+  totalPages,
+  totalResults: results.length,
+});
+
+let answer: (contract: unknown, query: any) => unknown;
+
+function open(address = "/search") {
+  window.history.replaceState(null, "", address);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
   });
-}
-
-function renderWithProviders(ui: React.ReactElement) {
-  const client = createQueryClient();
-  return render(
-    <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+  render(
+    <QueryClientProvider client={client}>
+      <SearchClient thisYear={2027}>
+        <article>Trending title</article>
+      </SearchClient>
+    </QueryClientProvider>,
   );
+  return userEvent.setup();
 }
 
-const genres = [
-  { id: 1, name: "Action" },
-  { id: 2, name: "Drama" },
-];
-
-const trending = [
-  {
-    id: 900,
-    title: "Trending Movie",
-    overview: "",
-    poster_path: null,
-    backdrop_path: null,
-    release_date: "2024-01-01",
-    vote_average: 7.5,
-    vote_count: 100,
-    genre_ids: [],
-    adult: false,
-    original_language: "en",
-    original_title: "Trending Movie",
-    popularity: 0,
-    video: false,
-  } as any,
-];
+const lastQuery = () => (vi.mocked(api).mock.lastCall![1] as any).query;
+// The phone layout is in the page too, and CSS shows one.
+const desktop = () =>
+  within(document.querySelector<HTMLElement>(".hidden.md\\:block")!);
 
 describe("SearchClient", () => {
-  let fetchMock: Mock<typeof fetch>;
-
   beforeEach(() => {
-    fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.startsWith("/api/tmdb/discover")) {
-        const qs = url.split("?")[1] || "";
-        const params = new URLSearchParams(qs);
-        const page = Number(params.get("page") || "1");
-        const type = params.get("type") || "all";
-        const isMovie = type === "movie" || type === "all";
-        const result = isMovie
-          ? {
-              id: page === 1 ? 101 : 102,
-              title: page === 1 ? "Discover Movie 1" : "Discover Movie 2",
-              overview: "",
-              poster_path: null,
-              backdrop_path: null,
-              release_date: "2024-01-01",
-              vote_average: 7,
-              vote_count: 10,
-              genre_ids: [],
-              adult: false,
-              original_language: "en",
-              original_title: "",
-              popularity: 0,
-              video: false,
-            }
-          : {
-              id: page === 1 ? 201 : 202,
-              name: page === 1 ? "Discover Show 1" : "Discover Show 2",
-              overview: "",
-              poster_path: null,
-              backdrop_path: null,
-              first_air_date: "2023-01-01",
-              vote_average: 7,
-              vote_count: 10,
-              genre_ids: [],
-              origin_country: ["US"],
-              original_language: "en",
-              original_name: "",
-              popularity: 0,
-            };
-        return {
-          ok: true,
-          json: async () => ({ results: [result], totalPages: 2 }),
-        } as any;
-      }
-      if (url.startsWith("/api/tmdb/search")) {
-        const qs = url.split("?")[1] || "";
-        const params = new URLSearchParams(qs);
-        const q = params.get("q") || "";
-        if (q.toLowerCase() === "nothing") {
-          return { ok: true, json: async () => ({ results: [] }) } as any;
-        }
-        return {
-          ok: true,
-          json: async () => ({
-            results: [
-              {
-                id: 301,
-                title: `${q} Movie`,
-                overview: "",
-                poster_path: null,
-                backdrop_path: null,
-                release_date: "2024-01-01",
-                vote_average: 8,
-                vote_count: 50,
-                genre_ids: [],
-                adult: false,
-                original_language: "en",
-                original_title: `${q} Movie`,
-                popularity: 0,
-                video: false,
-              },
-            ],
-          }),
-        } as any;
-      }
-      return { ok: true, json: async () => ({}) } as any;
-    }) as any;
-    vi.spyOn(global, "fetch").mockImplementation(fetchMock);
+    preferences.current = {
+      country: "AU",
+      providers: [
+        { id: 8, name: "Netflix", region: "AU" },
+        { id: 9, name: "Prime", region: "US" },
+      ],
+    };
+    answer = () => pageOf([title(1)]);
+    vi.mocked(api).mockImplementation((async (contract: unknown, input: any) =>
+      answer(contract, input.query)) as any);
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("shows trending and discover results and loads more", async () => {
-    renderWithProviders(
-      <SearchClient genres={genres}>
-        <div>Mock Trending Content</div>
-        {trending.map((t) => (
-          <div key={t.id}>{t.title}</div>
-        ))}
-      </SearchClient>
-    );
-
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Discover" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Trending Today/i)).toBeInTheDocument();
-    expect(screen.getByText(/Mock Trending Content/i)).toBeInTheDocument();
-
-    await screen.findByText(/Discover Movie 1/i);
-    expect(
-      screen.getByRole("button", { name: /Load More/i })
-    ).toBeInTheDocument();
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Load More/i }));
-    await screen.findByText(/Discover Movie 2/i);
-  });
-
-  // UI-11: the list is "all" by default, so a movie and a show can appear with
-  // the same TMDB id. Keying on the id alone makes the two cards share
-  // reconciliation identity, and React warns about it.
-  it("renders both entries when a movie and a show share a tmdb id", async () => {
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
-    vi.spyOn(global, "fetch").mockImplementation((async (
-      input: RequestInfo | URL,
-    ) => {
-      const url = String(input);
-      if (url.startsWith("/api/tmdb/discover")) {
-        return {
-          ok: true,
-          json: async () => ({
-            page: 1,
-            totalPages: 1,
-            totalResults: 2,
-            results: [
-              {
-                tmdbId: 77,
-                contentType: "movie",
-                title: "Duplicate Movie",
-                overview: "",
-                posterPath: null,
-                backdropPath: null,
-                releaseDate: "2024-01-01",
-                voteAverage: 7,
-                voteCount: 10,
-                genreIds: [],
-                popularity: 0,
-                adult: false,
-                watchStatus: null,
-                statusUpdatedAt: null,
-              },
-              {
-                tmdbId: 77,
-                contentType: "tv",
-                title: "Duplicate Show",
-                overview: "",
-                posterPath: null,
-                backdropPath: null,
-                releaseDate: "2023-01-01",
-                voteAverage: 8,
-                voteCount: 20,
-                genreIds: [],
-                popularity: 0,
-                adult: false,
-                watchStatus: null,
-                statusUpdatedAt: null,
-              },
-            ],
-          }),
-        } as Response;
-      }
-      return { ok: true, json: async () => ({}) } as Response;
-    }) as any);
-
-    renderWithProviders(<SearchClient genres={genres}>{null}</SearchClient>);
-
-    expect(await screen.findByText("Duplicate Movie")).toBeInTheDocument();
-    expect(screen.getByText("Duplicate Show")).toBeInTheDocument();
-
-    const duplicateKeyWarning = consoleError.mock.calls.find((args) =>
-      args.some(
-        (arg) => typeof arg === "string" && arg.includes("the same key"),
-      ),
-    );
-    expect(duplicateKeyWarning).toBeUndefined();
-  });
-
-  it("opens filters and clears to default params", async () => {
-    renderWithProviders(<SearchClient genres={genres}>{null}</SearchClient>);
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Filters/i }));
-    await screen.findByText(/Content Type/i);
-
-    const contentTypeSection = screen
-      .getByText(/Content Type/i)
-      .closest("div")!;
-    const trigger = contentTypeSection.querySelector(
-      'button[aria-haspopup="listbox"]'
-    ) as HTMLButtonElement;
-    await user.click(trigger);
-    await user.click(screen.getByRole("option", { name: /Movies/i }));
-
-    await waitFor(() => {
-      const calls = fetchMock.mock.calls.map((c) => String(c[0]));
-      expect(
-        calls.some(
-          (u) => u.includes("/api/tmdb/discover") && u.includes("type=movie")
-        )
-      ).toBe(true);
-    });
-
-    const clearBtn = screen.getByRole("button", { name: /Clear Filters/i });
-    await user.click(clearBtn);
-
-    await waitFor(() => {
-      const calls = fetchMock.mock.calls.map((c) => String(c[0]));
-      const lastDiscover = calls
-        .reverse()
-        .find((u) => u.includes("/api/tmdb/discover"))!;
-      expect(lastDiscover.includes("sort_by=popularity.desc")).toBe(true);
-      expect(lastDiscover.includes("type=")).toBe(false);
-      expect(lastDiscover.includes("with_genres=")).toBe(false);
-      expect(lastDiscover.includes("year=")).toBe(false);
+  it("asks for what the address says", async () => {
+    open("/search?type=tv&genre=drama&released=1990s&services=1&sort=rated");
+    await screen.findByText("Title 1");
+    expect(lastQuery()).toEqual({
+      type: "tv",
+      genre: ["drama"],
+      released: "1990s",
+      services: "1",
+      sort: "rated",
+      page: 1,
     });
   });
 
-  it("searches when typing and hides trending and load more", async () => {
-    renderWithProviders(
-      <SearchClient genres={genres}>
-        <div>Mock Trending Content</div>
-      </SearchClient>
-    );
-
-    const input = screen.getByPlaceholderText(/Search movies and TV shows/i);
-    const user = userEvent.setup();
-    await user.type(input, "Star");
-
-    await screen.findByText(/Search Results for "Star"/i);
-    expect(screen.queryByText(/Trending Today/i)).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/Mock Trending Content/i)
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Load More/i })
-    ).not.toBeInTheDocument();
-    await screen.findByText(/Star Movie/i);
+  it("follows Back", async () => {
+    open("/search?type=tv");
+    await waitFor(() => expect(lastQuery().type).toBe("tv"));
+    act(() => {
+      window.history.replaceState(null, "", "/search");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitFor(() => expect(lastQuery().type).toBeUndefined());
   });
 
-  it("shows empty state when no search results", async () => {
-    renderWithProviders(<SearchClient genres={genres}>{null}</SearchClient>);
+  it("sends the user to choose services when there are none", async () => {
+    preferences.current = { country: "AU", providers: [] };
+    open("/search?services=1");
+    await screen.findByText("Title 1");
 
-    const input = screen.getByPlaceholderText(/Search movies and TV shows/i);
-    const user = userEvent.setup();
-    await user.type(input, "Nothing");
-
+    expect(desktop().getByRole("switch")).toBeDisabled();
+    expect(desktop().getByRole("switch")).not.toBeChecked();
     expect(
-      await screen.findByText(/No results found for "Nothing"/i)
+      desktop().getByRole("link", { name: "Choose Your Services" }),
+    ).toHaveAttribute("href", "/profile#streaming");
+    expect(lastQuery().services).toBeUndefined();
+  });
+
+  it("names only the services saved for the user's country", async () => {
+    const user = open();
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    expect(
+      within(screen.getByRole("dialog")).getByText("Netflix"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows trending only when nothing is changed", async () => {
+    const user = open();
+    expect(screen.getByText("Trending title")).toBeInTheDocument();
+    await user.click(desktop().getByRole("radio", { name: "Movies" }));
+    expect(screen.queryByText("Trending title")).not.toBeInTheDocument();
+  });
+
+  it("loads more, without repeating a title", async () => {
+    answer = (_, { page }) =>
+      page === 1
+        ? pageOf([title(1), title(1, "Show 1", "tv")], 1, 2)
+        : pageOf([title(1), title(2)], 2, 2);
+    const user = open();
+    await user.click(await screen.findByRole("button", { name: "Load More" }));
+
+    expect(await screen.findByText("Title 2")).toBeInTheDocument();
+    expect(screen.getAllByText("Title 1")).toHaveLength(1);
+    expect(screen.getByText("Show 1")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Load More" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the titles when Load More fails", async () => {
+    answer = (_, { page }) => {
+      if (page > 1) throw new Error("503");
+      return pageOf([title(1)], 1, 2);
+    };
+    const user = open();
+    await user.click(await screen.findByRole("button", { name: "Load More" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't load more",
+    );
+    expect(screen.getByText("Title 1")).toBeInTheDocument();
+  });
+
+  it("says when nothing matches, and clears the filters", async () => {
+    answer = (_, { genre }) => pageOf(genre ? [] : [title(1)]);
+    const user = open("/search?genre=western");
+    expect(
+      await screen.findByText("Nothing matches those filters"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getAllByText("Clear All").at(-1)!);
+    expect(await screen.findByText("Title 1")).toBeInTheDocument();
+  });
+
+  it("offers to try again when the titles cannot be loaded", async () => {
+    answer = () => {
+      throw new Error("503");
+    };
+    const user = open();
+    await screen.findByText("Couldn't load titles");
+
+    answer = () => pageOf([title(1)]);
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(await screen.findByText("Title 1")).toBeInTheDocument();
+  });
+
+  it("searches with only the type, and brings the filters back after", async () => {
+    answer = (contract) =>
+      contract === tmdbApi.searchContent
+        ? pageOf([title(5, "Star Movie")])
+        : pageOf([title(1)], 1, 2);
+    const user = open("/search?genre=drama&type=tv");
+    const box = screen.getByRole("textbox", {
+      name: "Search movies and TV shows",
+    });
+    await user.type(box, "star");
+
+    expect(await screen.findByText("Star Movie")).toBeInTheDocument();
+    expect(lastQuery()).toEqual({ q: "star", type: "tv" });
+    expect(screen.queryByText("Genre: ")).not.toBeInTheDocument();
+    expect(screen.queryByText("Load More")).not.toBeInTheDocument();
+    expect(window.location.search).toBe("?genre=drama&type=tv&q=star");
+
+    await user.clear(box);
+    expect(await screen.findByText("Title 1")).toBeInTheDocument();
+    expect(window.location.search).toBe("?genre=drama&type=tv");
+  });
+
+  it("says when a search finds nothing", async () => {
+    answer = () => pageOf([]);
+    open("/search?q=nothing");
+    expect(
+      await screen.findByText("No results found for “nothing”"),
     ).toBeInTheDocument();
   });
 });

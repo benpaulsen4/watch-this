@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 import { q } from "../api/query";
+import { DISCOVER_SORTS, isReleased } from "../discover/filters";
+import { GENRE_KEYS } from "../discover/genres";
+import { TMDB_MAX_PAGE } from "./limits";
 
 const CONTENT_TYPE_INVALID = 'Type must be either "movie" or "tv"';
 
@@ -20,14 +23,6 @@ export const getCreditsSchemas = {
   }),
 };
 
-export const getGenresSchemas = {
-  query: z.object({
-    type: z
-      .enum(["movie", "tv", "all"], 'Type must be "movie", "tv", or "all"')
-      .optional(),
-  }),
-};
-
 // Season 0 holds specials, and some seasons number an episode 0.
 export const getSeasonOrEpisodeSchemas = {
   params: z.object({ id: q.int({ min: 1, message: "Invalid TV show ID" }) }),
@@ -37,60 +32,39 @@ export const getSeasonOrEpisodeSchemas = {
   }),
 };
 
-const PAGE_INVALID = "Page must be between 1 and 1000";
-const YEAR_INVALID = "Year must be between 1900 and next 5 years";
+const PAGE_INVALID = "Page must be between 1 and 500";
 
-const page = q.int({ min: 1, max: 1000, message: PAGE_INVALID }).default(1);
+const page = q
+  .int({ min: 1, max: TMDB_MAX_PAGE, message: PAGE_INVALID })
+  .default(1);
 
-/** Checked on each request, so the upper bound moves with the calendar. */
-const year = q
-  .int({ min: 1900, message: YEAR_INVALID })
-  .refine((value) => value <= new Date().getFullYear() + 5, YEAR_INVALID);
-
-const DISCOVER_SORTS = [
-  "popularity.desc",
-  "popularity.asc",
-  "vote_average.desc",
-  "vote_average.asc",
-  "release_date.desc",
-  "release_date.asc",
-  "first_air_date.desc",
-  "first_air_date.asc",
-] as const;
-
-// Deliberately forgiving: a genre, year or sort this route can't use is
-// dropped rather than rejected, so the search page's other filters still apply.
+// Deliberately forgiving: a filter this route can't use is dropped rather than
+// rejected, so the page's other filters still apply.
 export const discoverContentSchemas = {
   query: z.object({
-    type: contentType.optional(),
+    type: z.enum(["all", "movie", "tv"]).default("all").catch("all"),
+    genre: q.list(z.enum(GENRE_KEYS), { dropInvalid: true }).default([]),
+    released: z
+      .string()
+      .refine(isReleased)
+      .optional()
+      .catch(undefined),
+    services: z.literal("1").optional().catch(undefined),
+    sort: z.enum(DISCOVER_SORTS).default("popular").catch("popular"),
     page,
-    genre: q.int({ min: 1 }).optional().catch(undefined),
-    year: year.optional().catch(undefined),
-    sort_by: z.enum(DISCOVER_SORTS).optional().catch(undefined),
   }),
 };
 
 export const searchContentSchemas = {
-  query: z
-    .object({
-      q: z
-        .string("Search query is required")
-        .trim()
-        .min(1, "Search query is required"),
-      // An unknown type falls back to searching everything, as it always has.
-      type: z.enum(["all", "movie", "tv"]).default("all").catch("all"),
-      year: year.optional(),
-      page,
-    })
-    .superRefine((query, context) => {
-      if (query.year !== undefined && query.type === "all") {
-        context.addIssue({
-          code: "custom",
-          path: ["year"],
-          message: "Year cannot be used with multi search",
-        });
-      }
-    }),
+  query: z.object({
+    q: z
+      .string("Search query is required")
+      .trim()
+      .min(1, "Search query is required"),
+    // An unknown type falls back to searching everything, as it always has.
+    type: z.enum(["all", "movie", "tv"]).default("all").catch("all"),
+    page,
+  }),
 };
 
 export const getTrendingSchemas = {
