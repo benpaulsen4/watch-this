@@ -47,6 +47,7 @@ yarn-error.log*
 # series finale e2e: generated output and the per-run WebAuthn secret
 /e2e/series-finale/artifacts/
 /e2e/series-finale/.auth/
+/e2e/list-sharing/artifacts/
 /playwright-report/
 /test-results/
 

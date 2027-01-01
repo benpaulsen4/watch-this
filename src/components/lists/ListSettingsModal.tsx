@@ -117,7 +117,6 @@ export default function ListSettingsModal({
           name: payload.name.trim(),
           description: (payload.description ?? "").trim() || null,
           listType: payload.listType,
-          isPublic: payload.isPublic,
           isArchived: payload.isArchived,
           syncWatchStatus: payload.syncWatchStatus,
         },
@@ -291,16 +290,16 @@ export default function ListSettingsModal({
               />
             </div>
 
-            {/* Visibility */}
-            <div>
+            {/* An existing list has this in Share, which saves it on its own. */}
+            {mode === "create" && (
               <Switch
-                label="Make this list public"
+                label="Public Link"
                 isSelected={formData.isPublic}
                 onChange={(selected) => handleInputChange("isPublic", selected)}
-                isDisabled={(mode === "edit" && !isOwner) || isLoading}
-                helperText="Anyone with the link can view it, even without an account"
+                isDisabled={isLoading}
+                helperText="Anyone with the link can view the list without an account."
               />
-            </div>
+            )}
 
             {/* Sync Watch Status */}
             <div>

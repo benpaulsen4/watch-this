@@ -7,6 +7,9 @@ through `buildE2eEnv()` and refuses to run unless `DATABASE_URL` points at
 `postgresql://(localhost|127.0.0.1):5433/watchthis_e2e`
 (`env/test-env.ts#assertE2eDatabaseUrl`).
 
+The [list sharing test](../list-sharing/README.md) uses the same database, port
+and guards.
+
 ## One-time setup
 
 The matching Playwright browsers must already be cached locally
@@ -94,8 +97,8 @@ and 2027 is "not over"; e2e_neo joins in 2027; ava has 2027-01-01 zone-edge
 episodes and a 2027 planning film. Once 2027 ends (in Australia/Brisbane,
 the cast's earliest zone) the app completes 2027, and a wave of checks would
 fail as if the app had regressed. So `run.ts` (every subcommand but
-`gallery` and `scan-secrets`) and the Playwright global setup refuse to run
-from 2028-01-01 Brisbane time. To run again, add one to every year in this
+`gallery`, `scan-secrets` and `sharing`) and the Playwright global setup refuse to
+run from 2028-01-01 Brisbane time. To run again, add one to every year in this
 README and in the `.ts` files of `env/`, `seed/`, `support/`, `report/` and
 `specs/`, except two facts about the past: the
 `2026-08-31-series-finale-design.md` path, and both mentions of the July 2026

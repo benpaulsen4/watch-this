@@ -2,7 +2,7 @@
 title: What is WatchThis?
 description: Learn what WatchThis does and how to use lists, tracking, and schedules together.
 order: 1
-lastUpdated: 2026-02-04
+lastUpdated: 2026-12-31
 ---
 
 WatchThis helps you find what to watch, organize it into lists, and keep your progress in sync across devices (and optionally with collaborators).
@@ -50,6 +50,10 @@ Read: [Track TV Episodes](/help/tracking/track-tv-episodes), [Weekly TV Schedule
 ### Collaborate with friends (optional)
 
 Share a list with others and choose whether they can edit it or view it.
+
+You can send an invite link that lets people join your list, even if they don’t have an account yet.
+
+You can also turn on a public link, so anyone with it can view the list without an account.
 
 If you enable syncing on a shared list, WatchThis can also sync watch status and TV schedules across collaborators for content in that list.
 

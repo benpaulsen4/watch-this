@@ -1,7 +1,7 @@
 "use client";
 
 import { cva, type VariantProps } from "class-variance-authority";
-import { X } from "lucide-react";
+import { ArrowLeft, type LucideIcon, X } from "lucide-react";
 import React from "react";
 import {
   Button as AriaButton,
@@ -40,6 +40,8 @@ const modalVariants = cva(
 export interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Shows a back button, for a dialog with more than one view. */
+  onBack?: () => void;
   title?: string;
   subtitle?: string;
   size?: VariantProps<typeof modalVariants>["size"];
@@ -54,6 +56,7 @@ export interface ModalProps {
 export function Modal({
   isOpen,
   onClose,
+  onBack,
   title,
   subtitle,
   size = "lg",
@@ -88,30 +91,43 @@ export function Modal({
         )}
       >
         <Dialog aria-label={title ? undefined : "Dialog"} className="relative outline-none">
-          {!hideCloseButton && (
-            <AriaButton
-              aria-label="Close"
+          {!hasHeader && !hideCloseButton && (
+            <HeaderButton
+              label="Close"
+              icon={X}
               onPress={onClose}
-              className={cn(
-                "absolute right-4 z-10 bg-gray-800/60 hover:bg-gray-800 text-white rounded-full p-2 transition-colors",
-                // Level with the title.
-                hasHeader ? "top-3" : "top-4",
-              )}
-            >
-              <X className="h-5 w-5" />
-            </AriaButton>
+              className="absolute top-4 right-4 z-10"
+            />
           )}
 
           <div className="flex flex-col">
             {hasHeader && (
-              <div className="px-6 py-4 rounded-t-xl border-b border-gray-800 bg-gray-900/60">
-                {title && (
-                  <Heading slot="title" className="text-xl font-semibold text-gray-100">
-                    {title}
-                  </Heading>
+              <div
+                className={cn(
+                  "flex items-center gap-4 rounded-t-xl border-b border-gray-800 bg-gray-900/60 py-4 pr-4 pl-6",
+                  onBack && "gap-3 pl-4",
                 )}
-                {subtitle && (
-                  <p className="text-sm text-gray-400 mt-1">{subtitle}</p>
+              >
+                {onBack && (
+                  <HeaderButton label="Back" icon={ArrowLeft} onPress={onBack} />
+                )}
+                <div className="min-w-0 flex-1">
+                  {title && (
+                    <Heading
+                      slot="title"
+                      className="text-xl font-semibold text-gray-100"
+                    >
+                      {title}
+                    </Heading>
+                  )}
+                  {subtitle && (
+                    <p className="mt-1 text-sm break-words text-gray-400">
+                      {subtitle}
+                    </p>
+                  )}
+                </div>
+                {!hideCloseButton && (
+                  <HeaderButton label="Close" icon={X} onPress={onClose} />
                 )}
               </div>
             )}
@@ -129,6 +145,31 @@ export function Modal({
         </Dialog>
       </AriaModal>
     </ModalOverlay>
+  );
+}
+
+function HeaderButton({
+  label,
+  icon: Icon,
+  onPress,
+  className,
+}: {
+  label: string;
+  icon: LucideIcon;
+  onPress: () => void;
+  className?: string;
+}) {
+  return (
+    <AriaButton
+      aria-label={label}
+      onPress={onPress}
+      className={cn(
+        "flex h-9 w-9 flex-none items-center justify-center rounded-full bg-gray-800 text-white transition-colors outline-none hover:bg-gray-700 data-focus-visible:ring-2 data-focus-visible:ring-red-500",
+        className,
+      )}
+    >
+      <Icon aria-hidden="true" className="h-5 w-5" />
+    </AriaButton>
   );
 }
 

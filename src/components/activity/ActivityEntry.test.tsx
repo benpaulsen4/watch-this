@@ -77,6 +77,20 @@ describe("ActivityEntry", () => {
   it.each([
     [
       ActivityType.COLLABORATOR_ADDED,
+      {
+        listName: "Favorites",
+        collaboratorUsername: "sam",
+        permissionLevel: "viewer",
+      },
+      /added sam to "Favorites" \(Can view\)$/,
+    ],
+    [
+      ActivityType.COLLABORATOR_ADDED,
+      { listName: "Favorites", collaboratorUsername: "sam" },
+      /added sam to "Favorites"$/,
+    ],
+    [
+      ActivityType.COLLABORATOR_ADDED,
       { listName: "Favorites", via: "invite" },
       /joined "Favorites"/,
     ],

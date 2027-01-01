@@ -134,6 +134,22 @@ Service: [invites.ts](../../src/lib/lists/invites.ts). Tables: `list_invites` an
 - Creating a link deletes that list's expired ones. There is no scheduled clean-up.
 - Someone added by username is not asked first, including on synced lists. That is by decision: only invite links ask.
 
+## Share Dialog
+
+[ShareListModal](../../src/components/lists/share/ShareListModal.tsx) opens from the Share button in [ListHeader](../../src/components/lists/ListHeader.tsx), which members see. It holds three views in one dialog: the main view, New Invite Link and Invite Link.
+
+| Section | Owner | Other members |
+| --- | --- | --- |
+| Invite People (by username, or make a link) | Yes | No |
+| People with Access | With a menu to change or remove each member | Read-only |
+| Active Invite Links (only those with places left) | Yes | No |
+| Public Link | A switch, and the link while it is on | The link, if the list is public |
+| Leave List | No | Yes |
+
+- While the Invite Link view is showing, members and invites are refetched every 5 seconds, so the owner sees someone join after scanning the code.
+- The public switch saves at once and sends only `isPublic`. The List Settings edit form does not send `isPublic`, so saving an old form cannot undo it. The create form still has the switch.
+- Adding or removing someone refreshes the page behind the dialog. So does closing it, if someone joined or left meanwhile.
+
 ## Flows
 
 ### List Collection (With Poster Previews)

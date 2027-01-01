@@ -22,6 +22,12 @@ export function useBackToClose(isOpen: boolean, onClose: () => void) {
     // Strict Mode runs this twice on mount: keep the entry from the first run.
     if (leaving.current) leaving.current = false;
     else push();
+    let length = window.history.length;
+    // A router.refresh() while open replaces the state, marker included. Leaving
+    // from the modal instead changes the address or adds an entry.
+    const isOnOwnEntry = () =>
+      window.history.state?.wtModal === id ||
+      (window.location.href === href && window.history.length === length);
     let closedByBack = false;
     let cleanedUp = false;
 
@@ -34,6 +40,7 @@ export function useBackToClose(isOpen: boolean, onClose: () => void) {
         if (!cleanedUp && window.location.href === href) {
           closedByBack = false;
           push();
+          length = window.history.length;
         }
       });
     };
@@ -42,13 +49,13 @@ export function useBackToClose(isOpen: boolean, onClose: () => void) {
     return () => {
       cleanedUp = true;
       window.removeEventListener("popstate", onPopState);
-      if (closedByBack || window.history.state?.wtModal !== id) return;
+      if (closedByBack || !isOnOwnEntry()) return;
       // Going back at once would close the modal Strict Mode is about to reopen.
       leaving.current = true;
       queueMicrotask(() => {
         if (!leaving.current) return;
         leaving.current = false;
-        if (window.history.state?.wtModal === id) window.history.back();
+        if (isOnOwnEntry()) window.history.back();
       });
     };
   }, [isOpen, id]);

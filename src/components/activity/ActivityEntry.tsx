@@ -2,9 +2,10 @@
 
 import { formatDistanceToNow } from "date-fns";
 
+import { ROLE_LABELS } from "@/components/lists/share/wording";
 import { ProfileImage } from "@/components/ui/ProfileImage";
 import type { ActivityItem } from "@/lib/activity/types";
-import { ActivityType } from "@/lib/db/schema";
+import { ActivityType, type PermissionLevelEnum } from "@/lib/db/schema";
 
 interface ActivityEntryProps {
   activity: ActivityItem;
@@ -43,9 +44,11 @@ export function ActivityEntry({
         if (metadata.via === "invite") {
           return `joined "${metadata.listName || "a list"}"`;
         }
-        return `added ${metadata.collaboratorUsername || "someone"} as ${
-          metadata.permissionLevel || "collaborator"
-        } to "${metadata.listName || "a list"}"`;
+        const access =
+          ROLE_LABELS[metadata.permissionLevel as PermissionLevelEnum];
+        return `added ${metadata.collaboratorUsername || "someone"} to "${
+          metadata.listName || "a list"
+        }"${access ? ` (${access})` : ""}`;
       case ActivityType.COLLABORATOR_REMOVED:
         if (metadata.self) {
           return `left "${metadata.listName || "a list"}"`;
