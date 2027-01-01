@@ -57,6 +57,7 @@ export function PhoneFilters({
         <Button
           ref={openRef}
           variant="outline"
+          className="h-11"
           onClick={() => {
             setDraft(filters);
             setIsOpen(true);
@@ -68,7 +69,7 @@ export function PhoneFilters({
         <SortSelect
           value={filters.sort}
           onChange={(sort) => onChange({ ...filters, sort })}
-          className="min-w-0 flex-1"
+          className="min-w-0 flex-1 [&_button]:h-11"
         />
       </div>
       <ActiveFilters
@@ -85,14 +86,14 @@ export function PhoneFilters({
           <div className="flex gap-3">
             <Button
               variant="outline"
-              className="flex-1"
+              className="h-11 flex-1"
               onClick={() =>
                 setDraft({ ...NO_FILTERS, type: draft.type, sort: draft.sort })
               }
             >
               Clear All
             </Button>
-            <Button className="flex-1" onClick={apply}>
+            <Button className="h-11 flex-1" onClick={apply}>
               Show Results
             </Button>
           </div>

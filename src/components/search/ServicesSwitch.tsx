@@ -25,7 +25,7 @@ export function ServicesSwitch({
         isDisabled={hasNone}
         label="On My Services"
         // Inline, it would sit above the middle of the row.
-        className="flex"
+        className="flex min-h-11 md:min-h-10"
       />
       {hasNone && (
         <Link

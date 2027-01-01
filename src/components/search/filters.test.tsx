@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { useDiscoverFilters } from "@/hooks/useDiscoverFilters";
+import { NO_FILTERS } from "@/lib/discover/filters";
 
 import { DesktopFilters } from "./DesktopFilters";
 import { PhoneFilters } from "./PhoneFilters";
@@ -66,6 +67,49 @@ describe("Discover's filters", () => {
     const user = open("/search?genre=drama&genre=horror");
     await user.click(desktop().getByRole("radio", { name: "Shows" }));
     expect(window.location.search).toBe("?type=tv&genre=drama");
+  });
+
+  it("moves focus to Genre when Clear All goes", async () => {
+    const user = open("/search?genre=drama");
+    desktop().getByRole("button", { name: "Clear All" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(desktop().queryByText("Clear All")).not.toBeInTheDocument();
+    expect(desktop().getByRole("button", { name: "Genre" })).toHaveFocus();
+  });
+
+  it("sums up three genres as the first and a count", () => {
+    open("/search?genre=sci-fi&genre=thriller&genre=war");
+    expect(
+      desktop().getByRole("button", { name: /^Genre:\s?Sci-Fi \+2$/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("picks and clears when it was released", async () => {
+    const user = open();
+    await user.click(desktop().getByRole("button", { name: "Released" }));
+    await user.click(screen.getByRole("radio", { name: "1980s" }));
+    expect(window.location.search).toBe("?released=1980s");
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(window.location.search).toBe("");
+  });
+
+  it("turns the services switch off when none are saved", () => {
+    render(
+      <DesktopFilters
+        filters={{ ...NO_FILTERS, services: true }}
+        onChange={vi.fn()}
+        thisYear={2027}
+        services={[]}
+      />,
+    );
+    const toggle = screen.getByRole("switch", { name: "On My Services" });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toBeDisabled();
+    expect(
+      screen.getByRole("link", { name: "Choose Your Services" }),
+    ).toHaveAttribute("href", "/profile#streaming");
   });
 
   describe("on a phone", () => {

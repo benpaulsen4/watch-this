@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import type { Ref } from "react";
 import {
   Button as AriaButton,
   Dialog,
@@ -22,6 +23,7 @@ interface FilterMenuProps<T extends string> {
   selected: T[];
   onChange: (selected: T[]) => void;
   single?: boolean;
+  buttonRef?: Ref<HTMLButtonElement>;
 }
 
 /** A button that opens a menu of chips. Each pick applies at once. */
@@ -33,10 +35,12 @@ export function FilterMenu<T extends string>({
   selected,
   onChange,
   single,
+  buttonRef,
 }: FilterMenuProps<T>) {
   return (
     <DialogTrigger>
       <AriaButton
+        ref={buttonRef}
         className={cn(
           buttonVariants({ variant: "outline" }),
           selected.length > 0 && "border-red-500",

@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { TypeFilter } from "@/components/content/TypeFilter";
 import { Button } from "@/components/ui/Button";
 import {
@@ -26,6 +28,7 @@ export function DesktopFilters({
   thisYear,
   services,
 }: FilterControlsProps) {
+  const genreRef = useRef<HTMLButtonElement>(null);
   const isFiltered = filters.type !== "all" || countFilters(filters) > 0;
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -34,6 +37,7 @@ export function DesktopFilters({
         onChange={(type) => onChange(withType(filters, type))}
       />
       <FilterMenu
+        buttonRef={genreRef}
         name="Genre"
         summary={genreSummary(filters.genres)}
         hint="Matches any you pick"
@@ -59,7 +63,11 @@ export function DesktopFilters({
       {isFiltered && (
         <Button
           variant="ghost"
-          onClick={() => onChange({ ...NO_FILTERS, sort: filters.sort })}
+          onClick={() => {
+            onChange({ ...NO_FILTERS, sort: filters.sort });
+            // This button goes, and would take the focus with it.
+            genreRef.current?.focus();
+          }}
         >
           Clear All
         </Button>
