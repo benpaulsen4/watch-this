@@ -127,6 +127,71 @@ describe("discover", () => {
   });
 });
 
+describe("what discover asks TMDB for", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  const setUp = async () => {
+    vi.stubEnv("TMDB_API_KEY", "test-key");
+    const fetchMock = vi.fn(async (_url: string) => Response.json({ results: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.resetModules();
+    const { tmdbClient } = await import("./client");
+    const lastQuery = () => {
+      const { searchParams } = new URL(fetchMock.mock.lastCall![0]);
+      searchParams.delete("api_key");
+      return Object.fromEntries(searchParams);
+    };
+    return { tmdbClient, lastQuery };
+  };
+
+  // List recommendations and For You depend on this.
+  it("sends nothing it was not given", async () => {
+    const { tmdbClient, lastQuery } = await setUp();
+    const common = { page: "2", sort_by: "popularity.desc", with_keywords: "3,4" };
+
+    await tmdbClient.discoverMovies({ page: 2, withKeywords: [3, 4], withCast: [5, 6] });
+    expect(lastQuery()).toEqual({ ...common, with_cast: "5,6" });
+
+    await tmdbClient.discoverTVShows({ page: 2, withKeywords: [3, 4] });
+    expect(lastQuery()).toEqual(common);
+  });
+
+  it("sends dates, votes and services", async () => {
+    const { tmdbClient, lastQuery } = await setUp();
+    const params = {
+      released: { from: "1990-01-01", to: "1999-12-31" },
+      minVotes: 200,
+      services: { country: "AU", ids: [8, 337] },
+    };
+    const common = {
+      page: "1",
+      sort_by: "popularity.desc",
+      "vote_count.gte": "200",
+      watch_region: "AU",
+      with_watch_providers: "8|337",
+      with_watch_monetization_types: "flatrate|ads",
+    };
+
+    await tmdbClient.discoverMovies(params);
+    expect(lastQuery()).toEqual({
+      ...common,
+      "primary_release_date.gte": "1990-01-01",
+      "primary_release_date.lte": "1999-12-31",
+    });
+
+    await tmdbClient.discoverTVShows(params);
+    expect(lastQuery()).toEqual({
+      ...common,
+      "first_air_date.gte": "1990-01-01",
+      "first_air_date.lte": "1999-12-31",
+    });
+  });
+});
+
 describe("discover request options", () => {
   afterEach(() => {
     vi.unstubAllEnvs();

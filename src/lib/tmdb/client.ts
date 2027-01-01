@@ -238,6 +238,47 @@ export interface RequestOptions {
   timeoutMs?: number;
 }
 
+export interface DiscoverParams {
+  page?: number;
+  sortBy?: string;
+  withGenres?: number[];
+  withKeywords?: number[];
+  /** Whether a title needs all of the ids in each list, or any one. */
+  match?: "all" | "any";
+  /** First and last days, as YYYY-MM-DD. For a show, of its first episode. */
+  released?: { from?: string; to?: string };
+  minVotes?: number;
+  /** On any of these services in this country, by subscription or with ads. */
+  services?: { country: string; ids: number[] };
+}
+
+// TMDB reads a comma as "and" and a pipe as "or".
+const separatorFor = ({ match }: Pick<DiscoverParams, "match">) =>
+  match === "any" ? "|" : ",";
+
+function discoverQuery(
+  params: DiscoverParams,
+  dateField: "primary_release_date" | "first_air_date",
+): Record<string, string> {
+  const { withGenres, withKeywords, released, minVotes, services } = params;
+  const separator = separatorFor(params);
+  const query: Record<string, string> = {
+    page: String(params.page || 1),
+    sort_by: params.sortBy || "popularity.desc",
+  };
+  if (withGenres?.length) query.with_genres = withGenres.join(separator);
+  if (withKeywords?.length) query.with_keywords = withKeywords.join(separator);
+  if (released?.from) query[`${dateField}.gte`] = released.from;
+  if (released?.to) query[`${dateField}.lte`] = released.to;
+  if (minVotes) query["vote_count.gte"] = String(minVotes);
+  if (services) {
+    query.watch_region = services.country;
+    query.with_watch_providers = services.ids.join("|");
+    query.with_watch_monetization_types = "flatrate|ads";
+  }
+  return query;
+}
+
 class TMDBClient {
   private async request<T>(
     endpoint: string,
@@ -476,96 +517,29 @@ class TMDBClient {
     return this.request<{ genres: TMDBGenre[] }>("/genre/tv/list");
   }
 
-  // Discover movies with filters
   async discoverMovies(
-    params: {
-      page?: number;
-      genre?: number;
-      year?: number;
-      sortBy?: string;
-      withCast?: number[];
-      withGenres?: number[];
-      withKeywords?: number[];
-      /** Whether a title needs all of the ids in each list, or any one. */
-      match?: "all" | "any";
-    } = {},
+    params: DiscoverParams & { withCast?: number[] } = {},
     options?: RequestOptions,
   ): Promise<TMDBSearchResult> {
-    const queryParams: Record<string, string> = {
-      page: (params.page || 1).toString(),
-      sort_by: params.sortBy || "popularity.desc",
-    };
-    // TMDB reads a comma as "and" and a pipe as "or".
-    const separator = params.match === "any" ? "|" : ",";
-
-    if (params.genre) {
-      queryParams.with_genres = params.genre.toString();
-    }
-
+    const query = discoverQuery(params, "primary_release_date");
     if (params.withCast?.length) {
-      queryParams.with_cast = params.withCast.join(separator);
+      query.with_cast = params.withCast.join(separatorFor(params));
     }
-
-    if (params.withGenres?.length) {
-      queryParams.with_genres = params.withGenres.join(separator);
-    }
-
-    if (params.withKeywords?.length) {
-      queryParams.with_keywords = params.withKeywords.join(separator);
-    }
-
-    if (params.year) {
-      queryParams.year = params.year.toString();
-    }
-
     return this.request<TMDBSearchResult>(
       "/discover/movie",
-      queryParams,
+      query,
       undefined,
       options,
     );
   }
 
-  // Discover TV shows with filters
   async discoverTVShows(
-    params: {
-      page?: number;
-      genre?: number;
-      year?: number;
-      sortBy?: string;
-      withGenres?: number[];
-      withKeywords?: number[];
-      /** Whether a title needs all of the ids in each list, or any one. */
-      match?: "all" | "any";
-    } = {},
+    params: DiscoverParams = {},
     options?: RequestOptions,
   ): Promise<TMDBSearchResult> {
-    const queryParams: Record<string, string> = {
-      page: (params.page || 1).toString(),
-      sort_by: params.sortBy || "popularity.desc",
-    };
-    // TMDB reads a comma as "and" and a pipe as "or".
-    const separator = params.match === "any" ? "|" : ",";
-
-    if (params.genre) {
-      queryParams.with_genres = params.genre.toString();
-    }
-
-    if (params.withGenres?.length) {
-      queryParams.with_genres = params.withGenres.join(separator);
-    }
-
-    if (params.withKeywords?.length) {
-      queryParams.with_keywords = params.withKeywords.join(separator);
-    }
-
-    if (params.year) {
-      queryParams.first_air_date_year = params.year.toString();
-    }
-
     return this.request<TMDBSearchResult>(
       "/discover/tv",
-      queryParams,
+      discoverQuery(params, "first_air_date"),
       undefined,
       options,
     );
