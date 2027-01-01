@@ -22,7 +22,7 @@ vi.mock("../db", async () => {
   };
 });
 vi.mock("./service", () => ({
-  getList: async () => ({ listType: "movies" }),
+  getList: async () => ({ access: "owner", listType: "movies" }),
 }));
 vi.mock("@/lib/tmdb/cache-utils", () => ({ getAllCachedContent: vi.fn() }));
 vi.mock("@/lib/recommendations/engine", () => ({

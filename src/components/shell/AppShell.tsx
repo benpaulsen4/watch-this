@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +11,7 @@ import type { User } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
 import { NAV_ITEMS, type NavKey, navKeyFor } from "./nav";
+import { NavSelectionContext, type Selection } from "./NavSelection";
 import { BAR, TopBar } from "./TopBar";
 
 const SELECTED = "border-red-500/30 bg-red-500/20 text-red-400";
@@ -21,18 +22,13 @@ const TOP_LINK =
 interface AppShellProps {
   /** The user the server rendered this page for. */
   user: User | null;
-  /** Replaces the item worked out from the path. Null selects none. */
-  selected?: NavKey | null;
   children: React.ReactNode;
 }
 
-export function AppShell({
-  user: serverUser,
-  selected,
-  children,
-}: AppShellProps) {
+export function AppShell({ user: serverUser, children }: AppShellProps) {
   const { user: contextUser, loading, error, refreshSession } = useAuth();
   const pathname = usePathname();
+  const [selected, setSelected] = useState<Selection>();
 
   // A check that is running or failed says nothing about who is signed in.
   const user = contextUser ?? (loading || error ? serverUser : null);
@@ -52,7 +48,7 @@ export function AppShell({
 
   // One tree for both, so signing out does not remount the page.
   return (
-    <>
+    <NavSelectionContext value={setSelected}>
       <TopBar
         homeHref={user ? "/dashboard" : "/"}
         center={user && <TopNav current={current} />}
@@ -74,7 +70,7 @@ export function AppShell({
         {children}
       </div>
       {user && <TabBar current={current} />}
-    </>
+    </NavSelectionContext>
   );
 }
 

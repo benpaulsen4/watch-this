@@ -37,6 +37,9 @@ export const cacheColumns = {
   updatedAt: tmdbCache.updatedAt,
 } as const;
 
+/** A long list can expire all at once, and TMDB limits request rates. */
+const REFRESH_CONCURRENCY = 10;
+
 /** The subset of `tmdb_cache` that any read path in this module needs. */
 export type CachedContentRow = Pick<TMDBCache, keyof typeof cacheColumns>;
 
@@ -273,12 +276,39 @@ export async function ensureCached(
     await updateCache(tmdbId, contentType, row.id, options);
 }
 
+/** Leaves out rows that could not be refreshed: old details are better than an error. */
+async function refreshExpired(rows: CachedContentRow[]): Promise<TMDBContent[]> {
+  const refreshed: TMDBContent[] = [];
+  for (let i = 0; i < rows.length; i += REFRESH_CONCURRENCY) {
+    await Promise.all(
+      rows.slice(i, i + REFRESH_CONCURRENCY).map(async (row) => {
+        try {
+          refreshed.push(
+            await updateCache(
+              row.tmdbId,
+              row.contentType as ContentTypeEnum,
+              row.id
+            )
+          );
+        } catch (error) {
+          console.error(
+            `Failed to refresh TMDB cache for ${row.contentType} ${row.tmdbId}:`,
+            error
+          );
+        }
+      })
+    );
+  }
+  return refreshed;
+}
+
+/** A null user is a signed-out visitor: the content comes back with no watch status. */
 export async function getAllCachedContent(
   toFetch: {
     tmdbId: number;
     contentType: ContentTypeEnum;
   }[],
-  userId: string
+  userId: string | null
 ): Promise<TMDBContent[]> {
   if (!toFetch.length) return [];
 
@@ -329,12 +359,7 @@ export async function getAllCachedContent(
   const newItems = await Promise.all(
     missingItems.map(async (c) => await addToCache(c.tmdbId, c.contentType))
   );
-  const updatedItems = await Promise.all(
-    expiredItems.map(
-      async (c) =>
-        await updateCache(c.tmdbId, c.contentType as ContentTypeEnum, c.id)
-    )
-  );
+  const updatedItems = await refreshExpired(expiredItems);
 
   const resultMap = new Map<string, TMDBContent>();
 
@@ -348,7 +373,7 @@ export async function getAllCachedContent(
     resultMap.set(`${item.contentType}:${item.tmdbId}`, item);
   }
 
-  // Overwrite expired items with updated versions
+  // Overwrite expired items that were refreshed; the rest keep their old data
   for (const item of updatedItems) {
     resultMap.set(`${item.contentType}:${item.tmdbId}`, item);
   }
@@ -358,6 +383,13 @@ export async function getAllCachedContent(
     return resultMap.get(`${i.contentType}:${i.tmdbId}`)!;
   });
 
+  if (userId === null) {
+    return allItemsInOrder.map((item) => ({
+      ...item,
+      watchStatus: null,
+      statusUpdatedAt: null,
+    }));
+  }
   return enrichAllWithContentStatus(allItemsInOrder, userId);
 }
 

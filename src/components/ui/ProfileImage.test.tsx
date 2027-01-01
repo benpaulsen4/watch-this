@@ -1,5 +1,5 @@
 import { fireEvent,render, screen } from "@testing-library/react";
-import { describe, expect,it } from "vitest";
+import { afterEach, describe, expect,it, vi } from "vitest";
 
 import { ProfileImage } from "@/components/ui/ProfileImage";
 
@@ -23,5 +23,35 @@ describe("ProfileImage", () => {
     const img = screen.getByRole("img");
     fireEvent.error(img);
     expect(screen.getByText("B")).toBeInTheDocument();
+  });
+
+  // The load event can fire before React is listening for it.
+  describe("when the picture settled before mounting", () => {
+    const settled = (complete: boolean, naturalWidth: number) => {
+      const image = HTMLImageElement.prototype;
+      vi.spyOn(image, "complete", "get").mockReturnValue(complete);
+      vi.spyOn(image, "naturalWidth", "get").mockReturnValue(naturalWidth);
+      render(<ProfileImage username="cleo" src="https://example.com/c.jpg" />);
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("shows a picture that has loaded", () => {
+      settled(true, 64);
+      expect(screen.queryByText("C")).not.toBeInTheDocument();
+      expect(screen.getByRole("img")).toHaveClass("opacity-100");
+    });
+
+    // Failed, or an SVG without a size of its own, whose load event may follow.
+    it.each([
+      ["one that failed or has no size", true],
+      ["one still loading", false],
+    ])("keeps the initial over %s", (_which, complete) => {
+      settled(complete, 0);
+      expect(screen.getByText("C")).toBeInTheDocument();
+      expect(screen.getByRole("img")).toHaveClass("opacity-0");
+    });
   });
 });

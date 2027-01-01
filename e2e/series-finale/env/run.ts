@@ -23,6 +23,7 @@ const SUBCOMMANDS = [
   "scan-secrets",
   "gallery",
   "all",
+  "sharing",
 ] as const;
 
 type Subcommand = (typeof SUBCOMMANDS)[number];
@@ -214,6 +215,25 @@ async function runAll(env: NodeJS.ProcessEnv): Promise<void> {
   }
 }
 
+/** A fresh database and build, then the list sharing spec (e2e/list-sharing). */
+async function runSharing(env: NodeJS.ProcessEnv): Promise<void> {
+  if ((await probeApp()) !== null) {
+    throw new Error(`something is already serving ${E2E_BASE_URL}; stop it before e2e:sharing`);
+  }
+  await run("bash", [join(E2E_DIR, "env", "db.sh"), "reset"], env);
+  await run("pnpm", ["exec", "drizzle-kit", "migrate"], env);
+  await run("pnpm", ["exec", "next", "build"], env);
+
+  const server = startServer(env);
+  try {
+    await waitForServer(server);
+    assertE2eServer();
+    await run("pnpm", ["exec", "playwright", "test", "--config=playwright.list-sharing.config.ts"], env);
+  } finally {
+    await stopServer(server);
+  }
+}
+
 /** Every project but desktop-mutating, in playwright.config.ts's order. */
 const READ_ONLY_PROJECTS = ["desktop", "phone", "small-phone", "webkit-phone"];
 
@@ -279,11 +299,13 @@ async function main(): Promise<void> {
   // every flag after it into a test filter. Drop it; nothing here takes one.
   const extra = process.argv[3] === "--" ? process.argv.slice(4) : process.argv.slice(3);
 
-  const env = buildE2eEnv();
+  // The sharing spec shows no TMDB content, so it must not go looking for a key.
+  const env = subcommand === "sharing" ? buildE2eEnv("placeholder") : buildE2eEnv();
   assertE2eDatabaseUrl(env.DATABASE_URL!);
   // Rebuilding the report or scanning artifacts is fine at any date; anything
   // that seeds, serves or tests is not once the cast's year is over (I6).
-  if (subcommand !== "gallery" && subcommand !== "scan-secrets") assertSuiteInDate();
+  // The sharing spec makes its own data, so it has no year either.
+  if (!["gallery", "scan-secrets", "sharing"].includes(subcommand)) assertSuiteInDate();
 
   switch (subcommand) {
     case "migrate":
@@ -323,6 +345,8 @@ async function main(): Promise<void> {
       return run("pnpm", ["exec", "tsx", "e2e/series-finale/seed/oracle.ts"], env);
     case "all":
       return runAll(env);
+    case "sharing":
+      return runSharing(env);
     case "gallery":
       gallery();
       return scanSecrets(env);

@@ -67,9 +67,10 @@ Although the DB stores `activityType` as a string, UI rendering is keyed off the
 - `list_deleted`:
   - `{ listName, listType }`
 - `collaborator_added`:
-  - `{ listName, collaboratorUsername, collaboratorUserId, permissionLevel }`
+  - `{ listName, collaboratorUsername, collaboratorUserId, permissionLevel }` when the owner adds someone
+  - `{ listName, permissionLevel, via: "invite" }` when someone joins with a link; the actor is the person who joined
 - `collaborator_removed`:
-  - `{ listName, collaboratorUsername, collaboratorUserId }`
+  - `{ listName, collaboratorUsername, collaboratorUserId, self? }`; `self` is true when a member leaves, and the actor is that member
 - `profile_import`:
   - `{ lists, listItems, contentStatus, episodeStatus, tvShowSchedules, errors }`
 - `claim_generated`:
@@ -100,6 +101,8 @@ The timeline is intentionally “collaboration aware”:
 
 This lets list collaboration create “shared context” entries without requiring every viewer to be explicitly listed in `collaborators`.
 
+Joining with a link and leaving a list are written this way, which is how an owner finds out.
+
 ## Writers: Where Entries Are Created
 
 Activity entries are written from domain services at the moment the user-visible change happens. Common patterns:
@@ -111,7 +114,7 @@ Key writer locations:
 
 - Content watch status changes: [content-status/service.ts](../../src/lib/content-status/service.ts) (writes `status_changed`)
 - Episode progress: [episodeUtils.ts](../../src/lib/episodes/episodeUtils.ts) (writes `episode_progress`)
-- List and collaborator events: [lists/service.ts](../../src/lib/lists/service.ts)
+- List and collaborator events: [lists/service.ts](../../src/lib/lists/service.ts), and [lists/invites.ts](../../src/lib/lists/invites.ts) when someone joins with a link
 - Profile import: [profile/data/service.ts](../../src/lib/profile/data/service.ts) (writes `profile_import`)
 - Passkey claim + passkey deletion: [profile/devices/service.ts](../../src/lib/profile/devices/service.ts)
 - Claim consumption (verify flow): [claim verify route](../../src/app/api/auth/claim/verify/route.ts)

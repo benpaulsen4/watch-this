@@ -14,9 +14,9 @@ import { test } from "../support/test";
 // runs): for each persona-year, the full page and one shot per section --
 // recap/<user>-<year>/<section>. A section the page does not render gets no
 // shot; which ones render is checked against what the oracle predicts. The
-// personas cover a full year (ava 2025, bo 2025), a quieter one (ava 2024),
-// thin years (ava 2023, flo 2024), a year with no solo ticks and one show
-// (bat 2025) and a films-only year (flo 2025). Read-only; saved storage state.
+// personas cover a full year (ava 2026, bo 2026), a quieter one (ava 2025),
+// thin years (ava 2024, flo 2025), a year with no solo ticks and one show
+// (bat 2026) and a films-only year (flo 2026). Read-only; saved storage state.
 // On the phone every non-thin one of these opens as a recap because the
 // seeder marked its story gone through (seed.ts STORY_COMPLETED); thin years
 // are never handed on to the story. Scrolling a recap to its footer posts a
@@ -33,19 +33,19 @@ const POSTER_ROW_GAP_PX = 40;
  */
 const TOP_BAND_GAP_PX = 60;
 
-/** The recaps whose top band is checked: every seeded type, and ava's 2024. */
-const TOP_BAND = new Set(["ava-2025", "ava-2024", "bo-2025", "bat-2025", "flo-2025"]);
+/** The recaps whose top band is checked: every seeded type, and ava's 2025. */
+const TOP_BAND = new Set(["ava-2026", "ava-2025", "bo-2026", "bat-2026", "flo-2026"]);
 
 const FLO = "e2e_flo_watches_only_films_and_has_a_long_name";
 
 const RECAPS: { user: string; slug: string; year: string }[] = [
+  { user: "e2e_ava", slug: "ava", year: "2026" },
   { user: "e2e_ava", slug: "ava", year: "2025" },
   { user: "e2e_ava", slug: "ava", year: "2024" },
-  { user: "e2e_ava", slug: "ava", year: "2023" },
-  { user: "e2e_bo", slug: "bo", year: "2025" },
-  { user: "e2e_bat", slug: "bat", year: "2025" },
+  { user: "e2e_bo", slug: "bo", year: "2026" },
+  { user: "e2e_bat", slug: "bat", year: "2026" },
+  { user: FLO, slug: "flo", year: "2026" },
   { user: FLO, slug: "flo", year: "2025" },
-  { user: FLO, slug: "flo", year: "2024" },
 ];
 
 /** The sections whose presence the oracle decides; genres and rhythm depend on data it does not compute. */
@@ -136,15 +136,15 @@ for (const { user, slug, year } of RECAPS) {
         await shotElement(thinCard.locator("xpath=.."), `recap/${name}/thin-card`);
       }
 
-      // The type's picture, for the personas whose 2025 archetype the cast is
+      // The type's picture, for the personas whose 2026 archetype the cast is
       // known to produce, labelled with the oracle's numbers; and the weekday
       // strip under the months for every type but the marathoner (whose
       // picture it is), when there is a weekday to draw.
-      const archetype = year === "2025" ? SEEDED_ARCHETYPES[user] : undefined;
+      const archetype = year === "2026" ? SEEDED_ARCHETYPES[user] : undefined;
 
       // The type panel's after-21:00 share only ever belongs to the nightly
       // ritualist (G8: every other archetype's description quotes its own
-      // statistic, never this one). None of the seeded 2025 archetypes is a
+      // statistic, never this one). None of the seeded 2026 archetypes is a
       // nightly ritualist, so the sentence must be absent for all of them,
       // whatever the oracle's own late-tick share happens to be.
       if (shown.rhythm && archetype) {

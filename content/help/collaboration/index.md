@@ -2,10 +2,10 @@
 title: Collaboration
 description: Share lists with friends and control permissions and syncing.
 order: 4
-lastUpdated: 2026-02-04
+lastUpdated: 2026-12-31
 ---
 
-Share a list with collaborators, decide who can edit, and optionally sync watch progress.
+Invite people by username or link, choose who can edit, share a public link, and optionally sync watch progress.
 
 - [Share a List with Collaborators](/help/collaboration/share-a-list-with-collaborators)
 - [Manage Collaborator Permissions](/help/collaboration/manage-collaborator-permissions)

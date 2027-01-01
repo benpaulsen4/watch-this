@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 // Writes the e2e cast into the throwaway database, warms the TMDB caches
-// through the app's own code, and pre-generates the 2025 percentile cohort.
+// through the app's own code, and pre-generates the 2026 percentile cohort.
 //
 // Run through `pnpm e2e:seed` (run.ts spawns this with buildE2eEnv(), so
 // DATABASE_URL is the e2e database and never .env.local's). The signing-in
@@ -25,7 +25,7 @@ import { PERSONAS, type PersonaSpec, UNKNOWN_RUNTIME_EPISODES } from "./personas
  * collaborators (service.ts `mostActiveCollaborators`), and ava's list has 9.
  * The rule no longer looks at ids (finding F3, fixed), and these two pins are
  * what make that observable every run rather than by luck of registration:
- * - jon's all-f id sorts last, and he watched nothing in 2025, so he is the
+ * - jon's all-f id sorts last, and he watched nothing in 2026, so he is the
  *   one left out of ava's crew under either rule (ruling E5).
  * - dee's sorts last among jon's nine collaborators, so the old id rule left
  *   dee -- one of the most active -- out of jon's crew; the activity rule
@@ -37,7 +37,7 @@ const FIXED_IDS: Record<string, string> = {
 };
 
 /**
- * Who gets a 2025 snapshot before any browser opens, in this order: the pops
+ * Who gets a 2026 snapshot before any browser opens, in this order: the pops
  * heaviest first so pop12 sees 11 others and stores a percentile (> 50), then
  * everyone else ava's first generation should rank against. Never ava -- her
  * first generation happens in the browser, which is what the specs time --
@@ -67,7 +67,7 @@ const NOT_PREGENERATED = new Set(["e2e_ava", "e2e_neo"]);
  * years are never gated). Walking these stories to their summary card then
  * posts nothing, so the read-only projects stay read-only -- the summary
  * card marks completion on any device. e2e_cy is deliberately left out: her
- * 2025 is the one the gate is tested on (52-story-gate, read-only: the phone
+ * 2026 is the one the gate is tested on (52-story-gate, read-only: the phone
  * recap hands on to the story, Close goes to the dashboard) and the one the
  * marking flow completes (85-story-completion, mutating, last).
  *
@@ -80,11 +80,11 @@ const NOT_PREGENERATED = new Set(["e2e_ava", "e2e_neo"]);
  * current version are read back, or counted in anyone's percentile cohort.
  */
 const STORY_COMPLETED: { username: string; year: number; placeholder: boolean }[] = [
+  { username: "e2e_ava", year: 2026, placeholder: true },
   { username: "e2e_ava", year: 2025, placeholder: true },
-  { username: "e2e_ava", year: 2024, placeholder: true },
-  { username: "e2e_bo", year: 2025, placeholder: false },
-  { username: "e2e_bat", year: 2025, placeholder: false },
-  { username: "e2e_flo_watches_only_films_and_has_a_long_name", year: 2025, placeholder: false },
+  { username: "e2e_bo", year: 2026, placeholder: false },
+  { username: "e2e_bat", year: 2026, placeholder: false },
+  { username: "e2e_flo_watches_only_films_and_has_a_long_name", year: 2026, placeholder: false },
 ];
 
 /** TMDB pacing, as `tools/backfill-runtimes.ts` and the catalogue resolver use. */
@@ -385,19 +385,19 @@ async function main(): Promise<void> {
   }
   log("degrade", `${UNKNOWN_RUNTIME_EPISODES.length} runtimes nulled: ${UNKNOWN_RUNTIME_EPISODES.map((e) => `${e.key} S${e.season}E${e.episode}`).join(", ")}`);
 
-  // 8. The 2025 cohort and collaborators, through the app's own gated path.
+  // 8. The 2026 cohort and collaborators, through the app's own gated path.
   const covered = new Set([...PREGENERATE_ORDER, ...NOT_PREGENERATED]);
   const missing = PERSONAS.filter((p) => !covered.has(p.username)).map((p) => p.username);
   if (missing.length > 0) throw new Error(`PREGENERATE_ORDER does not account for: ${missing.join(", ")}`);
 
-  const period = calendarYearPeriod(2025);
+  const period = calendarYearPeriod(2026);
   const snapshots = new Map<string, { thin: boolean; minutes: number; hours: number; percentile: number | null }>();
   for (const username of PREGENERATE_ORDER) {
     const payload = await getOrGenerateSnapshot(ids.get(username)!, period);
-    if (!payload) throw new Error(`${username}: no 2025 snapshot (not available?)`);
+    if (!payload) throw new Error(`${username}: no 2026 snapshot (not available?)`);
     const { minutes, hours, percentile } = payload.headline;
     snapshots.set(username, { thin: payload.thin, minutes, hours, percentile });
-    log("snapshot", `${username} 2025: thin=${payload.thin} minutes=${minutes} (${hours} h) percentile=${percentile ?? "null"}`);
+    log("snapshot", `${username} 2026: thin=${payload.thin} minutes=${minutes} (${hours} h) percentile=${percentile ?? "null"}`);
   }
 
   // 9. Story completion, for the recaps a read-only phone spec opens (STORY_COMPLETED).
@@ -430,7 +430,7 @@ async function main(): Promise<void> {
   const snapshotCount = await db.select({ count: sql<number>`count(*)::int` }).from(seriesFinale).where(inArray(seriesFinale.userId, seededIds));
   console.log("");
   console.log("[seed] summary");
-  const header = ["username", "tz", "created", "signs in", "episodes", "statuses", "2025 thin", "2025 hours", "percentile"];
+  const header = ["username", "tz", "created", "signs in", "episodes", "statuses", "2026 thin", "2026 hours", "percentile"];
   const table = PERSONAS.map((persona) => {
     const counts = perUser.get(persona.username)!;
     const snapshot = snapshots.get(persona.username);

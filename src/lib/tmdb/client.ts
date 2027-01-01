@@ -273,11 +273,15 @@ class TMDBClient {
       ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     });
 
-    console.info(
-      `[TMDB API] Request to ${endpoint} completed in ${
-        new Date().getTime() - preStart.getTime()
-      }ms`,
-    );
+    // Vercel keeps 256 log lines per request. The release job makes more fresh
+    // requests than that, which would push out its summary.
+    if (!fresh) {
+      console.info(
+        `[TMDB API] Request to ${endpoint} completed in ${
+          new Date().getTime() - preStart.getTime()
+        }ms`,
+      );
+    }
 
     if (!response.ok) {
       // Same Error and same message as before -- the status is added, not

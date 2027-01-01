@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -124,6 +125,49 @@ export const listCollaborators = pgTable(
     // "lists I collaborate on" and the user cascade delete filter on user_id,
     // which is not a prefix of that index.
     index("list_collaborators_user_id_idx").on(table.userId),
+  ],
+);
+
+// Invite links. Revoking one deletes the row. The token is stored as is because
+// the owner can show the link again; it only ever allows joining this list.
+export const listInvites = pgTable(
+  "list_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => lists.id, { onDelete: "cascade" }),
+    token: varchar("token", { length: 32 }).notNull().unique(),
+    permissionLevel: varchar("permission_level", { length: 20 }).notNull(),
+    maxUses: integer("max_uses").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("list_invites_list_id_idx").on(table.listId),
+    check("list_invites_max_uses_check", sql`${table.maxUses} BETWEEN 1 AND 25`),
+  ],
+);
+
+// Who joined with which link. Kept after they leave, so a link works once each.
+export const listInviteUses = pgTable(
+  "list_invite_uses",
+  {
+    inviteId: uuid("invite_id")
+      .notNull()
+      .references(() => listInvites.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.inviteId, table.userId] }),
+    index("list_invite_uses_user_id_idx").on(table.userId),
   ],
 );
 

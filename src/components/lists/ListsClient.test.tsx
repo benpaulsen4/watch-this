@@ -108,7 +108,7 @@ describe("ListsClient", () => {
 
     // Toggle public
     const publicSwitch = screen.getByRole("switch", {
-      name: /Make this list public/i,
+      name: "Public Link",
     });
     await user.click(publicSwitch);
 

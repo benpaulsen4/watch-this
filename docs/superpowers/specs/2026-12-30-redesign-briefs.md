@@ -25,8 +25,6 @@ Small jobs that must not be forgotten. Remove each when done.
   mention it (`profile/data/service.test.ts`, `content-status/enrichment.test.ts`,
   `docs/database/schema.md`). Apply that migration after its deploy, not before:
   the running version still names the column in its queries.
-- **Roll the end-to-end suite forward a year.** It refuses to run after 31 December
-  2026. The steps are in `e2e/series-finale/README.md`, "Dated for 2026".
 - **Mark All and Reset fail on seasons over 100 episodes.** The batch API refuses
   more than 100 at a time, and the error only reaches the console.
 

@@ -57,6 +57,10 @@ Read: [Track TV Episodes](/help/tracking/track-tv-episodes), [Weekly TV Schedule
 
 Share a list with others and choose whether they can edit it or view it.
 
+You can send an invite link that lets people join your list, even if they don’t have an account yet.
+
+You can also turn on a public link, so anyone with it can view the list without an account.
+
 If you enable syncing on a shared list, WatchThis can also sync watch status and TV schedules across collaborators for content in that list.
 
 Read: [Share a List with Collaborators](/help/collaboration/share-a-list-with-collaborators) and [How Sync Works in Shared Lists](/help/collaboration/how-sync-works-in-shared-lists).

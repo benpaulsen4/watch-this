@@ -7,13 +7,19 @@ import { useCallback } from "react";
 import { StatusSegmentedSelector } from "@/components/content/StatusSegmentedSelector";
 import { Button } from "@/components/ui/Button";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
-import { ListTypeEnum,WatchStatusEnum } from "@/lib/db/schema";
+import { ListTypeEnum, WatchStatusEnum } from "@/lib/db/schema";
+import { cn } from "@/lib/utils";
 
 interface ListFiltersProps {
   listType: ListTypeEnum;
+  /** Off for signed-out visitors, who have no watch status. */
+  showStatus?: boolean;
 }
 
-export function ListFilters({ listType }: ListFiltersProps) {
+export function ListFilters({
+  listType,
+  showStatus = true,
+}: ListFiltersProps) {
   const router = useProgressRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -66,21 +72,23 @@ export function ListFilters({ listType }: ListFiltersProps) {
 
   return (
     <div className="flex flex-row items-center justify-between gap-4 mb-6">
-      <StatusSegmentedSelector
-        value={currentWatchStatuses}
-        onValueChange={handleStatusChange}
-        multiple={true}
-        includeNone={true}
-        size="sm"
-        contentType={contentType}
-      />
+      {showStatus && (
+        <StatusSegmentedSelector
+          value={currentWatchStatuses}
+          onValueChange={handleStatusChange}
+          multiple={true}
+          includeNone={true}
+          size="sm"
+          contentType={contentType}
+        />
+      )}
 
       <Button
         variant="ghost"
         onClick={toggleSortOrder}
-        className="flex-none gap-2 px-3 text-gray-400 sm:px-4"
+        className="ml-auto flex-none gap-2 px-3 text-gray-400 sm:px-4"
       >
-        <span className="sr-only sm:not-sr-only">
+        <span className={cn(showStatus && "sr-only sm:not-sr-only")}>
           {currentSortOrder === "ascending" ? "Oldest first" : "Newest first"}
         </span>
         {currentSortOrder === "ascending" ? (

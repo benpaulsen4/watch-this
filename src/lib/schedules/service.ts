@@ -6,6 +6,7 @@ import {
   listCollaborators,
   listItems,
   lists,
+  PermissionLevel,
   showSchedules,
   userContentStatus,
 } from "../db";
@@ -19,43 +20,48 @@ import {
   SchedulesByDay,
 } from "./types";
 
+/** The sync-enabled lists with this show where the user may cause a sync, once each. */
+async function getSyncEnabledLists(
+  userId: string,
+  tmdbId: number
+): Promise<Array<{ listId: string; ownerId: string }>> {
+  const rows = await db
+    .select({
+      listId: lists.id,
+      ownerId: lists.ownerId,
+    })
+    .from(lists)
+    .innerJoin(listItems, eq(listItems.listId, lists.id))
+    .leftJoin(listCollaborators, eq(listCollaborators.listId, lists.id))
+    .where(
+      and(
+        eq(lists.syncWatchStatus, true),
+        eq(listItems.tmdbId, tmdbId),
+        eq(listItems.contentType, ContentType.TV),
+        // Someone who can only view must not change other members' schedules.
+        or(
+          eq(lists.ownerId, userId),
+          and(
+            eq(listCollaborators.userId, userId),
+            eq(listCollaborators.permissionLevel, PermissionLevel.COLLABORATOR)
+          )
+        )
+      )
+    );
+
+  // An owner's list comes back once per member.
+  return Array.from(new Map(rows.map((row) => [row.listId, row])).values());
+}
+
 async function syncScheduleCreateToCollaborators(
   userId: string,
   tmdbId: number,
   dayOfWeek: number
 ) {
   try {
-    const syncEnabledListsRaw = await db
-      .select({
-        listId: lists.id,
-        ownerId: lists.ownerId,
-      })
-      .from(lists)
-      .innerJoin(listItems, eq(listItems.listId, lists.id))
-      .leftJoin(listCollaborators, eq(listCollaborators.listId, lists.id))
-      .where(
-        and(
-          eq(lists.syncWatchStatus, true),
-          eq(listItems.tmdbId, tmdbId),
-          eq(listItems.contentType, ContentType.TV),
-          or(eq(lists.ownerId, userId), eq(listCollaborators.userId, userId))
-        )
-      );
+    const syncEnabledLists = await getSyncEnabledLists(userId, tmdbId);
 
-    const syncEnabledLists = new Map<
-      string,
-      { listId: string; ownerId: string }
-    >();
-    for (const row of syncEnabledListsRaw) {
-      if (!syncEnabledLists.has(row.listId)) {
-        syncEnabledLists.set(row.listId, {
-          listId: row.listId,
-          ownerId: row.ownerId,
-        });
-      }
-    }
-
-    for (const list of syncEnabledLists.values()) {
+    for (const list of syncEnabledLists) {
       const collaborators = await db
         .select({ userId: listCollaborators.userId })
         .from(listCollaborators)
@@ -138,37 +144,9 @@ async function syncScheduleDeleteToCollaborators(
   dayOfWeek?: number
 ) {
   try {
-    const syncEnabledListsRaw = await db
-      .select({
-        listId: lists.id,
-        ownerId: lists.ownerId,
-      })
-      .from(lists)
-      .innerJoin(listItems, eq(listItems.listId, lists.id))
-      .leftJoin(listCollaborators, eq(listCollaborators.listId, lists.id))
-      .where(
-        and(
-          eq(lists.syncWatchStatus, true),
-          eq(listItems.tmdbId, tmdbId),
-          eq(listItems.contentType, ContentType.TV),
-          or(eq(lists.ownerId, userId), eq(listCollaborators.userId, userId))
-        )
-      );
+    const syncEnabledLists = await getSyncEnabledLists(userId, tmdbId);
 
-    const syncEnabledLists = new Map<
-      string,
-      { listId: string; ownerId: string }
-    >();
-    for (const row of syncEnabledListsRaw) {
-      if (!syncEnabledLists.has(row.listId)) {
-        syncEnabledLists.set(row.listId, {
-          listId: row.listId,
-          ownerId: row.ownerId,
-        });
-      }
-    }
-
-    for (const list of syncEnabledLists.values()) {
+    for (const list of syncEnabledLists) {
       const collaborators = await db
         .select({ userId: listCollaborators.userId })
         .from(listCollaborators)

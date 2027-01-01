@@ -1,11 +1,11 @@
 ﻿---
 title: Manage Collaborator Permissions
-description: Understand Owner, Collaborator, and Viewer permissions for shared lists.
+description: What the owner, people who can edit and people who can view are able to do.
 order: 2
-lastUpdated: 2026-02-04
+lastUpdated: 2026-12-31
 ---
 
-When you share a list, you choose what each collaborator can do. Permissions control list editing and list management actions.
+Everyone on a shared list is the owner, **Can edit** or **Can view**.
 
 ## Permission Levels
 
@@ -13,39 +13,57 @@ When you share a list, you choose what each collaborator can do. Permissions con
 
 The owner is the person who created the list.
 
-Owners can:
+The owner can:
 
-- Change list settings (name, description, type, public/private)
-- Archive/unarchive or delete the list
-- Add, remove, and update collaborator permissions
-- Enable or disable syncing for shared lists
+- Add and remove items
+- Change the list’s settings, including its name, description, type and syncing
+- Archive, unarchive or delete the list
+- Add people, change their access and remove them
+- Create and revoke invite links
+- Turn the public link on or off
 
-### Collaborator
+### Can edit
 
-Collaborators can:
+People who can edit can:
 
-- View the list
-- Add items to the list
-- Remove items from the list
+- See the list
+- Add and remove items
 
-Collaborators can’t change list settings or manage other collaborators.
+They can’t change the list’s settings or invite anyone.
 
-### Viewer
+### Can view
 
-Viewers can:
+People who can only view can:
 
-- View the list and its items
+- See the list and its items
+- Keep their own watch status for those titles
 
-Viewers can’t add or remove items.
+They can’t add or remove items, change the list’s settings or invite anyone.
 
-## Change a Collaborator’s Permission (Owner Only)
+On a list with syncing turned on, they also receive other people’s watch progress. Read [How Sync Works in Shared Lists](/help/collaboration/how-sync-works-in-shared-lists).
+
+### What everyone on the list can do
+
+- Click **Share** to see who has access.
+- Copy the public link, if the owner has turned it on.
+- Leave the list, unless they are the owner.
+
+## Change Someone’s Access (Owner Only)
 
 1. Open the list.
 2. Click **Share**.
-3. In the **Collaborators** section, use the permission dropdown next to a user.
+3. Under **People with Access**, open the menu next to their name.
+4. Choose **Can edit** or **Can view**.
+
+## Remove Someone (Owner Only)
+
+1. Open the list and click **Share**.
+2. Under **People with Access**, open the menu next to their name.
+3. Choose **Remove**, then confirm.
+
+Changing or removing someone does not change your invite links. If they still have a link they haven’t used, they can join with it. To prevent that, [revoke the link](/help/collaboration/share-a-list-with-collaborators#see-or-revoke-a-link).
 
 ## Related Articles
 
 - [Share a List with Collaborators](/help/collaboration/share-a-list-with-collaborators)
 - [How Sync Works in Shared Lists](/help/collaboration/how-sync-works-in-shared-lists)
-

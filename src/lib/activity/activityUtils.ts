@@ -63,10 +63,8 @@ export async function syncStatusToCollaborators(
 
     const syncedCollaboratorIds = new Set<string>();
 
-    // TODO(FOLLOW-UP): collaborators are written to without an opt-in/
-    // acceptance step. A user added as a collaborator has their content status
-    // mutated by others before ever accepting the invitation. Add an
-    // acceptance flag and gate sync writes on it (see PR API-02 notes).
+    // Someone added by username is synced without being asked. That is by
+    // decision: only invite links ask first.
 
     // For each sync-enabled list, update status for all collaborators
     for (const list of uniqueLists.values()) {

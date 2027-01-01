@@ -27,32 +27,32 @@ const AVA_LIKE: PersonaSpec = {
   username: "e2e_test_ava",
   signsIn: false,
   timezone: "Australia/Brisbane",
-  createdAt: "2023-02-01",
+  createdAt: "2024-02-01",
   years: {
-    2025: {
+    2026: {
       shows: [
         { key: "alpha", episodes: 100, outcome: "completed" },
-        { key: "beta", episodes: 60, outcome: "dropped", outcomeOn: "2025-10-12" },
+        { key: "beta", episodes: 60, outcome: "dropped", outcomeOn: "2026-10-12" },
         { key: "gamma", episodes: 20 },
       ],
       films: [
-        { key: "f1", outcome: "completed", on: "2025-05-03" },
+        { key: "f1", outcome: "completed", on: "2026-05-03" },
         { key: "f2", outcome: "completed" },
       ],
       weekdayWeights: [0.34, 0.08, 0.08, 0.1, 0.1, 0.14, 0.16],
       soloShare: 0.5,
       lateShareOfSolo: 0.45,
-      bigDay: { date: "2025-03-15", episodes: 14 },
-      streak: { start: "2025-07-04", days: 17 },
+      bigDay: { date: "2026-03-15", episodes: 14 },
+      streak: { start: "2026-07-04", days: 17 },
       extraEpisodes: [
-        { key: "gamma", season: 1, episode: 39, localDateTime: "2025-01-01T05:00" },
-        { key: "gamma", season: 1, episode: 40, localDateTime: "2026-01-01T08:00" },
+        { key: "gamma", season: 1, episode: 39, localDateTime: "2026-01-01T05:00" },
+        { key: "gamma", season: 1, episode: 40, localDateTime: "2027-01-01T08:00" },
       ],
     },
   },
   planning: [
-    { key: "f4", addedOn: "2024-03-10" },
-    { key: "f5", addedOn: "2026-02-10" },
+    { key: "f4", addedOn: "2025-03-10" },
+    { key: "f5", addedOn: "2027-02-10" },
   ],
 };
 
@@ -60,9 +60,9 @@ const BATCH_ONLY: PersonaSpec = {
   username: "e2e_test_bat",
   signsIn: false,
   timezone: "UTC",
-  createdAt: "2023-06-01",
+  createdAt: "2024-06-01",
   years: {
-    2025: {
+    2026: {
       shows: [
         { key: "alpha", episodes: 120 },
         { key: "beta", episodes: 100 },
@@ -79,9 +79,9 @@ const THIN: PersonaSpec = {
   username: "e2e_test_thin",
   signsIn: false,
   timezone: "Australia/Brisbane",
-  createdAt: "2023-02-01",
+  createdAt: "2024-02-01",
   years: {
-    2023: {
+    2024: {
       shows: [{ key: "alpha", episodes: 6 }],
       films: [
         { key: "f1", outcome: "completed" },
@@ -142,20 +142,20 @@ const addDays = (dateKey: string, days: number) =>
 
 describe("prng", () => {
   it("is a deterministic stream in [0, 1) per seed", () => {
-    const a = mulberry32(seedFrom("e2e_ava", 2025));
-    const b = mulberry32(seedFrom("e2e_ava", 2025));
+    const a = mulberry32(seedFrom("e2e_ava", 2026));
+    const b = mulberry32(seedFrom("e2e_ava", 2026));
     const draws = Array.from({ length: 50 }, () => a());
     expect(Array.from({ length: 50 }, () => b())).toEqual(draws);
     expect(draws.every((x) => x >= 0 && x < 1)).toBe(true);
-    expect(seedFrom("e2e_ava", 2025)).not.toBe(seedFrom("e2e_ava", 2024));
-    expect(seedFrom("e2e_ava", 2025)).not.toBe(seedFrom("e2e_bo", 2025));
+    expect(seedFrom("e2e_ava", 2026)).not.toBe(seedFrom("e2e_ava", 2025));
+    expect(seedFrom("e2e_ava", 2026)).not.toBe(seedFrom("e2e_bo", 2026));
   });
 });
 
 describe("generate", () => {
   const rows = generate(AVA_LIKE, CATALOGUE);
-  const year2025 = localYear(2025, 10);
-  const inYear = rows.episodes.filter((row) => inside(row.watchedAt, year2025));
+  const year2026 = localYear(2026, 10);
+  const inYear = rows.episodes.filter((row) => inside(row.watchedAt, year2026));
   const dateKey = (row: EpisodeRow) => getTimezoneDateKey(row.watchedAt, BRISBANE);
 
   it("is deterministic: the same persona twice gives identical rows", () => {
@@ -164,10 +164,10 @@ describe("generate", () => {
 
   it("produces exactly the requested episodes per show and per year, inside the local year", () => {
     const perShow = countBy(inYear, (row) => String(row.tmdbId));
-    // gamma: 20 in sequence plus the 2025-01-01 zone-edge row.
+    // gamma: 20 in sequence plus the 2026-01-01 zone-edge row.
     expect(Object.fromEntries(perShow)).toEqual({ "101": 100, "102": 60, "103": 21 });
     expect(inYear).toHaveLength(181);
-    // Everything else the spec produced is the one row that belongs to 2026.
+    // Everything else the spec produced is the one row that belongs to 2027.
     expect(rows.episodes).toHaveLength(182);
   });
 
@@ -186,12 +186,12 @@ describe("generate", () => {
 
   it("puts the zone-edge rows on the right side of the year boundary", () => {
     const edge = (episode: number) => rows.episodes.find((row) => row.tmdbId === 103 && row.episodeNumber === episode);
-    // 2025-01-01 05:00 Brisbane is 2024-12-31 19:00 UTC: counts in 2025.
-    expect(edge(39)?.watchedAt.toISOString()).toBe("2024-12-31T19:00:00.000Z");
-    expect(inside(edge(39)!.watchedAt, year2025)).toBe(true);
-    // 2026-01-01 08:00 Brisbane is 2025-12-31 22:00 UTC: does not.
-    expect(edge(40)?.watchedAt.toISOString()).toBe("2025-12-31T22:00:00.000Z");
-    expect(inside(edge(40)!.watchedAt, year2025)).toBe(false);
+    // 2026-01-01 05:00 Brisbane is 2025-12-31 19:00 UTC: counts in 2026.
+    expect(edge(39)?.watchedAt.toISOString()).toBe("2025-12-31T19:00:00.000Z");
+    expect(inside(edge(39)!.watchedAt, year2026)).toBe(true);
+    // 2027-01-01 08:00 Brisbane is 2026-12-31 22:00 UTC: does not.
+    expect(edge(40)?.watchedAt.toISOString()).toBe("2026-12-31T22:00:00.000Z");
+    expect(inside(edge(40)!.watchedAt, year2026)).toBe(false);
   });
 
   it("ticks soloShare of episodes alone, and batches the rest in 2-6 rows", () => {
@@ -234,37 +234,37 @@ describe("generate", () => {
   });
 
   it("gives the big day exactly its episodes, all solo, and more than any other day", () => {
-    const onBigDay = inYear.filter((row) => dateKey(row) === "2025-03-15");
+    const onBigDay = inYear.filter((row) => dateKey(row) === "2026-03-15");
     expect(onBigDay).toHaveLength(14);
     const solo = new Set(soloTicks(rows.episodes));
     expect(onBigDay.every((row) => solo.has(row))).toBe(true);
 
     const perDay = countBy(inYear, dateKey);
-    perDay.delete("2025-03-15");
+    perDay.delete("2026-03-15");
     expect(Math.max(...perDay.values())).toBeLessThan(14);
   });
 
   it("watches every day of the streak and neither day either side of it", () => {
     const days = new Set(inYear.map(dateKey));
     for (let offset = 0; offset < 17; offset += 1) {
-      expect(days.has(addDays("2025-07-04", offset)), addDays("2025-07-04", offset)).toBe(true);
+      expect(days.has(addDays("2026-07-04", offset)), addDays("2026-07-04", offset)).toBe(true);
     }
-    expect(days.has("2025-07-03")).toBe(false);
-    expect(days.has("2025-07-21")).toBe(false);
+    expect(days.has("2026-07-03")).toBe(false);
+    expect(days.has("2026-07-21")).toBe(false);
   });
 
   it("dates completed and dropped statuses inside the year, on outcomeOn when given", () => {
     const status = (tmdbId: number) => rows.statuses.find((row) => row.tmdbId === tmdbId);
 
     for (const tmdbId of [101, 102, 201, 202]) {
-      expect(inside(status(tmdbId)!.updatedAt, year2025), String(tmdbId)).toBe(true);
+      expect(inside(status(tmdbId)!.updatedAt, year2026), String(tmdbId)).toBe(true);
     }
     expect(status(101)).toMatchObject({ contentType: "tv", status: "completed" });
     expect(status(102)).toMatchObject({ contentType: "tv", status: "dropped" });
     expect(status(103)).toMatchObject({ contentType: "tv", status: "watching" });
     expect(status(202)).toMatchObject({ contentType: "movie", status: "completed" });
-    expect(getTimezoneDateKey(status(102)!.updatedAt, BRISBANE)).toBe("2025-10-12");
-    expect(getTimezoneDateKey(status(201)!.updatedAt, BRISBANE)).toBe("2025-05-03");
+    expect(getTimezoneDateKey(status(102)!.updatedAt, BRISBANE)).toBe("2026-10-12");
+    expect(getTimezoneDateKey(status(201)!.updatedAt, BRISBANE)).toBe("2026-05-03");
 
     // A completed show is dated by its last episode.
     const lastAlpha = Math.max(...rows.episodes.filter((row) => row.tmdbId === 101).map((row) => row.watchedAt.getTime()));
@@ -276,8 +276,8 @@ describe("generate", () => {
   it("dates planning rows at local midnight of addedOn", () => {
     const planning = rows.statuses.filter((row) => row.status === "planning");
     expect(planning.map((row) => [row.tmdbId, row.contentType, row.createdAt.toISOString()])).toEqual([
-      [204, "movie", "2024-03-09T14:00:00.000Z"],
-      [205, "movie", "2026-02-09T14:00:00.000Z"],
+      [204, "movie", "2025-03-09T14:00:00.000Z"],
+      [205, "movie", "2027-02-09T14:00:00.000Z"],
     ]);
   });
 
@@ -286,35 +286,35 @@ describe("generate", () => {
     expect(batch.episodes).toHaveLength(220);
     expect(soloTicks(batch.episodes)).toHaveLength(0);
     expect(sittings(batch.episodes).every((sitting) => sitting.length >= 2 && sitting.length <= 6)).toBe(true);
-    expect(batch.episodes.every((row) => inside(row.watchedAt, localYear(2025, 0)))).toBe(true);
+    expect(batch.episodes.every((row) => inside(row.watchedAt, localYear(2026, 0)))).toBe(true);
   });
 
   it("keeps a thin spec below both thin-year thresholds", () => {
     const thin = generate(THIN, CATALOGUE);
-    const window = localYear(2023, 10);
+    const window = localYear(2024, 10);
     const episodes = thin.episodes.filter((row) => inside(row.watchedAt, window));
     const completed = thin.statuses.filter((row) => row.status === "completed" && inside(row.updatedAt, window));
     expect(episodes.length).toBeLessThan(THIN_YEAR_EPISODES);
     expect(completed.length).toBeLessThan(THIN_YEAR_TITLES);
     // Nothing before the account existed.
-    expect(thin.episodes.every((row) => getTimezoneDateKey(row.watchedAt, BRISBANE) >= "2023-02-01")).toBe(true);
+    expect(thin.episodes.every((row) => getTimezoneDateKey(row.watchedAt, BRISBANE) >= "2024-02-01")).toBe(true);
   });
 
   it("refuses a title used twice, and more episodes than have aired", () => {
-    const twice: PersonaSpec = { ...THIN, planning: [{ key: "f1", addedOn: "2024-01-01" }] };
+    const twice: PersonaSpec = { ...THIN, planning: [{ key: "f1", addedOn: "2025-01-01" }] };
     expect(() => generate(twice, CATALOGUE)).toThrow(/f1/);
 
     const tooMany: PersonaSpec = {
       ...BATCH_ONLY,
-      years: { 2025: { ...BATCH_ONLY.years[2025]!, shows: [{ key: "gamma", episodes: 41 }] } },
+      years: { 2026: { ...BATCH_ONLY.years[2026]!, shows: [{ key: "gamma", episodes: 41 }] } },
     };
     expect(() => generate(tooMany, CATALOGUE)).toThrow(/gamma/);
   });
 
   it("refuses a dropped film, a state the app cannot produce", () => {
-    const year = THIN.years[2023]!;
+    const year = THIN.years[2024]!;
     const droppedFilm = { key: "f3", outcome: "dropped" } as unknown as (typeof year.films)[number];
-    const spec: PersonaSpec = { ...THIN, years: { 2023: { ...year, films: [...year.films, droppedFilm] } } };
+    const spec: PersonaSpec = { ...THIN, years: { 2024: { ...year, films: [...year.films, droppedFilm] } } };
     expect(() => generate(spec, CATALOGUE)).toThrow(/f3/);
   });
 });
@@ -329,7 +329,7 @@ describe("the cast", () => {
     if (!rows) throw new Error(`no persona ${username}`);
     return rows;
   };
-  const avaWindow = localYear(2025, 10);
+  const avaWindow = localYear(2026, 10);
   const idOf = (key: string) => catalogue.get(key)!.tmdbId;
   const episodesIn = (username: string, window = avaWindow) => rowsOf(username).episodes.filter((row) => inside(row.watchedAt, window));
   const keysWhere = (username: string, status: string, window?: { start: Date; end: Date }) =>
@@ -370,7 +370,7 @@ describe("the cast", () => {
         peers: [],
         percentile: null,
       },
-      new Date("2026-09-26T00:00:00Z"),
+      new Date("2027-09-26T00:00:00Z"),
     );
   }
 
@@ -389,8 +389,8 @@ describe("the cast", () => {
     ]);
   });
 
-  it("gives ava a rich 2025 with every designed statistic", () => {
-    const ava = payloadFor("e2e_ava", 2025);
+  it("gives ava a rich 2026 with every designed statistic", () => {
+    const ava = payloadFor("e2e_ava", 2026);
     expect(ava.headline.episodes).toBe(230);
     expect(ava.topShow?.title).toBe("The Bear");
     expect(ava.finished).toEqual({ films: 22, shows: 4, total: 26 });
@@ -403,28 +403,28 @@ describe("the cast", () => {
     // Sunday-heavy weights with big Sunday sittings: rule 3, ahead of the
     // popularity rule these zero popularities would otherwise trip.
     expect(ava.rhythm.archetype).toBe("weekday-marathoner");
-    expect(ava.bigDay).toMatchObject({ date: "2025-03-15", episodes: 14, soloTickCount: 14 });
+    expect(ava.bigDay).toMatchObject({ date: "2026-03-15", episodes: 14, soloTickCount: 14 });
     expect(ava.bigDay?.timeline).toHaveLength(14);
-    expect(ava.bigDay?.streak).toEqual({ days: 17, start: "2025-07-04", end: "2025-07-20" });
+    expect(ava.bigDay?.streak).toEqual({ days: 17, start: "2026-07-04", end: "2026-07-20" });
     expect(ava.shame.stillPlanning.map((film) => film.title).sort()).toEqual(["Fallen Leaves", "Nickel Boys", "Petite Maman"]);
     expect(ava.thin).toBe(false);
   });
 
   it("gives ava zone edges that tell her Brisbane window from a UTC one", () => {
-    // One edge episode early on 2025-01-01 Brisbane time (still 2024 in UTC)
-    // and two early on 2026-01-01 (still 2025 in UTC): 230 in her own window,
+    // One edge episode early on 2026-01-01 Brisbane time (still 2025 in UTC)
+    // and two early on 2027-01-01 (still 2026 in UTC): 230 in her own window,
     // 231 if the app bucketed her year in UTC -- the edges must not cancel out.
-    const utcWindow = localYear(2025, 0);
+    const utcWindow = localYear(2026, 0);
     expect(episodesIn("e2e_ava")).toHaveLength(230);
     expect(episodesIn("e2e_ava", utcWindow)).toHaveLength(231);
   });
 
-  it("gives ava a non-thin 2024 and a thin 2023", () => {
-    expect(payloadFor("e2e_ava", 2024)).toMatchObject({ thin: false, finished: { films: 8 } });
-    expect(payloadFor("e2e_ava", 2023)).toMatchObject({ thin: true, headline: { episodes: 6, titlesCompleted: 2 } });
+  it("gives ava a non-thin 2025 and a thin 2024", () => {
+    expect(payloadFor("e2e_ava", 2025)).toMatchObject({ thin: false, finished: { films: 8 } });
+    expect(payloadFor("e2e_ava", 2024)).toMatchObject({ thin: true, headline: { episodes: 6, titlesCompleted: 2 } });
   });
 
-  it("leaves Hacks and Station Eleven to ava alone, and she watched the unknown-runtime episodes in 2025", () => {
+  it("leaves Hacks and Station Eleven to ava alone, and she watched the unknown-runtime episodes in 2026", () => {
     const avaEpisodes = new Set(episodesIn("e2e_ava").map((row) => `${row.tmdbId}:${row.seasonNumber}:${row.episodeNumber}`));
     for (const { key, season, episode } of UNKNOWN_RUNTIME_EPISODES) {
       expect(avaEpisodes.has(`${idOf(key)}:${season}:${episode}`)).toBe(true);
@@ -438,8 +438,8 @@ describe("the cast", () => {
 
   it("makes bo out-watch ava with the same top show, and overlap her as designed", () => {
     expect(episodesIn("e2e_bo").length).toBeGreaterThan(230);
-    expect(payloadFor("e2e_bo", 2025).topShow?.title).toBe("The Bear");
-    expect(payloadFor("e2e_cy", 2025).topShow?.title).toBe("The Bear");
+    expect(payloadFor("e2e_bo", 2026).topShow?.title).toBe("The Bear");
+    expect(payloadFor("e2e_cy", 2026).topShow?.title).toBe("The Bear");
 
     const avaCompleted = keysWhere("e2e_ava", "completed", avaWindow);
     const boCompleted = keysWhere("e2e_bo", "completed", avaWindow);
@@ -457,7 +457,7 @@ describe("the cast", () => {
       const count = episodesIn(username).length;
       expect(count, username).toBeGreaterThanOrEqual(40);
       expect(count, username).toBeLessThanOrEqual(230);
-      expect(payloadFor(username, 2025).topShow?.title, username).not.toBe("The Bear");
+      expect(payloadFor(username, 2026).topShow?.title, username).not.toBe("The Bear");
     }
     expect(episodesIn("e2e_jon")).toHaveLength(0);
     expect(rowsOf("e2e_jon").episodes.length).toBeGreaterThan(0);
@@ -478,31 +478,31 @@ describe("the cast", () => {
   });
 
   it("covers the edge accounts: thin tia, empty neo, batch-only bat, films-only flo", () => {
-    expect(payloadFor("e2e_tia", 2025)).toMatchObject({ thin: true, headline: { episodes: 7, titlesCompleted: 2 } });
-    expect(payloadFor("e2e_tia", 2024).thin).toBe(false);
+    expect(payloadFor("e2e_tia", 2026)).toMatchObject({ thin: true, headline: { episodes: 7, titlesCompleted: 2 } });
+    expect(payloadFor("e2e_tia", 2025).thin).toBe(false);
 
     const neo = rowsOf("e2e_neo");
     expect(neo.episodes).toHaveLength(0);
-    expect(neo.statuses.every((row) => row.createdAt >= new Date("2026-05-01T00:00:00Z"))).toBe(true);
+    expect(neo.statuses.every((row) => row.createdAt >= new Date("2027-05-01T00:00:00Z"))).toBe(true);
 
-    const bat = payloadFor("e2e_bat", 2025);
+    const bat = payloadFor("e2e_bat", 2026);
     expect(bat.headline.episodes).toBe(220);
     expect(bat.soloTickTotal).toBe(0);
     expect(bat.bigDay?.timeline).toBeNull();
     expect(bat.rhythm.lateShare).toBeNull();
 
-    const flo = payloadFor("e2e_flo_watches_only_films_and_has_a_long_name", 2025);
+    const flo = payloadFor("e2e_flo_watches_only_films_and_has_a_long_name", 2026);
     expect(flo.headline.episodes).toBe(0);
     expect(flo.finished).toEqual({ films: 28, shows: 0, total: 28 });
     expect(flo.topShow).toBeNull();
   });
 
-  it("gives every percentile-cohort member a non-thin 2025 and no lists", () => {
+  it("gives every percentile-cohort member a non-thin 2026 and no lists", () => {
     const pops = PERSONAS.filter((p) => p.username.startsWith("e2e_pop"));
     expect(pops).toHaveLength(12);
     for (const pop of pops) {
       expect(pop.lists, pop.username).toBeUndefined();
-      expect(payloadFor(pop.username, 2025).thin, pop.username).toBe(false);
+      expect(payloadFor(pop.username, 2026).thin, pop.username).toBe(false);
     }
   });
 });

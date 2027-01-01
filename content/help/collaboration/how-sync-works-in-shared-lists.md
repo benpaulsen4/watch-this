@@ -2,10 +2,10 @@
 title: How Sync Works in Shared Lists
 description: Learn what “Sync watch status & TV schedules” does (and what it doesn’t).
 order: 3
-lastUpdated: 2026-02-04
+lastUpdated: 2026-12-31
 ---
 
-Shared lists always share the list’s items. Syncing is an optional, separate feature that can also synchronize watch progress and TV scheduling across collaborators.
+Shared lists always share the list’s items. Syncing is an optional, separate feature that can also synchronize watch progress and TV scheduling between the people on the list.
 
 ## Two Types of “Sharing”
 
@@ -15,8 +15,8 @@ When someone adds or removes a title in a shared list, the list contents are upd
 
 Permissions still apply:
 
-- **Collaborators** can edit list items.
-- **Viewers** are read-only.
+- People who **Can edit** can add and remove items.
+- People who **Can view** can’t change the list.
 
 Read: [Manage Collaborator Permissions](/help/collaboration/manage-collaborator-permissions).
 
@@ -32,6 +32,12 @@ When enabled, WatchThis syncs progress for titles that are in that specific list
 - Episode watched/unwatched progress for TV
 - Weekly schedule selections for TV
 
+## Whose Changes Are Synced
+
+Changes made by the owner, or by someone who **Can edit**, are copied to everyone else on the list.
+
+People who **Can view** receive those changes, but their own changes are not copied to anyone.
+
 ## What Sync Is Scoped To
 
 Sync applies only to titles that are included in the shared list with syncing enabled.
@@ -42,7 +48,7 @@ Sync applies only to titles that are included in the shared list with syncing en
 ## What to Expect in Practice
 
 - Sync is designed for “watch together” lists where everyone wants the same progress.
-- Updates are not instant messages; collaborators may need to refresh or revisit a page to see changes reflected in their UI.
+- Updates are not instant messages; other people may need to refresh or revisit a page to see changes reflected in their UI.
 
 ## Related Articles
 

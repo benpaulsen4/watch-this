@@ -302,6 +302,22 @@ describe("cache-utils", () => {
       }
     });
 
+    it("getAllCachedContent skips the status lookup without a user", async () => {
+      const { enrichAllWithContentStatus } = await import(
+        "../content-status/service"
+      );
+      vi.mocked(enrichAllWithContentStatus).mockClear();
+      anyDb.__setMockResults([[cacheRow()]]);
+
+      const [item] = await getAllCachedContent(
+        [{ tmdbId: 501, contentType: "movie" }],
+        null,
+      );
+
+      expect(item).toMatchObject({ watchStatus: null, statusUpdatedAt: null });
+      expect(enrichAllWithContentStatus).not.toHaveBeenCalled();
+    });
+
     it("never issues an unprojected select() against tmdb_cache", async () => {
       anyDb.__setMockResults([[cacheRow()]]);
       await getCachedContent(501, "movie", "user-1");
@@ -311,6 +327,80 @@ describe("cache-utils", () => {
       for (const call of (db.select as any).mock.calls) {
         expect(call[0]).toBeDefined();
       }
+    });
+  });
+
+  describe("getAllCachedContent with expired rows", () => {
+    const expired = (tmdbId: number) =>
+      cacheRow({
+        id: `cache-${tmdbId}`,
+        tmdbId,
+        title: `Old ${tmdbId}`,
+        updatedAt: new Date(0),
+      });
+    const asMovie = ({ tmdbId }: { tmdbId: number }) => ({
+      tmdbId,
+      contentType: "movie" as const,
+    });
+
+    it("keeps the old row when its refresh fails", async () => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      const rows = [expired(1), expired(2), expired(3)];
+      vi.mocked(tmdbClient.getExtendedMovieDetails).mockImplementation(
+        async (id) => {
+          if (id === 2) throw new Error("TMDB is down");
+          return movieDetails("2024-05-17") as never;
+        },
+      );
+      anyDb.__setMockResults([
+        rows,
+        [{ ...rows[0], title: "New 1" }],
+        [{ ...rows[2], title: "New 3" }],
+      ]);
+
+      const items = await getAllCachedContent(rows.map(asMovie), null);
+
+      expect(items.map(({ title }) => title)).toEqual([
+        "New 1",
+        "Old 2",
+        "New 3",
+      ]);
+      expect(logged).toHaveBeenCalledTimes(1);
+      logged.mockRestore();
+    });
+
+    it("refreshes at most 10 at a time", async () => {
+      const rows = Array.from({ length: 25 }, (_, i) => expired(i + 1));
+      let inFlight = 0;
+      let peak = 0;
+      vi.mocked(tmdbClient.getExtendedMovieDetails).mockImplementation(
+        async () => {
+          peak = Math.max(peak, ++inFlight);
+          await new Promise((resolve) => setTimeout(resolve));
+          inFlight--;
+          return movieDetails("2024-05-17") as never;
+        },
+      );
+      anyDb.__setMockResults([rows, ...rows.map((row) => [row])]);
+
+      const items = await getAllCachedContent(rows.map(asMovie), null);
+
+      expect(tmdbClient.getExtendedMovieDetails).toHaveBeenCalledTimes(25);
+      expect(peak).toBe(10);
+      expect(items.map(({ tmdbId }) => tmdbId)).toEqual(
+        rows.map(({ tmdbId }) => tmdbId),
+      );
+    });
+
+    it("still fails for a title that was never cached", async () => {
+      vi.mocked(tmdbClient.getExtendedMovieDetails).mockRejectedValue(
+        new Error("TMDB is down"),
+      );
+      anyDb.__setMockResults([[]]);
+
+      await expect(
+        getAllCachedContent([asMovie({ tmdbId: 1 })], null),
+      ).rejects.toThrow("TMDB is down");
     });
   });
 });

@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 import { beforeEach,describe, expect, it, vi } from "vitest";
 
-import { useUser } from "../providers/AuthProvider";
 import ListHeader from "./ListHeader";
 
 // Mock hooks
@@ -11,24 +10,23 @@ vi.mock("next/navigation", () => ({
   useRouter: vi.fn(),
 }));
 
-vi.mock("../providers/AuthProvider", () => ({
-  useUser: vi.fn(),
-}));
-
 // Mock modals
-vi.mock("./CollaborationModal", () => ({
-  default: ({ isOpen, onClose }: any) =>
+vi.mock("./share/ShareListModal", () => ({
+  ShareListModal: ({ isOpen, onPublicChange, onMembersChange, onLeft }: any) =>
     isOpen ? (
-      <div data-testid="collab-modal">
-        <button onClick={onClose}>Close</button>
+      <div data-testid="share-modal">
+        <button onClick={() => onPublicChange(false)}>Make private</button>
+        <button onClick={onMembersChange}>Someone joined</button>
+        <button onClick={onLeft}>Leave</button>
       </div>
     ) : null,
 }));
 
 vi.mock("./ListSettingsModal", () => ({
-  default: ({ isOpen, onClose, onListUpdate, onListDelete }: any) =>
+  default: ({ isOpen, isOwner, onClose, onListUpdate, onListDelete }: any) =>
     isOpen ? (
       <div data-testid="settings-modal">
+        {isOwner && <p>Owner controls</p>}
         <button onClick={onClose}>Close</button>
         <button onClick={() => onListUpdate({ name: "Updated Name" })}>
           Update
@@ -50,10 +48,10 @@ function hideLabelsBelowSmBreakpoint() {
 }
 
 describe("ListHeader", () => {
-  const mockRouter = { push: vi.fn(), refresh: vi.fn() };
-  const mockUser = { id: "user-1", username: "me" };
+  const mockRouter = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 
   const initialList = {
+    access: "owner",
     id: "list-1",
     name: "My List",
     description: "Desc",
@@ -73,7 +71,6 @@ describe("ListHeader", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (useRouter as any).mockReturnValue(mockRouter);
-    (useUser as any).mockReturnValue(mockUser);
   });
 
   it("renders list details correctly", () => {
@@ -101,14 +98,42 @@ describe("ListHeader", () => {
     expect(screen.getByText("1 item")).toBeInTheDocument();
   });
 
-  it("opens collaboration modal on share click", async () => {
+  it("shows a change to the public link straight away", async () => {
+    render(<ListHeader initialList={initialList as any} />);
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    await userEvent.click(screen.getByRole("button", { name: "Make private" }));
+
+    expect(screen.getByText("Private")).toBeInTheDocument();
+    expect(mockRouter.refresh).toHaveBeenCalled();
+  });
+
+  it("counts people again after someone joins", async () => {
+    const { rerender } = render(<ListHeader initialList={initialList as any} />);
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    await userEvent.click(screen.getByRole("button", { name: "Someone joined" }));
+    expect(mockRouter.refresh).toHaveBeenCalled();
+
+    rerender(
+      <ListHeader initialList={{ ...initialList, collaborators: 3 } as any} />,
+    );
+    expect(screen.getByText("3 collaborators")).toBeInTheDocument();
+  });
+
+  it("goes to My Lists after leaving", async () => {
+    render(<ListHeader initialList={initialList as any} />);
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    await userEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(mockRouter.replace).toHaveBeenCalledWith("/lists");
+  });
+
+  it("opens the Share dialog", async () => {
     const user = userEvent.setup();
     render(<ListHeader initialList={initialList as any} />);
 
     const shareBtn = screen.getByRole("button", { name: /share/i });
     await user.click(shareBtn);
 
-    expect(screen.getByTestId("collab-modal")).toBeInTheDocument();
+    expect(screen.getByTestId("share-modal")).toBeInTheDocument();
   });
 
   it("opens settings modal on settings click", async () => {
@@ -119,6 +144,52 @@ describe("ListHeader", () => {
     await user.click(settingsBtn);
 
     expect(screen.getByTestId("settings-modal")).toBeInTheDocument();
+    expect(screen.getByText("Owner controls")).toBeInTheDocument();
+  });
+
+  it("gives someone who can only view no owner controls or Add Content", async () => {
+    const user = userEvent.setup();
+    render(
+      <ListHeader initialList={{ ...initialList, access: "viewer" } as any} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /settings/i }));
+
+    expect(screen.queryByText("Owner controls")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add Content" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("gives a collaborator Add Content but no owner controls", async () => {
+    const user = userEvent.setup();
+    render(
+      <ListHeader
+        initialList={{ ...initialList, access: "collaborator" } as any}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Add Content" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /settings/i }));
+    expect(screen.queryByText("Owner controls")).not.toBeInTheDocument();
+  });
+
+  it("follows a change of access after a refresh", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ListHeader initialList={initialList as any} />);
+    await user.click(screen.getByRole("button", { name: /settings/i }));
+    expect(screen.getByText("Owner controls")).toBeInTheDocument();
+
+    rerender(
+      <ListHeader initialList={{ ...initialList, access: "viewer" } as any} />,
+    );
+
+    expect(screen.queryByText("Owner controls")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add Content" }),
+    ).not.toBeInTheDocument();
   });
 
   it("navigates to search on add content click", async () => {
@@ -175,6 +246,6 @@ describe("ListHeader", () => {
     // Trigger delete
     await user.click(screen.getByRole("button", { name: /delete/i }));
 
-    expect(mockRouter.push).toHaveBeenCalledWith("/lists");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/lists");
   });
 });

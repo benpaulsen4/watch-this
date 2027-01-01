@@ -46,9 +46,13 @@ pnpm test:db
 
 Migrations are applied first. Each test empties its tables, so the run refuses any database that is not local with a name ending in `_test`.
 
+## End-to-End (List Sharing)
+
+`pnpm e2e:sharing` runs a Playwright test of invite links, the public link and leaving a list, against the same kind of throwaway server and database as the suite below. See [e2e/list-sharing/](../../e2e/list-sharing/README.md).
+
 ## End-to-End (Series Finale)
 
-Series Finale has a Playwright suite in [e2e/series-finale/](../../e2e/series-finale/README.md). It is the only end-to-end suite in the repo. It runs a **production build** on port 3100 against a **throwaway Postgres 17 container** (podman, `127.0.0.1:5433/watchthis_e2e`), and refuses to run if `DATABASE_URL` points anywhere else.
+Series Finale has a Playwright suite in [e2e/series-finale/](../../e2e/series-finale/README.md). It runs a **production build** on port 3100 against a **throwaway Postgres 17 container** (podman, `127.0.0.1:5433/watchthis_e2e`), and refuses to run if `DATABASE_URL` points anywhere else.
 
 What it covers:
 

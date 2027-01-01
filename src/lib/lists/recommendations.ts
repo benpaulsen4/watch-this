@@ -18,6 +18,7 @@ import {
   ListType,
   tmdbCache,
 } from "../db";
+import { isMemberList } from "./access";
 import { getList } from "./service";
 
 const TYPES_IN_LIST: Record<string, ContentTypeEnum[]> = {
@@ -85,9 +86,12 @@ async function fetchCacheRowsByIds(
     .where(or(...conditions));
 }
 
+/** Members only, so a visitor to a public list cannot set off the TMDB work. */
 export async function getListRecommendations(userId: string, listId: string) {
   const list = await getList(userId, listId);
-  if (list === "notFound") return "notFound" as const;
+  if (list === "notFound" || !isMemberList(list)) {
+    return "notFound" as const;
+  }
 
   const [itemAgg] = await db
     .select({

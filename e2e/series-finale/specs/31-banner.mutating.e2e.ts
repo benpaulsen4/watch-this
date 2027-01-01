@@ -21,16 +21,16 @@ import { test } from "../support/test";
 //     it away (dismissed_at, as Not now);
 //   - ava: reaching the story's summary card puts it away (story_completed_at).
 //
-// The seeder marks ava's and bo's 2025 stories gone through, which is already
+// The seeder marks ava's and bo's 2026 stories gone through, which is already
 // "seen" -- so each test first puts its banner back (`putBannerBack`) and the
 // last restores the seeded completions.
 
 const AVA = "e2e_ava";
 const BO = "e2e_bo";
 
-const DISMISS_PATH = "/api/series-finale/2025/dismiss";
+const DISMISS_PATH = "/api/series-finale/2026/dismiss";
 const DISMISS_ROUTE = `**${DISMISS_PATH}`;
-const COMPLETE_PATH = "/api/series-finale/2025/story-complete";
+const COMPLETE_PATH = "/api/series-finale/2026/story-complete";
 const POST_DELAY_MS = 1_500;
 const OPTIMISTIC_BUDGET_MS = 300;
 
@@ -48,12 +48,12 @@ async function openDashboardWithBanner(page: Page, id: string, username: string)
   if (!shown) throw new Error(`${username}'s banner never appeared; nothing to put away`);
 }
 
-/** `username`'s 2025 row: its two "seen" columns, or null if there is no row. */
+/** `username`'s 2026 row: its two "seen" columns, or null if there is no row. */
 function seen(username: string): { dismissed: boolean; storyCompleted: boolean } | null {
   const raw = psql(
     `select (s.dismissed_at is not null)::text || ',' || (s.story_completed_at is not null)::text
      from series_finale s join users u on u.id = s.user_id
-     where u.username = :'u' and s.period_label = '2025';`,
+     where u.username = :'u' and s.period_label = '2026';`,
     { u: username },
   );
   if (raw === "") return null;
@@ -61,11 +61,11 @@ function seen(username: string): { dismissed: boolean; storyCompleted: boolean }
   return { dismissed: dismissed === "true", storyCompleted: storyCompleted === "true" };
 }
 
-/** Clears both "seen" columns of `username`'s 2025 row, so the banner shows again. */
+/** Clears both "seen" columns of `username`'s 2026 row, so the banner shows again. */
 function putBannerBack(username: string): void {
   psql(
     `update series_finale s set dismissed_at = null, story_completed_at = null
-     from users u where u.id = s.user_id and u.username = :'u' and s.period_label = '2025';`,
+     from users u where u.id = s.user_id and u.username = :'u' and s.period_label = '2026';`,
     { u: username },
   );
 }
@@ -130,7 +130,7 @@ test.describe("ava dismisses the banner", () => {
     const response = await posted;
     check("dismiss-post-status", "the dismiss POST answers 200", 200, response.status());
     await page.unroute(DISMISS_ROUTE);
-    check("dismiss-db-ava", "ava's 2025 snapshot has dismissed_at set", true, seen(AVA)?.dismissed ?? null);
+    check("dismiss-db-ava", "ava's 2026 snapshot has dismissed_at set", true, seen(AVA)?.dismissed ?? null);
 
     const listed = listResponse(page);
     await page.reload();
@@ -139,7 +139,7 @@ test.describe("ava dismisses the banner", () => {
     check("dismiss-reload-gone", "after a reload the banner is still gone", 0, await page.getByText(BANNER_READY).count());
     check(
       "dismiss-no-older-year",
-      "no banner for 2024 (or any older year) takes its place",
+      "no banner for 2025 (or any older year) takes its place",
       0,
       await page.getByText(/Your \d{4} Series Finale is ready/).count(),
     );
@@ -172,7 +172,7 @@ test.describe("bo's dismissal fails", () => {
     } finally {
       await page.unroute(DISMISS_ROUTE);
     }
-    check("dismiss-failed-db-bo", "bo's 2025 snapshot is left undismissed", false, seen(BO)?.dismissed ?? null);
+    check("dismiss-failed-db-bo", "bo's 2026 snapshot is left undismissed", false, seen(BO)?.dismissed ?? null);
   });
 });
 
@@ -184,7 +184,7 @@ test.describe("seeing the year puts the banner away (ava)", () => {
     // mutating specs and a re-read of the evidence expect.
     psql(
       `update series_finale s set story_completed_at = coalesce(s.story_completed_at, now())
-       from users u where u.id = s.user_id and u.username in (:'a', :'b') and s.period_label = '2025';`,
+       from users u where u.id = s.user_id and u.username in (:'a', :'b') and s.period_label = '2026';`,
       { a: AVA, b: BO },
     );
   });
@@ -195,7 +195,7 @@ test.describe("seeing the year puts the banner away (ava)", () => {
     const posts = recordPosts(page, DISMISS_PATH);
 
     // Opened, read from the top, left: a misclick keeps its banner.
-    const opened = await openRecap(page, "2025");
+    const opened = await openRecap(page, "2026");
     check("banner-recap-foot-recap-opened", "the banner's year opens as the recap on desktop", true, opened);
     await page.waitForTimeout(1_500);
     check(
@@ -206,7 +206,7 @@ test.describe("seeing the year puts the banner away (ava)", () => {
     );
 
     // Read to the end.
-    await openRecap(page, "2025");
+    await openRecap(page, "2026");
     const answered = page
       .waitForResponse((r) => new URL(r.url()).pathname === DISMISS_PATH && r.request().method() === "POST", { timeout: 10_000 })
       .catch(() => null);
@@ -224,7 +224,7 @@ test.describe("seeing the year puts the banner away (ava)", () => {
     check("banner-recap-foot-once", "reaching the foot again in the same visit posts nothing more", 1, posts.length);
     check(
       "banner-recap-foot-db",
-      "ava's 2025 row is dismissed (as Not now would), the story untouched",
+      "ava's 2026 row is dismissed (as Not now would), the story untouched",
       { dismissed: true, storyCompleted: false },
       seen(AVA),
     );
@@ -236,8 +236,8 @@ test.describe("seeing the year puts the banner away (ava)", () => {
     putBannerBack(AVA);
     await openDashboardWithBanner(page, "banner-story-end-before", AVA);
 
-    const opened = await openStory(page, "2025");
-    check("banner-story-end-story-opened", "ava's 2025 story opens", true, opened);
+    const opened = await openStory(page, "2026");
+    check("banner-story-end-story-opened", "ava's 2026 story opens", true, opened);
     const completed = page
       .waitForResponse((r) => new URL(r.url()).pathname === COMPLETE_PATH && r.request().method() === "POST", { timeout: 10_000 })
       .catch(() => null);
@@ -247,7 +247,7 @@ test.describe("seeing the year puts the banner away (ava)", () => {
     check("banner-story-end-posted", "the summary card posts the story's completion, answered 200", 200, response?.status() ?? null);
     check(
       "banner-story-end-db",
-      "ava's 2025 row has its story gone through and is not dismissed: the story alone puts the banner away",
+      "ava's 2026 row has its story gone through and is not dismissed: the story alone puts the banner away",
       { dismissed: false, storyCompleted: true },
       seen(AVA),
     );

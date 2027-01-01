@@ -69,6 +69,21 @@ describe("useBackToClose", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])(
+    "still removes its entry after a refresh has replaced the state (Strict Mode: %s)",
+    async (reactStrictMode) => {
+      const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+      const { rerender } = renderHook(
+        ({ open }) => useBackToClose(open, vi.fn()),
+        { initialProps: { open: true }, reactStrictMode },
+      );
+      window.history.replaceState({ refreshed: true }, "");
+      rerender({ open: false });
+      await Promise.resolve();
+      expect(back).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("does not go back when another entry was pushed after it", async () => {
     const back = vi.spyOn(window.history, "back");
     const { rerender } = renderHook(
@@ -93,6 +108,23 @@ describe("useBackToClose", () => {
 
     await waitFor(() => expect(closeUpper).toHaveBeenCalledTimes(1));
     expect(closeLower).not.toHaveBeenCalled();
+  });
+
+  it("removes the lower modal's entry after going back from the upper", async () => {
+    const closeUpper = vi.fn(() => upper.rerender({ open: false }));
+    const lower = renderHook(({ open }) => useBackToClose(open, vi.fn()), {
+      initialProps: { open: true },
+    });
+    const upper = renderHook(({ open }) => useBackToClose(open, closeUpper), {
+      initialProps: { open: true },
+    });
+    window.history.back();
+    await waitFor(() => expect(closeUpper).toHaveBeenCalled());
+
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    lower.rerender({ open: false });
+    await Promise.resolve();
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it("restores its entry when the close is declined", async () => {

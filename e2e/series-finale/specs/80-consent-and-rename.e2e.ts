@@ -19,7 +19,7 @@ import { test } from "../support/test";
 // them (desktop-mutating only; the steps run in order and build on each
 // other). Every sign-in goes through the UI with signInAs.
 //   1. cy turns "Include me in crew comparisons" off; it stays off.
-//   2. ava's 2025 recap no longer shows cy -- crew, compare, "Also number one
+//   2. ava's 2026 recap no longer shows cy -- crew, compare, "Also number one
 //      for" -- although her STORED snapshot still names cy: consent is
 //      applied on read (service.ts withholdWithdrawnCollaborators).
 //   3. bo renames himself e2e_bo_renamed through the profile.
@@ -32,7 +32,7 @@ const AVA = "e2e_ava";
 const BO = "e2e_bo";
 const CY = "e2e_cy";
 const BO_RENAMED = "e2e_bo_renamed";
-const YEAR = "2025";
+const YEAR = "2026";
 const CREW_SHOWN = 5; // the story crew card's rows (StoryCard.tsx CREW_SHOWN)
 
 // The tests run in file order (one worker). Not `serial` mode: that would
@@ -45,7 +45,7 @@ interface StoredNames {
   alsoTopFor: string[];
 }
 
-/** The usernames frozen in `username`'s stored 2025 payload; null when no snapshot is stored. */
+/** The usernames frozen in `username`'s stored 2026 payload; null when no snapshot is stored. */
 function storedNames(username: string): StoredNames | null {
   const raw = psql(
     `select json_build_object(
@@ -76,11 +76,11 @@ function expectedForAva(boName: string) {
   return { oracle, crew, peers, alsoTopFor };
 }
 
-/** Opens ava's 2025 recap; logs whether it rendered, and stops the test if it did not. */
+/** Opens ava's 2026 recap; logs whether it rendered, and stops the test if it did not. */
 async function openAvaRecap(page: Page, id: string): Promise<void> {
   const rendered = await openRecap(page, YEAR);
-  check(id, "ava's 2025 recap renders", true, rendered);
-  if (!rendered) throw new Error("ava's 2025 recap did not render; nothing else can be checked");
+  check(id, "ava's 2026 recap renders", true, rendered);
+  if (!rendered) throw new Error("ava's 2026 recap did not render; nothing else can be checked");
 }
 
 /** The page's visible text, whitespace collapsed. */
@@ -95,12 +95,12 @@ async function recapCrew(page: Page) {
 
 const shownAs = (username: string) => (username === AVA ? "you" : username);
 
-test("before: ava's stored 2025 snapshot names cy and bo", async ({ page }) => {
+test("before: ava's stored 2026 snapshot names cy and bo", async ({ page }) => {
   await signInAs(page, AVA);
   // Opening the recap generates the snapshot if no earlier spec has.
   await openAvaRecap(page, "consent-before-ava-recap");
   const stored = storedNames(AVA);
-  check("consent-before-stored-cy", "ava's stored 2025 crew, compare and 'also number one for' all name cy", { crew: true, compare: true, alsoTopFor: true }, {
+  check("consent-before-stored-cy", "ava's stored 2026 crew, compare and 'also number one for' all name cy", { crew: true, compare: true, alsoTopFor: true }, {
     crew: stored?.crew.includes(CY) ?? null,
     compare: stored?.compare.includes(CY) ?? null,
     alsoTopFor: stored?.alsoTopFor.includes(CY) ?? null,
@@ -176,13 +176,13 @@ test("ava's recap withholds cy on read; her stored snapshot is untouched", async
   const stored = storedNames(AVA);
   check(
     "consent-after-stored-still-names-cy",
-    "ava's STORED 2025 payload still names cy in crew, compare and alsoTopFor (consent is applied on read, not written back)",
+    "ava's STORED 2026 payload still names cy in crew, compare and alsoTopFor (consent is applied on read, not written back)",
     { crew: true, compare: true, alsoTopFor: true },
     { crew: stored?.crew.includes(CY) ?? null, compare: stored?.compare.includes(CY) ?? null, alsoTopFor: stored?.alsoTopFor.includes(CY) ?? null },
   );
 
-  await shotElement(recapSection(page, "crew"), "recap/ava-2025-after-cy-optout/crew");
-  await shotElement(recapSection(page, "compare"), "recap/ava-2025-after-cy-optout/compare");
+  await shotElement(recapSection(page, "crew"), "recap/ava-2026-after-cy-optout/crew");
+  await shotElement(recapSection(page, "compare"), "recap/ava-2026-after-cy-optout/compare");
 });
 
 test("bo renames himself e2e_bo_renamed through the profile", async ({ page }) => {
@@ -212,7 +212,7 @@ test("bo renames himself e2e_bo_renamed through the profile", async ({ page }) =
 
   const card = await page.request.get(`/api/series-finale/${YEAR}/card`);
   const bytes = await card.body();
-  check("rename-bo-card", "bo's 2025 card answers 200 with a 1080x1350 PNG", { status: 200, size: CARD_SIZE }, { status: card.status(), size: pngSize(bytes) });
+  check("rename-bo-card", "bo's 2026 card answers 200 with a 1080x1350 PNG", { status: 200, size: CARD_SIZE }, { status: card.status(), size: pngSize(bytes) });
   mkdirSync(CARDS_DIR, { recursive: true });
   writeFileSync(join(CARDS_DIR, `bo-${YEAR}-renamed.png`), bytes);
   const before = join(CARDS_DIR, `bo-${YEAR}.png`);
@@ -253,14 +253,14 @@ test("ava's recap and story show bo under his new name", async ({ page }) => {
     await textOf(recapSection(page, "top-show").getByText(/^Also number one for /)),
   );
   check("rename-recap-no-old-name", "the old name e2e_bo appears nowhere on the page (only e2e_bo_renamed)", [], (await visibleText(page)).match(/e2e_bo(?!_renamed)/g) ?? []);
-  await shotElement(recapSection(page, "crew"), "recap/ava-2025-after-rename/crew");
-  await shotElement(recapSection(page, "compare"), "recap/ava-2025-after-rename/compare");
-  await shotElement(recapSection(page, "top-show"), "recap/ava-2025-after-rename/top-show");
+  await shotElement(recapSection(page, "crew"), "recap/ava-2026-after-rename/crew");
+  await shotElement(recapSection(page, "compare"), "recap/ava-2026-after-rename/compare");
+  await shotElement(recapSection(page, "top-show"), "recap/ava-2026-after-rename/top-show");
 
   // The story: top show, crew and compare cards.
   const opened = await openStory(page, YEAR);
-  check("rename-story-rendered", "ava's 2025 story renders", true, opened);
-  if (!opened) throw new Error("ava's 2025 story did not render");
+  check("rename-story-rendered", "ava's 2026 story renders", true, opened);
+  if (!opened) throw new Error("ava's 2026 story did not render");
 
   check("rename-story-top-show-reached", "ArrowRight reaches the top show card", true, await goToCard(page, "topShow"));
   const others = expected.alsoTopFor.length;
@@ -270,7 +270,7 @@ test("ava's recap and story show bo under his new name", async ({ page }) => {
     `${alsoTopForLine(expected.alsoTopFor) ?? ""} You ${words(others + 1)} need new material.`,
     await textOf(storyCard(page).getByText(/^Also number one for /)),
   );
-  await shot(page, "story/ava-2025-after-rename/top-show");
+  await shot(page, "story/ava-2026-after-rename/top-show");
 
   check("rename-story-crew-reached", "ArrowRight reaches the crew card", true, await goToCard(page, "crew"));
   const top = expected.crew.slice(0, CREW_SHOWN);
@@ -287,7 +287,7 @@ test("ava's recap and story show bo under his new name", async ({ page }) => {
     `And ${words(unshown)} more.`,
     await textOf(storyCard(page).getByText(/^And [\w-]+ more\.$/)),
   );
-  await shot(page, "story/ava-2025-after-rename/crew");
+  await shot(page, "story/ava-2026-after-rename/crew");
 
   check("rename-story-compare-reached", "ArrowRight reaches the compare card", true, await goToCard(page, "compare"));
   const swaps = storyCard(page).getByText("Swap in", { exact: true }).locator("xpath=..").getByRole("button");
@@ -301,7 +301,7 @@ test("ava's recap and story show bo under his new name", async ({ page }) => {
     },
   );
   check("rename-story-compare-card", "still on the compare card", "compare", (await cardState(page)).id);
-  await shot(page, "story/ava-2025-after-rename/compare", { fullPage: true });
+  await shot(page, "story/ava-2026-after-rename/compare", { fullPage: true });
 });
 
 test("privacy: ava's card is unchanged by cy's opt-out and bo's rename", async ({ page }) => {
@@ -328,7 +328,7 @@ test("privacy: ava's card is unchanged by cy's opt-out and bo's rename", async (
     : await compareCardPngsOutsidePosterBox(page, bytes, beforeBytes);
   check(
     "privacy-ava-card-unchanged",
-    `after e2e_cy opted out and e2e_bo renamed himself, ava's 2025 card matches cards/ava-${YEAR}.png from before everywhere outside the live poster's box`,
+    `after e2e_cy opted out and e2e_bo renamed himself, ava's 2026 card matches cards/ava-${YEAR}.png from before everywhere outside the live poster's box`,
     { status: 200, sameSize: true, outsideIdentical: true },
     { status: card.status(), sameSize: comparison.sameSize, outsideIdentical: comparison.outsideIdentical },
   );

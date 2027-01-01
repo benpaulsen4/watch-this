@@ -2,7 +2,7 @@
 title: "Create an Account with Passkeys (No Passwords)"
 description: Create your WatchThis account using a passkey instead of a password.
 order: 2
-lastUpdated: 2026-02-04
+lastUpdated: 2026-12-31
 ---
 
 WatchThis uses passkeys, so you don’t need to create or remember a password. A passkey is stored by your device (and can sync across your devices using iCloud Keychain, Google Password Manager, Windows Hello, etc.).
@@ -20,7 +20,19 @@ WatchThis uses passkeys, so you don’t need to create or remember a password. A
 4. Click **Create Account with Passkey**.
 5. When your device prompts you, approve the passkey creation (Face ID/Touch ID/Windows Hello/Android lock screen).
 
-![Create Account with Passkey Dialog](/help/getting-started/create-account.png)
+![Create Account form with a username and a passkey button](/help/getting-started/create-account.png)
+
+## If Someone Sent You an Invite Link
+
+You can create your account from the invite itself.
+
+1. Open the invite link.
+2. Click **Create Account to Join**.
+3. Enter a **Username**.
+4. Click **Create Account with Passkey** and approve the prompt.
+5. You return to the invite. Click **Join List**.
+
+Creating the account does not add you to the list until you click **Join List**.
 
 ## What Happens Next
 

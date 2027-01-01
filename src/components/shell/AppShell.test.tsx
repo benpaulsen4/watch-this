@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "@/components/providers/AuthProvider";
 
 import { AppShell } from "./AppShell";
+import { NavSelection } from "./NavSelection";
 
 vi.mock("next/navigation", () => ({
   usePathname: vi.fn(),
@@ -89,17 +90,21 @@ describe("AppShell", () => {
     );
   });
 
-  it("can be told to mark nothing", () => {
+  it("lets a page mark nothing, only while it is shown", () => {
     at("/lists/abc");
-    render(
-      <AppShell user={alice} selected={null}>
-        Page
+    const { rerender } = render(
+      <AppShell user={alice}>
+        <NavSelection selected={null} />
       </AppShell>,
     );
-
     expect(
       screen.queryByRole("link", { current: "page" }),
     ).not.toBeInTheDocument();
+
+    rerender(<AppShell user={alice}>Another list</AppShell>);
+    expect(
+      screen.getAllByRole("link", { current: "page" })[0],
+    ).toHaveAccessibleName("Lists");
   });
 
   it("shows a renamed user without a reload", () => {

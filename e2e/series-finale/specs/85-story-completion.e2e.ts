@@ -14,17 +14,17 @@ import { test } from "../support/test";
 // gone through on the account -- POST .../story-complete, stored as
 // series_finale.story_completed_at -- and from then on the phone's recap
 // route shows the recap instead of handing on to the story, and Close goes to
-// it. e2e_cy's 2025 is the one recap the seeder leaves unmarked (seed.ts
+// it. e2e_cy's 2026 is the one recap the seeder leaves unmarked (seed.ts
 // STORY_COMPLETED); 52-story-gate saw it gated, read-only, before this.
 //
 // A phone in desktop-mutating: this file emulates the phone project's device
 // (Pixel 7 at 390 x 844, DPR 2, touch) rather than adding a phone-mutating
 // project, so run.ts's two invocations (read-only projects, then
 // desktop-mutating alone) and the report's project list stay as they are.
-// Leaves cy's 2025 marked: re-running needs a fresh database (pnpm e2e:all).
+// Leaves cy's 2026 marked: re-running needs a fresh database (pnpm e2e:all).
 
 const CY = "e2e_cy";
-const YEAR = "2025";
+const YEAR = "2026";
 const RECAP_PATH = `/series-finale/${YEAR}`;
 const STORY_PATH = `${RECAP_PATH}/story`;
 const COMPLETE_PATH = `/api/series-finale/${YEAR}/story-complete`;
@@ -34,7 +34,7 @@ const COMPLETE_PATH = `/api/series-finale/${YEAR}/story-complete`;
 const { defaultBrowserType: _browser, ...pixel7 } = devices["Pixel 7"];
 test.use({ ...pixel7, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, storageState: storageStatePath(CY) });
 
-/** cy's 2025 story_completed_at as stored ("" when null), read through db.sh. */
+/** cy's 2026 story_completed_at as stored ("" when null), read through db.sh. */
 function storedCompletion(): string {
   return psql(
     `select coalesce(s.story_completed_at::text, '') from series_finale s join users u on u.id = s.user_id
@@ -59,8 +59,8 @@ function recordCompletions(page: Page): { status: number | null }[] {
 
 test("on a phone, reaching the summary card marks the story gone through; then the recap opens", async ({ page, hasTouch }) => {
   const before = storedCompletion();
-  check("completion-precondition", "cy's 2025 story is not yet marked gone through (a fresh database)", "", before);
-  if (before !== "") throw new Error("cy's 2025 is already completed: reset the database (pnpm e2e:all) before re-running this spec");
+  check("completion-precondition", "cy's 2026 story is not yet marked gone through (a fresh database)", "", before);
+  if (before !== "") throw new Error("cy's 2026 is already completed: reset the database (pnpm e2e:all) before re-running this spec");
 
   const posts = recordCompletions(page);
   await page.goto(RECAP_PATH);
@@ -76,14 +76,14 @@ test("on a phone, reaching the summary card marks the story gone through; then t
   await page.waitForTimeout(500);
   check(
     "completion-posted",
-    "no completion was posted before the summary card; on it, exactly one POST .../2025/story-complete, answered 200",
+    "no completion was posted before the summary card; on it, exactly one POST .../2026/story-complete, answered 200",
     { beforeSummary: 0, posts: [{ status: 200 }] },
     { beforeSummary, posts },
   );
   const stored = storedCompletion();
   check(
     "completion-stored",
-    "series_finale.story_completed_at is set for cy's 2025 (read-only psql through db.sh)",
+    "series_finale.story_completed_at is set for cy's 2026 (read-only psql through db.sh)",
     true,
     /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/.test(stored),
   );
@@ -94,7 +94,7 @@ test("on a phone, reaching the summary card marks the story gone through; then t
     shown: linkShown,
     href: linkShown ? await link.getAttribute("href") : null,
   });
-  await shot(page, "story/cy-2025-completion/summary", { fullPage: true });
+  await shot(page, "story/cy-2026-completion/summary", { fullPage: true });
 
   if (linkShown) await (hasTouch ? link.tap() : link.click());
   await page.waitForURL((url) => url.pathname === RECAP_PATH, { timeout: 10_000 }).catch(() => undefined);
@@ -117,11 +117,11 @@ test("afterwards, the phone's recap route shows the recap, the story's Close goe
   await page.waitForTimeout(1_000);
   check(
     "completion-recap-route-shows-recap",
-    "on a phone, /series-finale/2025 now shows the recap and does not hand on to the story",
+    "on a phone, /series-finale/2026 now shows the recap and does not hand on to the story",
     { recap: true, path: RECAP_PATH },
     { recap, path: new URL(page.url()).pathname },
   );
-  await shot(page, "recap/cy-2025-after-completion", { fullPage: true });
+  await shot(page, "recap/cy-2026-after-completion", { fullPage: true });
 
   await page.goto(STORY_PATH);
   await becomesVisible(storyCard(page), 30_000);

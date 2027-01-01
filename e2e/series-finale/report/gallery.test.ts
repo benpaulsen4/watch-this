@@ -32,18 +32,18 @@ const idsOf = (indexes: number[], evidence: Evidence[]) => indexes.map((i) => `$
 
 describe("relatedChecks", () => {
   const evidence = [
-    ev("visual-ava-2025-no-horizontal-scroll", "phone", false),
-    ev("visual-ava-2025-sections", "phone"),
+    ev("visual-ava-2026-no-horizontal-scroll", "phone", false),
+    ev("visual-ava-2026-sections", "phone"),
     ev("recap-hero-hours", "phone"),
     ev("recap-hero-hours", "desktop"),
     ev("recap-crew-rows", "phone"),
     ev("story-walk-headings", "phone", true, { informational: true, actual: [{ nn: "12", card: "crew", heading: "x" }] }),
     ev("story-crew-rows", "phone"),
     ev("story-walk-12-progress", "phone"),
-    ev("card-ava-2025-status", "desktop"),
+    ev("card-ava-2026-status", "desktop"),
     ev("some-note", "phone", false, {
       informational: true,
-      actual: { screenshot: "artifacts/screenshots/phone/story/ava-2025/13-a-shared-list.png" },
+      actual: { screenshot: "artifacts/screenshots/phone/story/ava-2026/13-a-shared-list.png" },
     }),
     ev("F5-compare-labels-whole-story-e2e_bo", "phone"),
     ev("F5-compare-labels-whole-recap-e2e_bo", "phone"),
@@ -56,53 +56,53 @@ describe("relatedChecks", () => {
   const cardAt = cardLookup(evidence);
 
   it("links a full recap shot to that persona-year's visual checks, in its own project only", () => {
-    expect(idsOf(relatedChecks(shot("phone", "recap/ava-2025/full"), evidence, cardAt), evidence)).toEqual([
-      "phone:visual-ava-2025-no-horizontal-scroll",
-      "phone:visual-ava-2025-sections",
+    expect(idsOf(relatedChecks(shot("phone", "recap/ava-2026/full"), evidence, cardAt), evidence)).toEqual([
+      "phone:visual-ava-2026-no-horizontal-scroll",
+      "phone:visual-ava-2026-sections",
     ]);
   });
 
   it("links a recap section shot to 40-recap's checks for that section", () => {
-    expect(idsOf(relatedChecks(shot("phone", "recap/ava-2025/hero"), evidence, cardAt), evidence)).toEqual([
-      "phone:visual-ava-2025-sections",
+    expect(idsOf(relatedChecks(shot("phone", "recap/ava-2026/hero"), evidence, cardAt), evidence)).toEqual([
+      "phone:visual-ava-2026-sections",
       "phone:recap-hero-hours",
     ]);
   });
 
   it("maps a story position to its card through 50-story's walk note", () => {
-    expect(idsOf(relatedChecks(shot("phone", "story/ava-2025/12-you-out-watched"), evidence, cardAt), evidence)).toEqual([
+    expect(idsOf(relatedChecks(shot("phone", "story/ava-2026/12-you-out-watched"), evidence, cardAt), evidence)).toEqual([
       "phone:story-crew-rows",
       "phone:story-walk-12-progress",
     ]);
   });
 
   it("links a share card to checks from any project", () => {
-    expect(idsOf(relatedChecks(shot("", "cards/ava-2025"), evidence, cardAt), evidence)).toEqual(["desktop:card-ava-2025-status"]);
+    expect(idsOf(relatedChecks(shot("", "cards/ava-2026"), evidence, cardAt), evidence)).toEqual(["desktop:card-ava-2026-status"]);
   });
 
   it("links a shot to any evidence line that names it", () => {
-    expect(idsOf(relatedChecks(shot("phone", "story/ava-2025/13-a-shared-list"), evidence, cardAt), evidence)).toEqual(["phone:some-note"]);
+    expect(idsOf(relatedChecks(shot("phone", "story/ava-2026/13-a-shared-list"), evidence, cardAt), evidence)).toEqual(["phone:some-note"]);
   });
 
   it("links each F5 compare shot to its own surface's and peer's check", () => {
-    expect(idsOf(relatedChecks(shot("phone", "story/ava-2025-compare/e2e_bo"), evidence, cardAt), evidence)).toEqual([
+    expect(idsOf(relatedChecks(shot("phone", "story/ava-2026-compare/e2e_bo"), evidence, cardAt), evidence)).toEqual([
       "phone:F5-compare-labels-whole-story-e2e_bo",
     ]);
-    expect(idsOf(relatedChecks(shot("phone", "recap/ava-2025-compare/e2e_bo"), evidence, cardAt), evidence)).toEqual([
+    expect(idsOf(relatedChecks(shot("phone", "recap/ava-2026-compare/e2e_bo"), evidence, cardAt), evidence)).toEqual([
       "phone:F5-compare-labels-whole-recap-e2e_bo",
     ]);
   });
 
   it("links the story gate's and the completion flow's shots to their checks", () => {
-    expect(idsOf(relatedChecks(shot("phone", "story/cy-2025-gate/handed-on"), evidence, cardAt), evidence)).toEqual([
+    expect(idsOf(relatedChecks(shot("phone", "story/cy-2026-gate/handed-on"), evidence, cardAt), evidence)).toEqual([
       "phone:gate-phone-recap-to-story",
       "phone:gate-cy-precondition",
     ]);
-    expect(idsOf(relatedChecks(shot("desktop", "recap/cy-2025-gate-desktop"), evidence, cardAt), evidence)).toEqual(["desktop:gate-desktop-recap-shown"]);
-    expect(idsOf(relatedChecks(shot("desktop-mutating", "story/cy-2025-completion/summary"), evidence, cardAt), evidence)).toEqual([
+    expect(idsOf(relatedChecks(shot("desktop", "recap/cy-2026-gate-desktop"), evidence, cardAt), evidence)).toEqual(["desktop:gate-desktop-recap-shown"]);
+    expect(idsOf(relatedChecks(shot("desktop-mutating", "story/cy-2026-completion/summary"), evidence, cardAt), evidence)).toEqual([
       "desktop-mutating:completion-posted",
     ]);
-    expect(idsOf(relatedChecks(shot("desktop-mutating", "recap/cy-2025-after-completion"), evidence, cardAt), evidence)).toEqual([
+    expect(idsOf(relatedChecks(shot("desktop-mutating", "recap/cy-2026-after-completion"), evidence, cardAt), evidence)).toEqual([
       "desktop-mutating:completion-recap-route-shows-recap",
     ]);
   });
@@ -117,7 +117,7 @@ describe("parseInvocation", () => {
           file: "41-recap-visual.e2e.ts",
           suites: [
             {
-              title: "ava-2025",
+              title: "ava-2026",
               specs: [
                 {
                   title: "renders",
@@ -132,11 +132,11 @@ describe("parseInvocation", () => {
           ],
         },
       ],
-      stats: { startTime: "2026-09-27T00:00:00.000Z", duration: 5000 },
+      stats: { startTime: "2027-09-27T00:00:00.000Z", duration: 5000 },
     });
     expect(inv.found).toBe(true);
     expect(inv.tests).toEqual([
-      expect.objectContaining({ title: "ava-2025 › renders", project: "phone", status: "unexpected", errors: ["Expected 390"] }),
+      expect.objectContaining({ title: "ava-2026 › renders", project: "phone", status: "unexpected", errors: ["Expected 390"] }),
       expect.objectContaining({ project: "webkit-phone", status: "skipped", skipReason: "no WebKit" }),
     ]);
   });
@@ -147,9 +147,9 @@ describe("parseInvocation", () => {
 });
 
 const ORACLE = {
-  e2e_jon: { "2025": { crewCappedOut: ["e2e_ivy"], crew: [], episodes: 0 } },
-  e2e_ivy: { "2025": { crewCappedOut: [], crew: [], episodes: 40 } },
-  e2e_ava: { "2025": { crewCappedOut: ["e2e_jon"], crew: [], episodes: 230 } },
+  e2e_jon: { "2026": { crewCappedOut: ["e2e_ivy"], crew: [], episodes: 0 } },
+  e2e_ivy: { "2026": { crewCappedOut: [], crew: [], episodes: 40 } },
+  e2e_ava: { "2026": { crewCappedOut: ["e2e_jon"], crew: [], episodes: 230 } },
 } as unknown as Oracle;
 
 function artifacts(evidence: Evidence[], extra: Partial<Artifacts> = {}): Artifacts {
@@ -176,7 +176,7 @@ function artifacts(evidence: Evidence[], extra: Partial<Artifacts> = {}): Artifa
       parseInvocation("mutating", null),
     ],
     oracle: ORACLE,
-    shots: [shot("phone", "recap/ava-2025/full"), shot("desktop", "recap/ava-2025/full"), shot("", "cards/ava-2025")],
+    shots: [shot("phone", "recap/ava-2026/full"), shot("desktop", "recap/ava-2026/full"), shot("", "cards/ava-2026")],
     mutation: null,
     env: {
       gitSha: "abc123",
@@ -186,7 +186,7 @@ function artifacts(evidence: Evidence[], extra: Partial<Artifacts> = {}): Artifa
       webkit: "26.5",
       dbImage: "postgres:17",
       node: "v26",
-      generatedAt: "2026-09-27T00:00:00.000Z",
+      generatedAt: "2027-09-27T00:00:00.000Z",
     },
     ...extra,
   };
@@ -196,9 +196,9 @@ describe("findingStatuses", () => {
   it("shows a finding only while one of its checks fails, and adds jon's crew detail to F3", () => {
     const statuses = findingStatuses(
       artifacts([
-        ev("visual-ava-2025-no-horizontal-scroll", "phone", false),
-        ev("visual-ava-2025-no-horizontal-scroll", "desktop", true),
-        ev("visual-ava-2025-header-title-fits", "phone", true),
+        ev("visual-ava-2026-no-horizontal-scroll", "phone", false),
+        ev("visual-ava-2026-no-horizontal-scroll", "desktop", true),
+        ev("visual-ava-2026-header-title-fits", "phone", true),
         ev("crew-cap-rule", "desktop", false),
       ]),
     );
@@ -206,7 +206,7 @@ describe("findingStatuses", () => {
     expect(byId.get("F1")).toMatchObject({ showing: [0], covered: [0, 1] });
     expect(byId.get("F2")).toMatchObject({ showing: [], covered: [2] });
     expect(byId.get("F3")?.showing).toEqual([3]);
-    expect(byId.get("F3")?.extra).toContain("e2e_ivy (40 episodes in 2025)");
+    expect(byId.get("F3")?.extra).toContain("e2e_ivy (40 episodes in 2026)");
     expect(byId.get("F6")?.covered).toEqual([]);
   });
 
@@ -230,13 +230,13 @@ describe("findingStatuses", () => {
 });
 
 describe("every recap screenshot links to a check", () => {
-  // The shots 41-recap-visual takes for ava's 2025 (every section, the full
+  // The shots 41-recap-visual takes for ava's 2026 (every section, the full
   // page) and the lines it and 40-recap always write for that recap. A shot
   // or check renamed without report/load.ts RULES would drop its chips.
   const evidence = [
-    ev("visual-ava-2025-rendered", "desktop"),
-    ev("visual-ava-2025-sections", "desktop"),
-    ev("visual-ava-2025-late-share", "desktop"),
+    ev("visual-ava-2026-rendered", "desktop"),
+    ev("visual-ava-2026-sections", "desktop"),
+    ev("visual-ava-2026-late-share", "desktop"),
     ev("recap-ava-rendered", "desktop"),
     ev("recap-hero-hours", "desktop"),
     ev("recap-tile-episodes", "desktop"),
@@ -252,12 +252,12 @@ describe("every recap screenshot links to a check", () => {
   ];
   const cardAt = cardLookup(evidence);
 
-  it.each(["full", ...RECAP_SECTIONS])("desktop/recap/ava-2025/%s", (section) => {
-    expect(relatedChecks(shot("desktop", `recap/ava-2025/${section}`), evidence, cardAt).length).toBeGreaterThan(0);
+  it.each(["full", ...RECAP_SECTIONS])("desktop/recap/ava-2026/%s", (section) => {
+    expect(relatedChecks(shot("desktop", `recap/ava-2026/${section}`), evidence, cardAt).length).toBeGreaterThan(0);
   });
 
-  it.each(RECAP_SECTIONS.filter((section) => section !== "genres"))("desktop/recap/ava-2025/%s links a 40-recap check", (section) => {
-    const linked = relatedChecks(shot("desktop", `recap/ava-2025/${section}`), evidence, cardAt).map((i) => evidence[i]!.id);
+  it.each(RECAP_SECTIONS.filter((section) => section !== "genres"))("desktop/recap/ava-2026/%s links a 40-recap check", (section) => {
+    const linked = relatedChecks(shot("desktop", `recap/ava-2026/${section}`), evidence, cardAt).map((i) => evidence[i]!.id);
     expect(linked.some((id) => id.startsWith("recap-"))).toBe(true);
   });
 });
@@ -282,7 +282,7 @@ describe("mutationVerdict", () => {
 });
 
 describe("renderHtml", () => {
-  const html = renderHtml(artifacts([ev("visual-ava-2025-no-horizontal-scroll", "phone", false)]));
+  const html = renderHtml(artifacts([ev("visual-ava-2026-no-horizontal-scroll", "phone", false)]));
 
   it("is a self-contained page: no scripts, relative image paths", () => {
     expect(html).not.toMatch(/<script/i);
@@ -306,7 +306,7 @@ describe("renderHtml", () => {
 
 describe("renderMarkdown", () => {
   it("states the outcome and has per-project counts and the mutation section", () => {
-    const md = renderMarkdown(artifacts([ev("visual-ava-2025-no-horizontal-scroll", "phone", false)]));
+    const md = renderMarkdown(artifacts([ev("visual-ava-2026-no-horizontal-scroll", "phone", false)]));
     expect(md).toContain(
       "The run exits non-zero: 1 test(s) and 1 check(s) fail, from app finding(s) F1. Every failing check belongs to a known app finding, which plan 6 fixed",
     );

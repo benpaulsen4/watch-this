@@ -1,3 +1,4 @@
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../db", () => {
@@ -8,12 +9,20 @@ vi.mock("../db", () => {
   };
 
   const insertCalls: Array<{ table: any; payload: any }> = [];
+  const whereCalls: any[] = [];
+  const leftJoinCalls: any[] = [];
 
   const chain: any = {
     from: () => chain,
     innerJoin: () => chain,
-    leftJoin: () => chain,
-    where: () => chain,
+    leftJoin: (table: any) => {
+      leftJoinCalls.push(table);
+      return chain;
+    },
+    where: (condition: any) => {
+      whereCalls.push(condition);
+      return chain;
+    },
     groupBy: () => Promise.resolve(resultsQueue.shift()),
     orderBy: () => Promise.resolve(resultsQueue.shift()),
     limit: () => Promise.resolve(resultsQueue.shift()),
@@ -69,12 +78,17 @@ vi.mock("../db", () => {
   };
   (db as any).__setMockResults = setResults;
   (db as any).__getInsertCalls = () => insertCalls.slice();
+  (db as any).__getWhereCalls = () => whereCalls.slice();
+  (db as any).__getLeftJoinCalls = () => leftJoinCalls.slice();
   (db as any).__resetInserts = () => {
     insertCalls.length = 0;
+    whereCalls.length = 0;
+    leftJoinCalls.length = 0;
     (db as any).__txShouldFail = false;
     (db as any).__activityInsertShouldFail = false;
     db.select.mockClear();
     db.insert.mockClear();
+    db.delete.mockClear();
     db.transaction.mockClear();
   };
   (db as any).__setTxShouldFail = (v: boolean) => {
@@ -87,6 +101,7 @@ vi.mock("../db", () => {
   const lists = {} as any;
   const listItems = {} as any;
   const listCollaborators = {} as any;
+  const listInvites = {} as any;
   const users = {} as any;
   const activityFeed = {} as any;
   const userContentStatus = {} as any;
@@ -114,6 +129,7 @@ vi.mock("../db", () => {
     lists,
     listItems,
     listCollaborators,
+    listInvites,
     users,
     activityFeed,
     userContentStatus,
@@ -207,7 +223,14 @@ vi.mock("../tmdb/contentUtils", () => {
   };
 });
 
-import { activityFeed, ActivityType,db, listItems } from "../db";
+import {
+  activityFeed,
+  ActivityType,
+  db,
+  listInvites,
+  listItems,
+  lists,
+} from "../db";
 import {
   createList,
   createListCollaborator,
@@ -311,12 +334,59 @@ describe("lists service", () => {
     expect(activity.payload.listId).toBe("list-2");
   });
 
-  it("deleteList returns forbidden for non-owner", async () => {
-    (db as any).__setMockResults([
-      [{ ownerId: "other", name: "N", listType: "mixed" }],
-    ]);
-    const result = await deleteList(userId, "list-3");
-    expect(result).toBe("forbidden");
+  describe.each<[string, () => Promise<unknown>]>([
+    ["updateList", () => updateList(userId, "list-3", { name: "X" })],
+    ["deleteList", () => deleteList(userId, "list-3")],
+    [
+      "createListCollaborator",
+      () =>
+        createListCollaborator(userId, "list-3", {
+          username: "bob",
+          permissionLevel: "viewer",
+        }),
+    ],
+    [
+      "updateListCollaborator",
+      () =>
+        updateListCollaborator(userId, "list-3", "u3", {
+          permissionLevel: "viewer",
+        }),
+    ],
+    [
+      "deleteListCollaborator",
+      () => deleteListCollaborator(userId, "list-3", "u3"),
+    ],
+  ])("%s refuses someone who is not the owner", (_name, run) => {
+    // A private list must look the same as a missing one to a stranger.
+    it.each<[string, boolean, object[], string]>([
+      ["a stranger on a private list", false, [], "notFound"],
+      [
+        "a member who can edit",
+        false,
+        [{ permissionLevel: "collaborator" }],
+        "forbidden",
+      ],
+      [
+        "a member who can view",
+        false,
+        [{ permissionLevel: "viewer" }],
+        "forbidden",
+      ],
+      ["a visitor to a public list", true, [], "forbidden"],
+    ])("%s", async (_who, isPublic, membership, expected) => {
+      const list = { ownerId: "owner-2", name: "List", listType: "mixed" };
+      (db as any).__setMockResults([
+        [list],
+        [{ ownerId: "owner-2", isPublic }],
+        membership,
+      ]);
+      (db as any).update.mockClear();
+
+      await expect(run()).resolves.toBe(expected);
+      expect((db as any).update).not.toHaveBeenCalled();
+      expect((db as any).delete).not.toHaveBeenCalled();
+      expect((db as any).insert).not.toHaveBeenCalled();
+    });
   });
 
   it("deleteList returns success for owner", async () => {
@@ -356,6 +426,23 @@ describe("lists service", () => {
       /transaction rolled back/
     );
     (db as any).__setTxShouldFail(false);
+  });
+
+  it("deleteList deletes the list's invites before the list", async () => {
+    (db as any).__setMockResults([
+      [{ ownerId: userId, name: "N", listType: "mixed" }],
+    ]);
+    await deleteList(userId, "list-3");
+
+    // The mock tables are all {}, so only identity tells them apart.
+    const deleted = (db as any).delete.mock.calls.map(([table]: any) => table);
+    expect(deleted).toHaveLength(2);
+    expect(deleted[0]).toBe(listInvites);
+    expect(deleted[1]).toBe(lists);
+    const invitesCondition = (db as any).__getWhereCalls()[1];
+    expect(new PgDialect().sqlToQuery(invitesCondition).params).toEqual([
+      "list-3",
+    ]);
   });
 
   it("createListItem enforces listType", async () => {
@@ -577,10 +664,20 @@ describe("lists service", () => {
     expect(activity.payload.tmdbId).toBe(11);
   });
 
-  it("listListCollaborators returns forbidden for non-owner", async () => {
-    (db as any).__setMockResults([[{ id: "list-6", ownerId: "owner-2" }]]);
+  it("listListCollaborators hides members from a visitor to a public list", async () => {
+    (db as any).__setMockResults([[{ ownerId: "owner-2", isPublic: true }], []]);
     const res = await listListCollaborators(userId, "list-6");
-    expect(res).toBe("forbidden");
+    expect(res).toBe("notFound");
+  });
+
+  it("listListCollaborators is readable by a member who can only view", async () => {
+    (db as any).__setMockResults([
+      [{ ownerId: "owner-2", isPublic: false }],
+      [{ permissionLevel: "viewer" }],
+      [],
+    ]);
+    const res = await listListCollaborators(userId, "list-6");
+    expect(res).toEqual({ collaborators: [] });
   });
 
   it("listListCollaborators returns collaborators", async () => {
@@ -628,6 +725,29 @@ describe("lists service", () => {
     expect(activity.payload.metadata.collaboratorUsername).toBe("bob");
   });
 
+  it("createListCollaborator returns conflict when an invite wins the race", async () => {
+    const skipOnConflict = vi.spyOn(
+      (db as any).select(),
+      "onConflictDoNothing"
+    );
+    (db as any).__setMockResults([
+      [{ ownerId: userId, name: "List" }],
+      [{ id: "u2", username: "bob", profilePictureUrl: null }],
+      [],
+      [],
+    ]);
+
+    const res = await createListCollaborator(userId, "list-7", {
+      username: "bob",
+      permissionLevel: "collaborator" as any,
+    });
+
+    expect(res).toBe("conflict");
+    expect(skipOnConflict).toHaveBeenCalled();
+    expect((db as any).__getInsertCalls()).toHaveLength(1);
+    skipOnConflict.mockRestore();
+  });
+
   it("updateListCollaborator returns notFound when collaborator missing", async () => {
     const listRow = [{ ownerId: userId, name: "List" }];
     const none: any[] = [];
@@ -662,7 +782,7 @@ describe("lists service", () => {
     const listRow = [{ ownerId: userId, name: "List" }];
     const collabRow = [{ id: "c3" }];
     const userInfo = [{ username: "carol" }];
-    (db as any).__setMockResults([listRow, collabRow, userInfo, undefined]);
+    (db as any).__setMockResults([listRow, collabRow, userInfo, collabRow]);
     const res = await deleteListCollaborator(userId, "list-9", "u3");
     if (typeof res === "string") throw new Error("unexpected error");
     expect(res.message).toMatch(/removed/i);
@@ -674,37 +794,154 @@ describe("lists service", () => {
     );
     expect(activity.payload.listId).toBe("list-9");
     expect(activity.payload.metadata.collaboratorUsername).toBe("carol");
+    expect(activity.payload.isCollaborative).toBe(false);
+    expect(activity.payload.metadata).not.toHaveProperty("self");
   });
 
-  it("getList returns metadata without items", async () => {
-    const listData = [
-      {
-        id: "list-10",
+  it("deleteListCollaborator lets a member leave", async () => {
+    (db as any).__setMockResults([
+      [{ ownerId: "owner-2", name: "List" }],
+      [{ id: "c3" }],
+      [{ username: "me" }],
+      [{ id: "c3" }],
+    ]);
+    const res = await deleteListCollaborator(userId, "list-9", userId);
+    expect(res).toEqual({ message: "You left List" });
+
+    // The membership lookup, whose row gets deleted, is the leaver's own.
+    const lookup = (db as any).__getWhereCalls()[1];
+    expect(new PgDialect().sqlToQuery(lookup).params).toEqual([
+      "list-9",
+      userId,
+    ]);
+
+    const inserts = (db as any).__getInsertCalls();
+    const activity = inserts.find((c: any) => c.table === activityFeed);
+    expect(activity.payload).toMatchObject({
+      userId,
+      isCollaborative: true,
+      metadata: { listName: "List", self: true },
+    });
+  });
+
+  it("deleteListCollaborator still lets a member leave when the activity write fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    (db as any).__setMockResults([
+      [{ ownerId: "owner-2", name: "List" }],
+      [{ id: "c3" }],
+      [{ username: "me" }],
+      [{ id: "c3" }],
+    ]);
+    (db as any).__setActivityInsertShouldFail(true);
+
+    const res = await deleteListCollaborator(userId, "list-9", userId);
+
+    expect(res).toEqual({ message: "You left List" });
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  // Two simultaneous requests both find the row, but only one deletes it.
+  it.each([
+    ["the owner removes a member", userId, "u3"],
+    ["a member leaves", "owner-2", userId],
+  ])(
+    "deleteListCollaborator returns notFound when the row is already gone as %s",
+    async (_name, ownerId, target) => {
+      (db as any).__setMockResults([
+        [{ ownerId, name: "List" }],
+        [{ id: "c3" }],
+        [{ username: "carol" }],
+        [],
+      ]);
+      const res = await deleteListCollaborator(userId, "list-9", target);
+      expect(res).toBe("notFound");
+      expect((db as any).__getInsertCalls()).toEqual([]);
+    }
+  );
+
+  it("deleteListCollaborator does not let the owner leave", async () => {
+    (db as any).__setMockResults([[{ ownerId: userId, name: "List" }], []]);
+    const res = await deleteListCollaborator(userId, "list-9", userId);
+    expect(res).toBe("notFound");
+  });
+
+  describe("getList", () => {
+    const details = {
+      id: "list-10",
+      name: "L",
+      description: "D",
+      listType: "mixed",
+      isPublic: true,
+      isArchived: false,
+      syncWatchStatus: true,
+      ownerId: "owner-2",
+      ownerUsername: "harper",
+      ownerProfilePictureUrl: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const access = [{ ownerId: "owner-2", isPublic: true }];
+
+    it("gives a member the full details and their own access", async () => {
+      (db as any).__setMockResults([
+        access,
+        [{ permissionLevel: "viewer" }],
+        [details],
+        [{ count: 5 }],
+        [{ count: 1 }],
+      ]);
+      await expect(getList(userId, "list-10")).resolves.toEqual({
+        ...details,
+        access: "viewer",
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+        itemCount: 5,
+        collaborators: 1,
+      });
+    });
+
+    it.each([
+      ["a visitor", "visitor", userId, [access, []]],
+      ["someone signed out", "anonymous", null, [access]],
+    ])("tells %s nothing about the members", async (_who, level, id, rows) => {
+      (db as any).__setMockResults([...rows, [details], [{ count: 5 }]]);
+      await expect(getList(id, "list-10")).resolves.toEqual({
+        access: level,
         name: "L",
-        description: null,
+        description: "D",
         listType: "mixed",
-        isPublic: true,
-        syncWatchStatus: false,
-        ownerId: userId,
-        ownerUsername: "me",
-        ownerProfilePictureUrl: null,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ];
-    // item count and collab count
-    const itemCount = [{ count: 5 }];
-    const collabCount = [{ count: 1 }];
+        itemCount: 5,
+        ownerUsername: "harper",
+      });
+    });
 
-    (db as any).__setMockResults([listData, itemCount, collabCount]);
-    const res = await getList(userId, "list-10");
-    if (res === "notFound") throw new Error("unexpected error");
+    const privateAccess = [{ ownerId: "owner-2", isPublic: false }];
 
-    // Should NOT contain items anymore
-    expect((res as any).items).toBeUndefined();
-    expect(res.itemCount).toBe(5);
-    expect(res.collaborators).toBe(1);
-    expect(res.name).toBe("L");
+    it.each([
+      ["someone signed out", null, [privateAccess]],
+      ["a signed-in stranger", userId, [privateAccess, []]],
+    ])("hides a private list from %s", async (_who, id, rows) => {
+      // The details say public, so only the access check can hide the list.
+      (db as any).__setMockResults([...rows, [details], [{ count: 5 }]]);
+      await expect(getList(id, "list-10")).resolves.toBe("notFound");
+    });
+
+    it("hides a list made private after the access check", async () => {
+      (db as any).__setMockResults([
+        access,
+        [{ ...details, isPublic: false }],
+        [{ count: 5 }],
+      ]);
+      await expect(getList(null, "list-10")).resolves.toBe("notFound");
+    });
+
+    it("does not report a failed read as a missing list", async () => {
+      vi.mocked(db.select).mockImplementationOnce(() => {
+        throw new Error("connection lost");
+      });
+      await expect(getList(null, "list-10")).rejects.toThrow("connection lost");
+    });
   });
 
   it("listLists returns poster paths", async () => {
@@ -874,6 +1111,52 @@ describe("lists service", () => {
     (db as any).__setMockResults([[]]); // empty list data
 
     const res = await getListItems(userId, "list-missing");
+    expect(res).toBe("notFound");
+  });
+
+  async function itemsQuery(
+    viewer: string | null,
+    watchStatus?: ("watching" | "none")[],
+  ) {
+    (db as any).__resetInserts();
+    (db as any).__setMockResults([
+      [{ ownerId: viewer ?? "owner-2", isPublic: true }],
+      [{ id: "itm-1", tmdbId: 100, contentType: "movie", createdAt: now }],
+    ]);
+    const res = await getListItems(viewer, "list-10", watchStatus);
+    // The last where() is the items query; the ones before it resolve access.
+    const where = (db as any).__getWhereCalls().at(-1);
+    return {
+      res,
+      where: new PgDialect().sqlToQuery(where),
+      joins: (db as any).__getLeftJoinCalls().length,
+    };
+  }
+
+  it("getListItems shows a signed-out visitor a public list without status", async () => {
+    const { getAllCachedContent } = await import("../tmdb/cache-utils");
+    const unfiltered = await itemsQuery(null);
+    const filtered = await itemsQuery(null, ["watching", "none"]);
+
+    if (filtered.res === "notFound") throw new Error("unexpected error");
+    expect(filtered.res.items).toHaveLength(1);
+    expect(filtered.where).toEqual(unfiltered.where);
+    expect(filtered.joins).toBe(0);
+    expect(getAllCachedContent).toHaveBeenLastCalledWith(expect.anything(), null);
+  });
+
+  it("getListItems filters a signed-in user by their watch status", async () => {
+    const unfiltered = await itemsQuery(userId);
+    const filtered = await itemsQuery(userId, ["watching"]);
+
+    expect(unfiltered.where.params).not.toContain("watching");
+    expect(filtered.where.params).toContain("watching");
+    expect(filtered.joins).toBe(1);
+  });
+
+  it("getListItems hides a private list from a signed-out visitor", async () => {
+    (db as any).__setMockResults([[{ ownerId: "owner-2", isPublic: false }]]);
+    const res = await getListItems(null, "list-10");
     expect(res).toBe("notFound");
   });
 

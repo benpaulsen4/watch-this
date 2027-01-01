@@ -74,6 +74,37 @@ describe("ActivityEntry", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    [
+      ActivityType.COLLABORATOR_ADDED,
+      {
+        listName: "Favorites",
+        collaboratorUsername: "sam",
+        permissionLevel: "viewer",
+      },
+      /added sam to "Favorites" \(Can view\)$/,
+    ],
+    [
+      ActivityType.COLLABORATOR_ADDED,
+      { listName: "Favorites", collaboratorUsername: "sam" },
+      /added sam to "Favorites"$/,
+    ],
+    [
+      ActivityType.COLLABORATOR_ADDED,
+      { listName: "Favorites", via: "invite" },
+      /joined "Favorites"/,
+    ],
+    [
+      ActivityType.COLLABORATOR_REMOVED,
+      { listName: "Favorites", self: true },
+      /left "Favorites"/,
+    ],
+  ])("describes %s when someone acts for themselves", (type, metadata, text) => {
+    const activity = makeActivity({ activityType: type, metadata });
+    render(<ActivityEntry activity={activity} currentUsername={"bob"} />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it("capitalizes and replaces current user with 'You' when not collaborative", () => {
     const activity = makeActivity({
       activityType: ActivityType.LIST_CREATED,

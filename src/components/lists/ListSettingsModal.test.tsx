@@ -408,6 +408,35 @@ describe("ListSettingsModal", () => {
     });
   });
 
+  // Share saves this on its own, so an old form must not undo it.
+  it("neither offers nor sends the public setting of an existing list", async () => {
+    const fetchMock = vi
+      .spyOn(global, "fetch")
+      .mockImplementation(async () => Response.json({ list: {} }));
+    renderWithClient(
+      <ListSettingsModal isOpen onClose={() => {}} list={baseList} isOwner />,
+    );
+    expect(screen.queryByRole("switch", { name: "Public Link" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: /Save Changes/ }));
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body));
+    expect(body).toHaveProperty("name");
+    expect(body).not.toHaveProperty("isPublic");
+  });
+
+  it("offers the public link for a new list, which has no Share yet", async () => {
+    const fetchMock = vi
+      .spyOn(global, "fetch")
+      .mockImplementation(async () => Response.json({ list: {} }));
+    renderWithClient(<ListSettingsModal isOpen onClose={() => {}} mode="create" />);
+
+    await userEvent.type(screen.getByLabelText(/List Name/), "New");
+    await userEvent.click(screen.getByRole("switch", { name: "Public Link" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body));
+    expect(body).toMatchObject({ name: "New", isPublic: true });
+  });
+
   it("creates a list in create mode and calls onListCreate", async () => {
     const user = userEvent.setup();
     const onListCreate = vi.fn();

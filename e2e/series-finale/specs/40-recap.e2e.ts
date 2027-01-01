@@ -10,7 +10,7 @@ import { alsoTopForLine, becomesVisible, capitalise, dayMonth, monthName, percen
 import { crewRows, openRecap, readCompare, recapSection, textOf, tileValue } from "../support/recap";
 import { test } from "../support/test";
 
-// ava's 2025 recap, section by section, against the SQL oracle (desktop +
+// ava's 2026 recap, section by section, against the SQL oracle (desktop +
 // phone; read-only). Each test opens the page from ava's saved storage state;
 // on the phone that shows the recap because the seeder marked her story gone
 // through (seed.ts STORY_COMPLETED) -- else the phone hands on to the story.
@@ -19,18 +19,18 @@ import { test } from "../support/test";
 // rendered, after logging that.
 
 const AVA = "e2e_ava";
-const YEAR = "2025";
+const YEAR = "2026";
 
-/** "Saturday" for "2025-03-15". */
+/** "Sunday" for "2026-03-15". */
 function weekdayOf(key: string): string {
   return new Date(`${key}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
 }
 
-/** Opens ava's 2025 recap; logs whether it rendered, and stops the test if it did not. */
+/** Opens ava's 2026 recap; logs whether it rendered, and stops the test if it did not. */
 async function openAvaRecap(page: Page): Promise<void> {
   const rendered = await openRecap(page, YEAR);
-  check("recap-ava-rendered", "ava's 2025 recap renders its hero", true, rendered);
-  if (!rendered) throw new Error("ava's 2025 recap did not render; nothing else can be checked");
+  check("recap-ava-rendered", "ava's 2026 recap renders its hero", true, rendered);
+  if (!rendered) throw new Error("ava's 2026 recap did not render; nothing else can be checked");
 }
 
 /** A badge list's titles: "Mr. Robot · S2E4" and "Nickel Boys · 312 days" read as the title alone. */
@@ -49,7 +49,7 @@ test("hero: hours, the sentence, the date range, percentile and the runtime disc
 
   check(
     "recap-hero-range",
-    "the hero names ava and the period as 1 January – 31 December 2025",
+    "the hero names ava and the period as 1 January – 31 December 2026",
     `${AVA} · 1 January – 31 December ${YEAR}`,
     await textOf(lines.nth(0)),
   );
@@ -96,7 +96,7 @@ test("stat tiles: episodes, completed, streak, dropped", async ({ page }) => {
   // cancel out: bucketed in UTC her year would hold a different number.
   check(
     "recap-zone-edges-discriminate",
-    `precondition: ava's 2025 holds ${oracle.episodes} episodes in her Brisbane window and ${oracle.episodesIfUtcWindow} in a UTC one -- they must differ (the seeded zone edges are lopsided)`,
+    `precondition: ava's 2026 holds ${oracle.episodes} episodes in her Brisbane window and ${oracle.episodesIfUtcWindow} in a UTC one -- they must differ (the seeded zone edges are lopsided)`,
     true,
     oracle.episodesIfUtcWindow !== oracle.episodes,
   );
@@ -130,7 +130,7 @@ test("watched by month: every local month's bar, and the peak", async ({ page })
     .catch(() => null);
   check(
     "recap-months-bars",
-    "the twelve bars are the oracle's local-month counts (episodes and completed films, in Brisbane) -- January holds the 2025-01-01 edge episode and December not the 2026-01-01 ones",
+    "the twelve bars are the oracle's local-month counts (episodes and completed films, in Brisbane) -- January holds the 2026-01-01 edge episode and December not the 2027-01-01 ones",
     oracle.months,
     chart ? chart.heights.map((height) => Math.round((height * chart.top) / 100)) : null,
   );
@@ -252,8 +252,8 @@ test("the shame panel: dropped count and names, 'And one more.', still planning"
     await badgeTitles(blocks.nth(2)),
   );
   check(
-    "recap-shame-no-2026-film",
-    "the film added to planning on 2026-02-10 (Columbus) is not listed",
+    "recap-shame-no-2027-film",
+    "the film added to planning on 2027-02-10 (Columbus) is not listed",
     0,
     await shame.getByText("Columbus").count(),
   );
@@ -338,9 +338,9 @@ test("the crew: eight collaborators and ava, ranked as the oracle", async ({ pag
 
   // APP FINDING F3 (E5), now fixed: CREW_LIMIT once kept the first 8
   // consenting collaborators by user id, before any activity was loaded; it
-  // now keeps the 8 most active. In ava's 2025 either rule drops e2e_jon
+  // now keeps the 8 most active. In ava's 2026 either rule drops e2e_jon
   // (all-f id, nothing watched), so her crew cannot tell them apart. e2e_jon's
-  // own 2025 can: he has nine consenting collaborators, dee's id sorts last
+  // own 2026 can: he has nine consenting collaborators, dee's id sorts last
   // among them though she is one of the busiest, and the seeder generated his
   // snapshot through the app. The check compares the crew the app stored for
   // him with his 8 most active (the oracle's crewTopByActivity).
@@ -356,7 +356,7 @@ test("the crew: eight collaborators and ava, ranked as the oracle", async ({ pag
   const episodesOf = (username: string) => `${username} (${pluralise(oracleYear(username, YEAR).episodes, "episode")})`;
   check(
     "crew-cap-rule",
-    `APP FINDING F3 (E5), fixed: the crew keeps the 8 most active, in e2e_jon's 2025 (nine consent; dee's id sorts last, so the old id cap left her out). ${oracle.crewCapRule}`,
+    `APP FINDING F3 (E5), fixed: the crew keeps the 8 most active, in e2e_jon's 2026 (nine consent; dee's id sorts last, so the old id cap left her out). ${oracle.crewCapRule}`,
     { storedCrew: byActivity, moreActiveButLeftOut: [] },
     { storedCrew: stored, moreActiveButLeftOut: byActivity.filter((username) => !stored.includes(username)).map(episodesOf) },
   );
@@ -424,7 +424,7 @@ test("compare: the closest peer first, then every peer swapped in, each with the
 test("heading actions and the TMDB footer", async ({ page }) => {
   await openAvaRecap(page);
   const story = page.getByRole("link", { name: "Play as story" });
-  check("recap-header-play-as-story", "the heading links 'Play as story' to the 2025 story", "/series-finale/2025/story", await story.getAttribute("href", { timeout: 1_000 }).catch(() => null));
+  check("recap-header-play-as-story", "the heading links 'Play as story' to the 2026 story", "/series-finale/2026/story", await story.getAttribute("href", { timeout: 1_000 }).catch(() => null));
   check("recap-header-share", "the heading has a 'Share' button", true, await page.getByRole("button", { name: "Share" }).isVisible());
 
   const footer = recapSection(page, "footer");

@@ -8,13 +8,13 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", "/help/"],
+        // Not /lists: a crawler has to load a public list to see its noindex.
         disallow: [
           "/api/",
           "/auth",
           "/auth/",
           "/calendar",
           "/dashboard",
-          "/lists",
           "/profile",
         ],
       },

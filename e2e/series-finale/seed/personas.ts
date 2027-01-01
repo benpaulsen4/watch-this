@@ -5,8 +5,8 @@
 // Constraints the numbers below are chosen against (see the Task 3 report):
 // - A title has one status per user, so no key repeats within a persona, and a
 //   show's episodes continue across years instead of restarting.
-// - Only episodes aired by the end of the watch year are used. For 2025 that
-//   caps The Bear at 38 (S1-S4), which caps every show that must rank below it
+// - Only episodes aired by the end of the watch year are used. The Bear is
+//   held to 38 (S1-S4), which caps every show that must rank below it
 //   as someone's top show at 37 -- the reason ava's year is ~230 episodes, not
 //   the ~420 first sketched.
 // - Top-show ties go to the lower tmdbId, and The Bear's (136315) is higher
@@ -52,7 +52,7 @@ const WEEKNIGHTS: YearSpec["weekdayWeights"] = [1, 1.5, 1.5, 1.5, 1.5, 1, 0.5];
 const COLLABORATORS = ["e2e_bo", "e2e_cy", "e2e_dee", "e2e_eli", "e2e_fay", "e2e_gus", "e2e_hal", "e2e_ivy", "e2e_jon"];
 
 /**
- * Three of ava's 2025 episodes whose cached runtime the seeder nulls (keeping
+ * Three of ava's 2026 episodes whose cached runtime the seeder nulls (keeping
  * their `tmdb_season_fetch` row), so the unknown-runtime disclosure reads
  * "3 episodes or films". Nobody else watches Hacks.
  */
@@ -62,7 +62,7 @@ export const UNKNOWN_RUNTIME_EPISODES = [
   { key: "hacks", season: 2, episode: 3 },
 ] as const;
 
-/** A light, UTC collaborator: one 2025, evenly spread, a few films. */
+/** A light, UTC collaborator: one 2026, evenly spread, a few films. */
 function collaborator(
   username: string,
   shows: YearSpec["shows"],
@@ -73,9 +73,9 @@ function collaborator(
     username,
     signsIn: false,
     timezone: "UTC",
-    createdAt: "2023-03-01",
+    createdAt: "2024-03-01",
     years: {
-      2025: {
+      2026: {
         shows,
         films: films.map((key) => ({ key, outcome: "completed" as const })),
         weekdayWeights: weights,
@@ -86,15 +86,15 @@ function collaborator(
   };
 }
 
-/** A percentile-cohort member: a non-thin 2025, shared with nobody. */
+/** A percentile-cohort member: a non-thin 2026, shared with nobody. */
 function cohort(n: number, shows: YearSpec["shows"], films: string[], weights: YearSpec["weekdayWeights"]): PersonaSpec {
   return {
     username: `e2e_pop${String(n).padStart(2, "0")}`,
     signsIn: false,
     timezone: "UTC",
-    createdAt: "2023-01-15",
+    createdAt: "2024-01-15",
     years: {
-      2025: {
+      2026: {
         shows,
         films: films.map((key) => ({ key, outcome: "completed" as const })),
         weekdayWeights: weights,
@@ -106,14 +106,14 @@ function cohort(n: number, shows: YearSpec["shows"], films: string[], weights: Y
 }
 
 export const PERSONAS: PersonaSpec[] = [
-  // The main viewer. Rich 2025, moderate 2024, thin 2023; owns the shared list.
+  // The main viewer. Rich 2026, moderate 2025, thin 2024; owns the shared list.
   {
     username: "e2e_ava",
     signsIn: true,
     timezone: "Australia/Brisbane",
-    createdAt: "2023-02-01",
+    createdAt: "2024-02-01",
     years: {
-      2023: {
+      2024: {
         shows: [{ key: "fleabag", episodes: 6 }],
         films: [
           { key: "florida-project", outcome: "completed" },
@@ -123,7 +123,7 @@ export const PERSONAS: PersonaSpec[] = [
         soloShare: 0.5,
         lateShareOfSolo: 0.4,
       },
-      2024: {
+      2025: {
         shows: [
           { key: "taskmaster", episodes: 36 },
           { key: "succession", episodes: 10 },
@@ -141,21 +141,21 @@ export const PERSONAS: PersonaSpec[] = [
         soloShare: 0.5,
         lateShareOfSolo: 0.4,
       },
-      2025: {
+      2026: {
         shows: [
-          { key: "bear", episodes: 38, outcome: "completed" }, // top show: S1-S4, all of it by 2025
+          { key: "bear", episodes: 38, outcome: "completed" }, // top show: S1-S4
           { key: "taskmaster", episodes: 27 },
-          { key: "office", episodes: 36 }, // + the 2025-01-01 zone-edge episode = 37
+          { key: "office", episodes: 36 }, // + the 2026-01-01 zone-edge episode = 37
           { key: "succession", episodes: 29, outcome: "completed" },
           { key: "severance", episodes: 19, outcome: "completed" },
           { key: "shogun", episodes: 10, outcome: "completed" },
-          // Dropped as of the last episode watched. bo finishes Mr. Robot in 2025.
+          // Dropped as of the last episode watched. bo finishes Mr. Robot in 2026.
           // Five dropped against 26 completed keeps rule 2 (completionist,
           // >= 0.9) well out of reach: 26/31 = 0.839.
           { key: "mr-robot", episodes: 30, outcome: "dropped" },
           { key: "hacks", episodes: 30, outcome: "dropped" },
-          { key: "last-of-us", episodes: 3, outcome: "dropped" }, // S2, after S1 in 2024
-          { key: "andor", episodes: 4, outcome: "dropped" }, // S2, after S1 in 2024
+          { key: "last-of-us", episodes: 3, outcome: "dropped" }, // S2, after S1 in 2025
+          { key: "andor", episodes: 4, outcome: "dropped" }, // S2, after S1 in 2025
           // Left out of tmdb_cache by the seeder: the headline dropped count (5)
           // exceeds the named dropped titles (4) -> "And one more."
           { key: "station-eleven", episodes: 3, outcome: "dropped", uncached: true },
@@ -168,26 +168,26 @@ export const PERSONAS: PersonaSpec[] = [
         weekdayWeights: SUNDAY_HEAVY,
         soloShare: 0.55,
         lateShareOfSolo: 0.45,
-        bigDay: { date: "2025-03-15", episodes: 14 },
-        streak: { start: "2025-07-04", days: 17 },
+        bigDay: { date: "2026-03-15", episodes: 14 },
+        streak: { start: "2026-07-04", days: 17 },
         // Zone edges, deliberately lopsided -- one at the year's start, two at
         // its end -- so they do not cancel out: 230 episodes in ava's Brisbane
         // window, 231 had her year been read in UTC (the oracle's
         // episodesIfUtcWindow, which a spec checks differs).
         extraEpisodes: [
-          // 2024-12-31 19:00 UTC: counts in ava's 2025.
-          { key: "office", season: 1, episode: 1, localDateTime: "2025-01-01T05:00" },
-          // 2025-12-31 22:00 and 23:00 UTC: neither does.
-          { key: "office", season: 3, episode: 10, localDateTime: "2026-01-01T08:00" },
-          { key: "office", season: 3, episode: 11, localDateTime: "2026-01-01T09:00" },
+          // 2025-12-31 19:00 UTC: counts in ava's 2026.
+          { key: "office", season: 1, episode: 1, localDateTime: "2026-01-01T05:00" },
+          // 2026-12-31 22:00 and 23:00 UTC: neither does.
+          { key: "office", season: 3, episode: 10, localDateTime: "2027-01-01T08:00" },
+          { key: "office", season: 3, episode: 11, localDateTime: "2027-01-01T09:00" },
         ],
       },
     },
     planning: [
-      { key: "nickel-boys", addedOn: "2024-03-18" },
-      { key: "fallen-leaves", addedOn: "2024-09-07" }, // on bo's planning list too
-      { key: "petite-maman", addedOn: "2025-06-14" },
-      { key: "columbus", addedOn: "2026-02-10" }, // after 2025 ended: not "still waiting" in 2025
+      { key: "nickel-boys", addedOn: "2025-03-18" },
+      { key: "fallen-leaves", addedOn: "2025-09-07" }, // on bo's planning list too
+      { key: "petite-maman", addedOn: "2026-06-14" },
+      { key: "columbus", addedOn: "2027-02-10" }, // after 2026 ended: not "still waiting" in 2026
     ],
     lists: [
       {
@@ -198,15 +198,15 @@ export const PERSONAS: PersonaSpec[] = [
     ],
   },
 
-  // Out-watches ava in 2025 with the same top show; finished the show ava
+  // Out-watches ava in 2026 with the same top show; finished the show ava
   // dropped; plans the film ava plans; 10 finished titles in common.
   {
     username: "e2e_bo",
     signsIn: true,
     timezone: "UTC",
-    createdAt: "2023-03-01",
+    createdAt: "2024-03-01",
     years: {
-      2024: {
+      2025: {
         shows: [
           { key: "mr-robot", episodes: 20 },
           { key: "fleabag", episodes: 12, outcome: "completed" },
@@ -216,7 +216,7 @@ export const PERSONAS: PersonaSpec[] = [
         soloShare: 0.45,
         lateShareOfSolo: 0.3,
       },
-      2025: {
+      2026: {
         shows: [
           { key: "bear", episodes: 38, outcome: "completed" },
           { key: "mr-robot", episodes: 25, outcome: "completed" },
@@ -239,8 +239,8 @@ export const PERSONAS: PersonaSpec[] = [
       },
     },
     planning: [
-      { key: "fallen-leaves", addedOn: "2024-05-02" },
-      { key: "jeanne-dielman", addedOn: "2025-08-20" },
+      { key: "fallen-leaves", addedOn: "2025-05-02" },
+      { key: "jeanne-dielman", addedOn: "2026-08-20" },
     ],
   },
 
@@ -258,7 +258,7 @@ export const PERSONAS: PersonaSpec[] = [
     signsIn: true,
   },
 
-  // Exactly ava's 2025 episode count (230 in ava's window) -> a tied crew rank.
+  // Exactly ava's 2026 episode count (230 in ava's window) -> a tied crew rank.
   collaborator(
     "e2e_dee",
     [
@@ -298,7 +298,7 @@ export const PERSONAS: PersonaSpec[] = [
     "e2e_gus",
     [
       { key: "mr-robot", episodes: 45, outcome: "completed" },
-      { key: "slow-horses", episodes: 30 },
+      { key: "slow-horses", episodes: 28 },
       { key: "shogun", episodes: 10, outcome: "completed" },
       { key: "last-of-us", episodes: 10 },
     ],
@@ -319,17 +319,18 @@ export const PERSONAS: PersonaSpec[] = [
     [
       { key: "res-dogs", episodes: 28, outcome: "completed" },
       { key: "fleabag", episodes: 12, outcome: "completed" },
+      { key: "rehearsal", episodes: 2 },
     ],
     ["aftersun"],
   ),
-  // On the list, but nothing at all in 2025.
+  // On the list, but nothing at all in 2026.
   {
     username: "e2e_jon",
     signsIn: false,
     timezone: "UTC",
-    createdAt: "2023-03-01",
+    createdAt: "2024-03-01",
     years: {
-      2024: {
+      2025: {
         shows: [{ key: "ted-lasso", episodes: 20 }],
         films: [{ key: "paterson", outcome: "completed" }],
         weekdayWeights: EVEN,
@@ -339,14 +340,14 @@ export const PERSONAS: PersonaSpec[] = [
     },
   },
 
-  // Thin 2025 (7 episodes, 2 films) after a real 2024.
+  // Thin 2026 (7 episodes, 2 films) after a real 2025.
   {
     username: "e2e_tia",
     signsIn: true,
     timezone: "UTC",
-    createdAt: "2024-01-10",
+    createdAt: "2025-01-10",
     years: {
-      2024: {
+      2025: {
         shows: [
           { key: "last-of-us", episodes: 9 },
           { key: "andor", episodes: 12 },
@@ -356,7 +357,7 @@ export const PERSONAS: PersonaSpec[] = [
         soloShare: 0.5,
         lateShareOfSolo: 0.3,
       },
-      2025: {
+      2026: {
         shows: [{ key: "fleabag", episodes: 7 }],
         films: [
           { key: "flow", outcome: "completed" },
@@ -369,25 +370,25 @@ export const PERSONAS: PersonaSpec[] = [
     },
   },
 
-  // Joined in 2026: no completed year at all.
+  // Joined in 2027: no completed year at all.
   {
     username: "e2e_neo",
     signsIn: true,
     timezone: "UTC",
-    createdAt: "2026-05-01",
+    createdAt: "2027-05-01",
     years: {},
-    planning: [{ key: "nomadland", addedOn: "2026-05-03" }],
+    planning: [{ key: "nomadland", addedOn: "2027-05-03" }],
   },
 
-  // Batch ticker: every 2025 episode is part of a batch (within seconds of
+  // Batch ticker: every 2026 episode is part of a batch (within seconds of
   // another), so no intra-day statistic can be shown.
   {
     username: "e2e_bat",
     signsIn: true,
     timezone: "UTC",
-    createdAt: "2023-06-01",
+    createdAt: "2024-06-01",
     years: {
-      2025: {
+      2026: {
         shows: [
           { key: "office", episodes: 90 },
           { key: "taskmaster", episodes: 90 },
@@ -405,14 +406,14 @@ export const PERSONAS: PersonaSpec[] = [
     },
   },
 
-  // Films only in 2025, and the longest username the share card has to fit.
+  // Films only in 2026, and the longest username the share card has to fit.
   {
     username: "e2e_flo_watches_only_films_and_has_a_long_name",
     signsIn: true,
     timezone: "UTC",
-    createdAt: "2023-06-01",
+    createdAt: "2024-06-01",
     years: {
-      2025: {
+      2026: {
         shows: [],
         films: [
           "jeanne-dielman", "dune-2", "past-lives", "aftersun", "perfect-days", "anatomy", "zone-of-interest",

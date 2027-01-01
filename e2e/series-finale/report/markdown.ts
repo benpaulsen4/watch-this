@@ -26,7 +26,7 @@ function codeCell(value: unknown, max = 400): string {
 function castTable(oracle: Oracle): string {
   const personas = new Map(PERSONAS.map((p) => [p.username, p]));
   const lines = [
-    "| persona | zone | signs in | years (thin marked) | 2025 episodes | 2025 hours | 2025 titles completed | 2025 top show | 2025 crew |",
+    "| persona | zone | signs in | years (thin marked) | 2026 episodes | 2026 hours | 2026 titles completed | 2026 top show | 2026 crew |",
     "|---|---|---|---|---|---|---|---|---|",
   ];
   for (const [username, years] of Object.entries(oracle)) {
@@ -35,10 +35,10 @@ function castTable(oracle: Oracle): string {
       .filter(([, y]) => y.available)
       .map(([year, y]) => (y.thin ? `${year} (thin)` : year))
       .join(", ");
-    const y25: OracleYear | undefined = years["2025"];
+    const newest: OracleYear | undefined = years["2026"];
     lines.push(
-      `| ${cell(username)} | ${p?.timezone ?? "?"} | ${p?.signsIn ? "yes" : "no"} | ${avail || "none"} | ${y25?.episodes ?? "-"} | ${y25?.hours ?? "-"} | ` +
-        `${y25?.titlesCompleted ?? "-"} | ${cell(y25?.topShow ?? "-")} | ${y25 && y25.crew.length ? `${y25.crew.length} (cap left out ${y25.crewCappedOut.join(", ") || "nobody"})` : "-"} |`,
+      `| ${cell(username)} | ${p?.timezone ?? "?"} | ${p?.signsIn ? "yes" : "no"} | ${avail || "none"} | ${newest?.episodes ?? "-"} | ${newest?.hours ?? "-"} | ` +
+        `${newest?.titlesCompleted ?? "-"} | ${cell(newest?.topShow ?? "-")} | ${newest && newest.crew.length ? `${newest.crew.length} (cap left out ${newest.crewCappedOut.join(", ") || "nobody"})` : "-"} |`,
     );
   }
   return lines.join("\n");
@@ -160,8 +160,8 @@ export function renderMarkdown(a: Artifacts): string {
   out.push("", "## Seeded cast", "");
   if (a.oracle) out.push(castTable(a.oracle));
   else out.push("oracle.json is missing.");
-  out.push("", "## ava's 2025 oracle block", "");
-  out.push("```json", JSON.stringify(a.oracle?.e2e_ava?.["2025"] ?? null, null, 2), "```", "");
+  out.push("", "## ava's 2026 oracle block", "");
+  out.push("```json", JSON.stringify(a.oracle?.e2e_ava?.["2026"] ?? null, null, 2), "```", "");
 
   out.push("## Timing evidence", "");
   const timings = a.evidence.filter((e) => e.id === "gen-time");

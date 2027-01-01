@@ -56,7 +56,7 @@ test("the archive rows: every year newest first, the newest highlighted, each op
   await page.waitForLoadState("networkidle");
   const rows = await readFinaleRows(page);
 
-  check("profile-rows-years", "the rows are the oracle's available years, newest first (2025, 2024, 2023)", ["2025", "2024", "2023"], years);
+  check("profile-rows-years", "the rows are the oracle's available years, newest first (2026, 2025, 2024)", ["2026", "2025", "2024"], years);
   check(
     "profile-rows",
     "each row: 'Series Finale <year>', '{n} episodes · {n} titles' per the oracle, an Open link to its recap; only the newest highlighted",
@@ -73,9 +73,9 @@ test("the archive rows: every year newest first, the newest highlighted, each op
   );
   check(
     "profile-rows-thin-listed",
-    "2023, a thin year in the oracle, is still listed",
+    "2024, a thin year in the oracle, is still listed",
     { thin: true, listed: true },
-    { thin: oracleYear(AVA, "2023").thin, listed: rows.some((row) => row.title === "Series Finale 2023") },
+    { thin: oracleYear(AVA, "2024").thin, listed: rows.some((row) => row.title === "Series Finale 2024") },
   );
   await shotElement(finaleCard(page), "profile/ava-rows");
 });

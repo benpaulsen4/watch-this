@@ -33,6 +33,8 @@ export default defineConfig({
       "e2e/series-finale/specs/**",
       "e2e/series-finale/artifacts/**",
       "e2e/series-finale/.auth/**",
+      "e2e/list-sharing/specs/**",
+      "e2e/list-sharing/artifacts/**",
     ],
     coverage: {
       provider: "v8",

@@ -297,8 +297,8 @@ export async function syncEpisodeStatusesToCollaborators(
 
     const syncedCollaboratorIds = new Set<string>();
 
-    // TODO(FOLLOW-UP): collaborators are written to without an opt-in/
-    // acceptance step (see syncStatusToCollaborators and PR API-02 notes).
+    // Someone added by username is synced without being asked. That is by
+    // decision: only invite links ask first.
 
     for (const list of syncEnabledLists) {
       // Get all collaborators (including owner) for this list
