@@ -125,7 +125,8 @@ All endpoints below require authentication (`authedRoute`).
 
 Service: [invites.ts](../../src/lib/lists/invites.ts). Tables: `list_invites` and `list_invite_uses`.
 
-- The token is 128 random bits, stored as is so the owner can show the link again. It only ever allows joining one list.
+- The link opens [/invite/:token](../../src/app/%28public%29/invite/%5Btoken%5D/page.tsx), which works signed out and says what joining means: what they can do, whether statuses sync, and that they may appear in each other's Series Finale. Loading it never uses up the link. Someone who creates an account or signs in from there returns to it to join.
+- The token is 128 random bits, stored as is so the owner can show the link again. It only ever allows joining one list. [SiteAnalytics](../../src/components/analytics/SiteAnalytics.tsx) removes it from page addresses before they reach analytics, and [next.config.ts](../../next.config.ts) keeps it out of referrers.
 - Accepting locks the invite row, so two people cannot take the last place.
 - Members and the owner are sent to the list without using a place, even when the link has expired, until the expired link is cleared up (see below).
 - Unknown, revoked, expired, full and already-used links all answer `invalid`. A response never says why a link does not work.

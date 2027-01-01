@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { type ReactElement, useLayoutEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import AuthPageClient from "@/components/auth/AuthPageClient";
+import { AuthForm } from "@/components/auth/AuthForm";
 import { AppShell } from "@/components/shell/AppShell";
 import { ApiError } from "@/lib/api/client";
 import { getCurrentSession } from "@/lib/auth/client";
@@ -374,7 +374,7 @@ describe("AuthProvider", () => {
       render(
         <AuthProvider>
           <SessionProbe />
-          <AuthPageClient />
+          <AuthForm />
         </AuthProvider>,
         client,
       );
@@ -390,7 +390,7 @@ describe("AuthProvider", () => {
       expect(who()).toBe("signed-out");
       expect(client.getQueryData(SEEDED)).toBeUndefined();
       // The page they were heading for is not lost.
-      expect(router.push).toHaveBeenCalledExactlyOnceWith("/lists");
+      expect(router.replace).toHaveBeenCalledExactlyOnceWith("/lists");
       expect(router.refresh).not.toHaveBeenCalled();
     });
 

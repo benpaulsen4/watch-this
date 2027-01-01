@@ -4,7 +4,7 @@ WatchThis uses the Next.js App Router with route groups to separate public and a
 
 ## Route Groups
 
-- **Public**: `src/app/(public)` contains public routes and layout.
+- **Public**: `src/app/(public)` contains public routes and layout. The sign-in and invite pages share a frame, [EntryPage](../../src/components/entry/EntryPage.tsx).
 - **Authenticated**: `src/app/(authenticated)` contains protected pages, each guarded by `requireUser`. A public list is the exception: `/lists/[id]` renders it for anyone, and calls `requireUser` only when the list is not available.
 - **Shell**: `src/app/(authenticated)/(shell)` contains the pages with the app's navigation. The Series Finale story is full screen, so it sits outside.
 
