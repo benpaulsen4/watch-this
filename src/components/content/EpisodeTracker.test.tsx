@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach,beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -261,6 +261,56 @@ describe("EpisodeTracker", () => {
         { episodeNumber: 1, watched: true },
       ]);
       expect(sentBody("PUT").episodes).toHaveLength(1);
+    });
+
+    it("offers no Mark All when every aired episode is ticked", async () => {
+      await renderTicked(1);
+
+      expect(
+        screen.queryByRole("button", { name: "Mark All" }),
+      ).not.toBeInTheDocument();
+    });
+
+    const answerPut = (response: Partial<Response>) => {
+      const original = vi.mocked(global.fetch).getMockImplementation()!;
+      vi.mocked(global.fetch).mockImplementation(async (input, init) =>
+        init?.method === "PUT"
+          ? ({ headers: new Headers(), ...response } as Response)
+          : original(input, init),
+      );
+    };
+
+    it("reports the show's new status after Mark All", async () => {
+      answerPut({ ok: true, json: async () => ({ newStatus: "completed" }) });
+      const onShowStatusChanged = vi.fn();
+      await renderTicked();
+      cleanup();
+      renderWithQuery(
+        <EpisodeTracker
+          tvShowId={tvShowId}
+          tvShowDetails={{ number_of_seasons: 1 } as TMDBTVShowDetails}
+          onShowStatusChanged={onShowStatusChanged}
+        />,
+      );
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Mark All" }),
+      );
+
+      await waitFor(() =>
+        expect(onShowStatusChanged).toHaveBeenCalledWith("completed"),
+      );
+    });
+
+    it("says so when a season cannot be updated", async () => {
+      await renderTicked();
+      answerPut({ ok: false, status: 500, json: async () => ({}) });
+
+      await userEvent.click(screen.getByRole("button", { name: "Mark All" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Couldn't update this season",
+      );
     });
   });
 

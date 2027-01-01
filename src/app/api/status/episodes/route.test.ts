@@ -155,10 +155,6 @@ describe("PUT /api/status/episodes", () => {
     [{ tmdbId: 1399 }, "tmdbId and episodes array are required"],
     [{ tmdbId: 1399, episodes: [] }, "Episodes array cannot be empty"],
     [
-      { tmdbId: 1399, episodes: Array.from({ length: 101 }, () => episode()) },
-      "Cannot update more than 100 episodes at once",
-    ],
-    [
       { tmdbId: 1399, episodes: [episode({ watched: "yes" })] },
       "Each episode must have seasonNumber, episodeNumber, and watched properties",
     ],
@@ -167,6 +163,20 @@ describe("PUT /api/status/episodes", () => {
     expect(response.status).toBe(400);
     expect((await response.json()).error).toBe(error);
     expect(batchUpdateEpisodeStatuses).not.toHaveBeenCalled();
+  });
+});
+
+describe("PUT /api/status/episodes with too many", () => {
+  it("rejects more than 5000 episodes", async () => {
+    const episodes = Array.from({ length: 5001 }, () => episode());
+    const response = await send(
+      "PUT",
+      JSON.stringify({ tmdbId: 1399, episodes }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe(
+      "Cannot update more than 5000 episodes at once",
+    );
   });
 });
 
