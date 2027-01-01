@@ -64,7 +64,7 @@ Under the search box, one row that wraps: All / Shows / Movies, **Genre**,
 - **Genre** opens a menu of chips. The button names what is picked, "Sci-Fi,
   Mystery", and "Sci-Fi +2" from three. The foot says "Matches any you pick" and has
   Clear.
-- **Released** is a single choice, with "Any Time" to undo it.
+- **Released** opens the same kind of menu, for a single choice. Clear undoes it.
 - **Clear All** appears beside the filters when any is on. It resets type, genre,
   released and services, and keeps the sort.
 
@@ -197,7 +197,8 @@ with a country. What they send for list recommendations and For You must not cha
 and a test pins it. Their unused `genre` and `year` go.
 
 Also removed: `/api/tmdb/genres`, which nothing calls, and `year` from
-`/api/tmdb/search`, which only the old filter used. The page stops fetching TMDB's
+`/api/tmdb/search`, which only the old filter used. The client's search methods keep
+it for the end-to-end seeder. The page stops fetching TMDB's
 genre lists, so it opens with two fewer requests.
 
 ### Merging shows and films
@@ -207,7 +208,7 @@ is right. Between pages it can step back slightly, because one list falls away
 faster than the other.
 
 There are more pages while either list has one, up to 500. A list that has run out
-is no longer asked. A title already shown is skipped, as popularity can change
+adds nothing. A title already shown is skipped, as popularity can change
 between two requests.
 
 If either request fails, the page fails. Showing only films would look like an
@@ -218,15 +219,19 @@ answer.
 | Component | Purpose |
 | --- | --- |
 | `SearchClient` | Search box, results and states. Loses its filter code. |
-| `useDiscoverFilters` | The filters in the address |
-| `DiscoverFilters` | The desktop bar |
-| `FiltersDialog` | The phone dialog and its copy |
-| `ActiveFilters` | The removable chips |
-| `FilterChips` | Chips to pick one or several, used by the menu and the dialog |
+| `useDiscoverFilters` | The filters and search, in the address |
+| `DesktopFilters` | The row of filters |
+| `PhoneFilters` | Type and sort, the dialog with its copy, and the removable chips |
+| `FilterMenu` | A desktop button that opens a menu of chips |
+| `FilterChips` | Chips to pick one or several, used by the menus and the dialog |
+| `ServicesSwitch`, `SortSelect` | Shared by both layouts |
 | `TypeFilter` | All / Shows / Movies, moved from `CalendarFilter` and shared with the calendar |
 
 - Choices are toggle buttons in a named group, so their state is announced. Removing
   a chip moves focus to the next one, or to Filters after the last.
+- The content card leaves its long-press hint out until it has hydrated. React Aria
+  shares one element between cards with the same hint, so a card that hydrates late,
+  as Trending now can, would not match the server's HTML.
 - Touch targets are at least 44px on a phone, as elsewhere.
 
 ## Testing
