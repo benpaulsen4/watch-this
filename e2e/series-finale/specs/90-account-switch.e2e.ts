@@ -20,9 +20,9 @@ import { test } from "../support/test";
 // One page, one virtual authenticator, one document: after ava signs in,
 // every move is a click inside the app (client-side navigation), never a page
 // load -- a load would empty the cache by itself and prove nothing. ava opens
-// her 2025 recap (its card prefetches), signs out through the profile's
+// her 2026 recap (its card prefetches), signs out through the profile's
 // Security tab, bat signs in on the /auth page that leaves, opens his own
-// 2025 recap and clicks Share. A MutationObserver installed before the first
+// 2026 recap and clicks Share. A MutationObserver installed before the first
 // page load reports every text node naming one of ava's crew.
 //
 // It also records the logout transition (P19, a known parked issue: an error
@@ -31,7 +31,7 @@ import { test } from "../support/test";
 
 const AVA = "e2e_ava";
 const BAT = "e2e_bat";
-const YEAR = "2025";
+const YEAR = "2026";
 const CARD_PATH = `/api/series-finale/${YEAR}/card`;
 const CARD_NAME = `series-finale-${YEAR}.png`;
 /** ava's crew names (e2e_bo also matches e2e_bo_renamed, after 80's rename). */
@@ -166,7 +166,7 @@ test("one tab: ava signs out, bat signs in, and bat sees only his own recap and 
   await page.evaluate(() => Object.assign(window, { __e2eDocument: "the document ava signed in on" }));
   const avaCard = page.waitForResponse((response) => isCard(response.url()));
   const avaRecap = await clickThroughToRecap(page, AVA);
-  check("switch-ava-recap", "ava reaches her 2025 recap by clicks", true, avaRecap);
+  check("switch-ava-recap", "ava reaches her 2026 recap by clicks", true, avaRecap);
   const avaPrefetch = await avaCard;
   check("switch-ava-prefetch", "ava's recap prefetched her card (200, image/png)", { status: 200, type: "image/png" }, {
     status: avaPrefetch.status(),
@@ -191,7 +191,7 @@ test("one tab: ava signs out, bat signs in, and bat sees only his own recap and 
   await signInAs(page, BAT, { navigate: false });
   const batSignedInAt = Date.now();
   const batRecap = await clickThroughToRecap(page, BAT);
-  check("switch-bat-recap", "bat reaches his 2025 recap by clicks", true, batRecap);
+  check("switch-bat-recap", "bat reaches his 2026 recap by clicks", true, batRecap);
   check(
     "switch-same-document",
     "ava's sign-in, her recap, the sign-out, bat's sign-in and his recap all happened in one document (no page load emptied the cache)",
@@ -252,7 +252,7 @@ test("one tab: ava signs out, bat signs in, and bat sees only his own recap and 
     },
     crewSightings.every((s) => s.at < loggedOutAt),
   );
-  await shot(page, "recap/bat-2025-after-switch");
+  await shot(page, "recap/bat-2026-after-switch");
 });
 
 test("the logout transition from the Streaming tab (P19, informational)", async ({ page }) => {

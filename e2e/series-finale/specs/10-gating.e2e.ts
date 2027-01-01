@@ -57,31 +57,31 @@ test.describe("a user with no completed year (neo)", () => {
     check("gating-neo-no-banner", "neo's dashboard shows no Series Finale banner", 0, await page.getByText(BANNER_READY).count());
   });
 
-  test("/series-finale/2025 shows the unavailable state, not a retry", async ({ page }) => {
-    await page.goto("/series-finale/2025");
+  test("/series-finale/2026 shows the unavailable state, not a retry", async ({ page }) => {
+    await page.goto("/series-finale/2026");
     check(
-      "gating-neo-2025-unavailable",
-      "neo's 2025 recap shows the unavailable notice",
+      "gating-neo-2026-unavailable",
+      "neo's 2026 recap shows the unavailable notice",
       true,
-      await becomesVisible(unavailableHeading(page, "2025")),
+      await becomesVisible(unavailableHeading(page, "2026")),
     );
-    check("gating-neo-2025-no-retry", "neo's 2025 recap does not offer 'try again'", 0, await page.getByText(TRY_AGAIN).count());
-    await shot(page, "recap/neo-2025-unavailable", { fullPage: true });
+    check("gating-neo-2026-no-retry", "neo's 2026 recap does not offer 'try again'", 0, await page.getByText(TRY_AGAIN).count());
+    await shot(page, "recap/neo-2026-unavailable", { fullPage: true });
   });
 });
 
 test.describe("a year that is not over, a malformed period, a thin year (ava)", () => {
   test.use({ storageState: storageStatePath(AVA) });
 
-  test("/series-finale/2026 is unavailable: the year is not over", async ({ page }) => {
-    await page.goto("/series-finale/2026");
+  test("/series-finale/2027 is unavailable: the year is not over", async ({ page }) => {
+    await page.goto("/series-finale/2027");
     check(
-      "gating-ava-2026-unavailable",
-      "ava's 2026 recap (year in progress) shows the unavailable notice",
+      "gating-ava-2027-unavailable",
+      "ava's 2027 recap (year in progress) shows the unavailable notice",
       true,
-      await becomesVisible(unavailableHeading(page, "2026")),
+      await becomesVisible(unavailableHeading(page, "2027")),
     );
-    check("gating-ava-2026-no-retry", "ava's 2026 recap does not offer 'try again'", 0, await page.getByText(TRY_AGAIN).count());
+    check("gating-ava-2027-no-retry", "ava's 2027 recap does not offer 'try again'", 0, await page.getByText(TRY_AGAIN).count());
   });
 
   test("/series-finale/abc is the app's 404 page", async ({ page }) => {
@@ -102,84 +102,84 @@ test.describe("a year that is not over, a malformed period, a thin year (ava)", 
     await shot(page, "recap/malformed-404");
   });
 
-  test("the story for ava's thin 2023 is the thin-year card", async ({ page }) => {
-    const oracle = oracleYear(AVA, "2023");
-    check("gating-ava-2023-oracle-thin", "the oracle has ava's 2023 as available and thin", { available: true, thin: true }, {
+  test("the story for ava's thin 2024 is the thin-year card", async ({ page }) => {
+    const oracle = oracleYear(AVA, "2024");
+    check("gating-ava-2024-oracle-thin", "the oracle has ava's 2024 as available and thin", { available: true, thin: true }, {
       available: oracle.available,
       thin: oracle.thin,
     });
-    await page.goto("/series-finale/2023/story");
+    await page.goto("/series-finale/2024/story");
     check(
-      "gating-ava-2023-story-thin",
-      "ava's 2023 story shows the thin-year card",
+      "gating-ava-2024-story-thin",
+      "ava's 2024 story shows the thin-year card",
       true,
-      await becomesVisible(page.getByRole("heading", { name: "Not much of a 2023" })),
+      await becomesVisible(page.getByRole("heading", { name: "Not much of a 2024" })),
     );
     check(
-      "gating-ava-2023-story-counts",
-      "the thin card states ava's 2023 episodes and titles per the oracle",
+      "gating-ava-2024-story-counts",
+      "the thin card states ava's 2024 episodes and titles per the oracle",
       true,
       await thinCardCounts(page, oracle.episodes, oracle.titlesCompleted).isVisible(),
     );
-    check("gating-ava-2023-story-no-reel", "the thin story has no card reel (no progress bars)", 0, await page.getByRole("progressbar").count());
+    check("gating-ava-2024-story-no-reel", "the thin story has no card reel (no progress bars)", 0, await page.getByRole("progressbar").count());
   });
 });
 
 test.describe("a thin completed year (tia)", () => {
   test.use({ storageState: storageStatePath(TIA) });
 
-  test("the 2025 recap is the thin-year card, with no Share or Play as story", async ({ page }) => {
-    const oracle = oracleYear(TIA, "2025");
-    check("gating-tia-2025-oracle-thin", "the oracle has tia's 2025 as available and thin", { available: true, thin: true }, {
+  test("the 2026 recap is the thin-year card, with no Share or Play as story", async ({ page }) => {
+    const oracle = oracleYear(TIA, "2026");
+    check("gating-tia-2026-oracle-thin", "the oracle has tia's 2026 as available and thin", { available: true, thin: true }, {
       available: oracle.available,
       thin: oracle.thin,
     });
-    await page.goto("/series-finale/2025");
+    await page.goto("/series-finale/2026");
     check(
-      "gating-tia-2025-recap-thin",
-      "tia's 2025 recap shows the thin-year card",
+      "gating-tia-2026-recap-thin",
+      "tia's 2026 recap shows the thin-year card",
       true,
-      await becomesVisible(page.getByRole("heading", { name: "Not much of a 2025" })),
+      await becomesVisible(page.getByRole("heading", { name: "Not much of a 2026" })),
     );
     check(
-      "gating-tia-2025-recap-counts",
-      "the thin card states tia's 2025 episodes and titles per the oracle",
+      "gating-tia-2026-recap-counts",
+      "the thin card states tia's 2026 episodes and titles per the oracle",
       true,
       await thinCardCounts(page, oracle.episodes, oracle.titlesCompleted).isVisible(),
     );
-    check("gating-tia-2025-no-share", "tia's thin recap has no Share button", 0, await page.getByRole("button", { name: "Share" }).count());
+    check("gating-tia-2026-no-share", "tia's thin recap has no Share button", 0, await page.getByRole("button", { name: "Share" }).count());
     check(
-      "gating-tia-2025-no-story-link",
+      "gating-tia-2026-no-story-link",
       "tia's thin recap has no 'Play as story' link",
       0,
       await page.getByRole("link", { name: "Play as story" }).count(),
     );
-    await shot(page, "recap/tia-2025-thin", { fullPage: true });
+    await shot(page, "recap/tia-2026-thin", { fullPage: true });
   });
 
-  test("the 2025 story is the thin-year card", async ({ page }) => {
-    await page.goto("/series-finale/2025/story");
+  test("the 2026 story is the thin-year card", async ({ page }) => {
+    await page.goto("/series-finale/2026/story");
     check(
-      "gating-tia-2025-story-thin",
-      "tia's 2025 story shows the thin-year card",
+      "gating-tia-2026-story-thin",
+      "tia's 2026 story shows the thin-year card",
       true,
-      await becomesVisible(page.getByRole("heading", { name: "Not much of a 2025" })),
+      await becomesVisible(page.getByRole("heading", { name: "Not much of a 2026" })),
     );
-    check("gating-tia-2025-story-no-reel", "the thin story has no card reel (no progress bars)", 0, await page.getByRole("progressbar").count());
-    await shot(page, "story/tia-2025-thin");
+    check("gating-tia-2026-story-no-reel", "the thin story has no card reel (no progress bars)", 0, await page.getByRole("progressbar").count());
+    await shot(page, "story/tia-2026-thin");
   });
 });
 
 test.describe("signed out", () => {
-  test("/series-finale/2025 redirects to /auth", async ({ page }) => {
-    await page.goto("/series-finale/2025");
+  test("/series-finale/2026 redirects to /auth", async ({ page }) => {
+    await page.goto("/series-finale/2026");
     // Soft: wherever it lands, the check below records it.
     await page.waitForURL("**/auth**").catch(() => undefined);
     const url = new URL(page.url());
     check(
       "gating-signed-out-redirect",
-      "a signed-out visit to /series-finale/2025 lands on /auth, asked to come back",
-      { pathname: "/auth", redirect: "/series-finale/2025" },
+      "a signed-out visit to /series-finale/2026 lands on /auth, asked to come back",
+      { pathname: "/auth", redirect: "/series-finale/2026" },
       { pathname: url.pathname, redirect: url.searchParams.get("redirect") },
     );
   });

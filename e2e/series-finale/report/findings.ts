@@ -40,7 +40,7 @@ export const FINDINGS: FindingDef[] = [
     title: "Phone recap header title wraps and clips",
     where: "src/components/ui/PageHeader.tsx:24-26 (fixed h-16 bar)",
     diagnosis:
-      "Beside \"Play as story\" and Share, \"Series Finale 2025\" wraps to three lines inside the fixed-height header; the title column has no min-w-0/truncate, so the text spills above and below the bar.",
+      "Beside \"Play as story\" and Share, \"Series Finale 2026\" wraps to three lines inside the fixed-height header; the title column has no min-w-0/truncate, so the text spills above and below the bar.",
     fix: "Plan 6 Tasks 4-5: the title and actions now sit in a heading below the top bar, where a long title wraps and, below sm, the actions have their own row. Checked: the title sits below the top bar and is whole, not truncated.",
     kind: "check",
     matches: (e) => /^visual-.+-header-title-fits$/.test(e.id),
@@ -103,14 +103,14 @@ export function findingState(s: FindingStatus): string {
   return s.def.kind === "check" ? `FIXED: all ${s.covered.length} check(s) pass` : `FIXED (note met, ${s.covered.length} line(s))`;
 }
 
-/** F3's run-specific detail: who the activity rule leaves out of e2e_jon's and ava's 2025 crews. */
+/** F3's run-specific detail: who the activity rule leaves out of e2e_jon's and ava's 2026 crews. */
 function jonCrewDetail(oracle: Oracle | null): string | null {
-  const jon = oracle?.e2e_jon?.["2025"];
+  const jon = oracle?.e2e_jon?.["2026"];
   if (!jon || !oracle) return null;
-  const left = (username: string) => `${username} (${oracle[username]?.["2025"]?.episodes ?? "?"} episodes in 2025)`;
+  const left = (username: string) => `${username} (${oracle[username]?.["2026"]?.episodes ?? "?"} episodes in 2026)`;
   return (
-    `By the activity rule, e2e_jon's 2025 crew leaves out ${jon.crewCappedOut.map(left).join(", ") || "nobody"}; ava's leaves out ` +
-    `${oracle.e2e_ava?.["2025"]?.crewCappedOut.map(left).join(", ") || "nobody"}. The seeder pins dee's id to sort last among jon's ` +
+    `By the activity rule, e2e_jon's 2026 crew leaves out ${jon.crewCappedOut.map(left).join(", ") || "nobody"}; ava's leaves out ` +
+    `${oracle.e2e_ava?.["2026"]?.crewCappedOut.map(left).join(", ") || "nobody"}. The seeder pins dee's id to sort last among jon's ` +
     "collaborators, so the old id rule would leave her out every run; crew-cap-rule compares the crew the app stored for jon with his 8 most active."
   );
 }
@@ -181,7 +181,7 @@ export const NOT_AUTOMATED: { title: string; text: string }[] = [
   },
   {
     title: "Archetype pictures no persona has",
-    text: "The cast's 2025s are a weekday marathoner (ava), one-genre-only (bo, bat) and a completionist (flo), and those pictures are checked against the oracle on the recap and the story. The nightly ritualist's clock, the deep cut hunter's popularity strip, feast or famine's months, the group watcher's shared-list bar and the serial abandoner's finished-against-dropped bar are left to the unit tests (ArchetypeVisual.test.tsx, format.test.ts); the oracle computes their numbers (hourCounts, busiestWindow, sharedListShare, months), and the payload's are checked against it for ava (api-payload-v4-fields).",
+    text: "The cast's 2026s are a weekday marathoner (ava), one-genre-only (bo, bat) and a completionist (flo), and those pictures are checked against the oracle on the recap and the story. The nightly ritualist's clock, the deep cut hunter's popularity strip, feast or famine's months, the group watcher's shared-list bar and the serial abandoner's finished-against-dropped bar are left to the unit tests (ArchetypeVisual.test.tsx, format.test.ts); the oracle computes their numbers (hourCounts, busiestWindow, sharedListShare, months), and the payload's are checked against it for ava (api-payload-v4-fields).",
   },
   {
     title: "The biggest day's edge cases",

@@ -9,7 +9,7 @@ import type { OracleYear } from "../seed/oracle";
 import { capitalise, percent, weekdayName, words } from "./pages";
 
 /**
- * The archetype each persona's 2025 is classified as in this cast (the seeded
+ * The archetype each persona's 2026 is classified as in this cast (the seeded
  * statistics; ava's is pinned in generate.test.ts, the rest were read off the
  * seeded app in plan 6 Task 6). The classifier itself is the engine's and is
  * not re-derived; what is checked is that each type draws its own picture

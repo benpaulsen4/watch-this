@@ -27,7 +27,7 @@ pnpm e2e:build       # next build (production)
 pnpm e2e:start       # the app on :3100, built env; keep it running in another terminal for:
 pnpm e2e:register    # passkeys for every signing-in persona via /auth; refuses unless the server
                      # on :3100 is the e2e one (see "Safety"); `<username>...` registers just those
-pnpm e2e:seed        # the cast's history, lists, TMDB caches and the 2025 cohort snapshots
+pnpm e2e:seed        # the cast's history, lists, TMDB caches and the 2026 cohort snapshots
                      # (needs e2e:register first); `--resolve-only` just resolves the catalogue lock
 pnpm e2e:oracle      # artifacts/oracle.json: what each recap must show, from plain SQL
 pnpm e2e:test        # empties artifacts/evidence.jsonl, runs Playwright twice (starts/reuses the
@@ -50,7 +50,7 @@ pnpm e2e:all   # about 5-10 minutes; nothing may be listening on :3100 when it s
                # migrate, build, start the app, register, seed, oracle, the two Playwright
                # runs as e2e:test, the gallery and report (built even when tests fail), secret
                # scan. Stops the app it started; leaves the database up -- after the mutating
-               # specs it holds bo renamed, cy opted out and her 2025 story gone through, so
+               # specs it holds bo renamed, cy opted out and her 2026 story gone through, so
                # `pnpm e2e:seed` alone cannot restore it (reset first, or rename bo back);
                # pnpm e2e:db:down removes it.
 ```
@@ -87,18 +87,22 @@ been started with `DATABASE_URL` equal to the e2e URL (read from
 Stop the other server and run again. A listener this user cannot inspect
 counts as foreign.
 
-## Dated for 2026
+## Dated for 2027
 
-The cast is written for runs during 2026: 2025 is the newest completed year
-and 2026 is "not over"; e2e_neo joins in 2026; ava has 2026-01-01 zone-edge
-episodes and a 2026 planning film. Once 2026 ends (in Australia/Brisbane,
-the cast's earliest zone) the app completes 2026, and a wave of checks would
+The cast is written for runs during 2027: 2026 is the newest completed year
+and 2027 is "not over"; e2e_neo joins in 2027; ava has 2027-01-01 zone-edge
+episodes and a 2027 planning film. Once 2027 ends (in Australia/Brisbane,
+the cast's earliest zone) the app completes 2027, and a wave of checks would
 fail as if the app had regressed. So `run.ts` (every subcommand but
 `gallery` and `scan-secrets`) and the Playwright global setup refuse to run
-from 2027-01-01 Brisbane time. To run again, move the cast forward a year:
-`LAST_COMPLETED_YEAR` and `YEARS` in `seed/oracle.ts`, the years the specs
-hard-code (grep `specs/` for 2023-2026), neo's `createdAt` and ava's 2026
-dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
+from 2028-01-01 Brisbane time. To run again, add one to every year in this
+README and in the `.ts` files of `env/`, `seed/`, `support/`, `report/` and
+`specs/`, except two facts about the past: the
+`2026-08-31-series-finale-design.md` path, and both mentions of the July 2026
+batch-write change in `seed/generate.ts` (one wraps across two lines). Then run
+`pnpm vitest run e2e`. The dates fall on other weekdays, so the seeder can fail
+with "no show left to deal": change that persona's episode counts by one or two
+in `seed/personas.ts` until it passes.
 
 ## Layout
 
@@ -161,7 +165,7 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
     caption linking the checks it illustrates (`RULES`, by shot name), and
     every check at the end;
   - `artifacts/report.md`: the same as text, plus the environment, the
-    seeded cast, ava's 2025 oracle block, timings, skips, what is not
+    seeded cast, ava's 2026 oracle block, timings, skips, what is not
     automated, and every screenshot no check links to.
 
   The findings' diagnoses and plan 6's fixes are written in `FINDINGS`;
@@ -198,7 +202,7 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
 - `support/archetype.ts` -- the type's picture (`[data-archetype-visual]`
   and its `role="img"`): `readArchetypeVisual`, `expectedArchetypeLabel`
   (its aria-label from the oracle's numbers, in the app's wording) and
-  `SEEDED_ARCHETYPES` (each persona's 2025 type in this cast: ava a weekday
+  `SEEDED_ARCHETYPES` (each persona's 2026 type in this cast: ava a weekday
   marathoner, bo and bat one genre only, flo a completionist).
 - `support/profile.ts` -- the profile page: `openProfileTab` (by URL
   fragment) and `clickProfileTab` (no page load), the Data Management tab's
@@ -224,8 +228,8 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
   needs `TMDB_API_KEY`, so run it under `buildE2eEnv()`.
 - `seed/personas.ts` -- the cast (`PERSONAS`): each account's zone, creation
   date, per-year shows/films/rhythm, planning list and owned lists. ava's
-  zone-edge episodes are lopsided (one at 2025's start, two at its end), so
-  her 2025 holds 230 episodes in Brisbane and 231 in UTC.
+  zone-edge episodes are lopsided (one at 2026's start, two at its end), so
+  her 2026 holds 230 episodes in Brisbane and 231 in UTC.
 - `seed/generate.ts` + `seed/prng.ts` -- `generate(persona, catalogue)` turns
   a persona into episode and status rows, deterministically (seeded by
   username and year). `seed/generate.test.ts` checks the generator and pins
@@ -236,7 +240,7 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
   activity rule keeps her, finding F3 fixed), history, the shared list, then
   TMDB metadata via the app's `addToCache`, runtimes via
   `ensureSeasonsCached` and the backfill's film loop, three nulled runtimes,
-  the 2025 snapshots of everyone but ava (pops first, pop12 last of them),
+  the 2026 snapshots of everyone but ava (pops first, pop12 last of them),
   and the story completions phones need (see "Story first on phones").
   Re-runnable: it clears the cast's rows first.
 - `seed/oracle.ts` -- independent of the app's engine: plain SQL plus the
@@ -269,7 +273,7 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
     stacked full width on a phone), and its CTA, which opens the recap.
   - `31-banner.mutating` -- "Not now": optimistic hide, persistence, and a
     forced failure that leaves bo undismissed.
-  - `40-recap` -- ava's 2025 recap, section by section, against the oracle
+  - `40-recap` -- ava's 2026 recap, section by section, against the oracle
     (hero, tiles and the zone-edge precondition, months, type and its
     picture, top show, niche, shame, the big day's date and clock -- hour
     ticks, titled points, listed episodes -- crew, compare for every peer
@@ -277,18 +281,18 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
     jon's stored crew is his 8 most active.
   - `41-recap-visual` (desktop, phone; webkit-phone skips where WebKit does
     not launch) -- full-page and per-section screenshots,
-    `recap/<user>-<year>/<section>`, for ava 2025/2024/2023, bo, bat and flo
-    2025 and flo 2024; which sections render is checked against the oracle,
+    `recap/<user>-<year>/<section>`, for ava 2026/2025/2024, bo, bat and flo
+    2026 and flo 2025; which sections render is checked against the oracle,
     plus no sideways scroll (F1), a title whole below the top bar (F2), each
     type panel's after-21:00 share (ava's shown, bat's absent), the
     archetype's picture and the weekday strip under the months against the
     oracle, and (desktop) the top-titles card's natural height within 40 px
-    of the Genres card's, and, for ava 2025/2024, bo, bat and flo 2025, the
+    of the Genres card's, and, for ava 2026/2025, bo, bat and flo 2026, the
     content of "Watched by month" and "Your type" ending within 60 px of
     each other (no empty block in the top band).
   - `42-recap-states` -- loading, load failure then Retry, and unavailable,
     each forced with `page.route` on the period's GET.
-  - `50-story` (desktop, phone, small-phone) -- ava's 2025 story: the walk
+  - `50-story` (desktop, phone, small-phone) -- ava's 2026 story: the walk
     by ArrowRight (one h1, progress bars, each card's h2 recorded, no
     sideways scroll), ArrowLeft and both ends, taps on the right and left
     thirds (touch on phones), Close and Escape, the crew card's top five
@@ -302,24 +306,24 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
     scroll reset on the next card, and wording that matches the recap.
   - `51-story-visual` (desktop, phone, small-phone; webkit-phone skips
     where WebKit does not launch) -- one full-page shot per card,
-    `story/<user>-2025/<nn>-<heading-slug>` (the card id where a card has
+    `story/<user>-2026/<nn>-<heading-slug>` (the card id where a card has
     no h2), for ava, bat and flo, and tia's thin story; which cards appear
     is checked against the oracle, as are the rhythm card's archetype
     picture and the months card's weekday strip; on the small phone every
     card's last line must be reachable by scrolling.
   - `52-story-gate` (desktop, phone, small-phone) -- the story-first gate on
-    cy's 2025, the one story the seeder leaves not gone through: on a phone
+    cy's 2026, the one story the seeder leaves not gone through: on a phone
     the recap route hands on to the story without showing the recap, Close
     and Escape go to the dashboard, and the banner's CTA lands on the story;
     on desktop the recap shows and Close goes to it. Read-only: it never
     reaches the summary card, and checks cy's row is still unmarked.
   - `60-profile` (desktop, phone) -- ava's Data Management tab: the archive
     rows against the oracle (newest first and highlighted, each opening its
-    recap, the thin 2023 listed), a forced list failure, the crew switch on
+    recap, the thin 2024 listed), a forced list failure, the crew switch on
     with its consent text, and a forced failed save that reverts.
   - `70-share-button` (desktop, phone) -- the recap heading's Share: the
     mount-time prefetch; on desktop the download (saved as
-    `cards/ava-2025-downloaded.png`); on the phone `navigator.share`
+    `cards/ava-2026-downloaded.png`); on the phone `navigator.share`
     (stubbed with `addInitScript`) handed exactly one PNG file, a cancel
     that is not a failure, and the story summary's Share; on both a forced
     card failure and its line, set below the button, which stays clear of
@@ -335,7 +339,7 @@ dates in `seed/personas.ts`, then `SUITE_LAST_DAY` in `env/test-env.ts`.
     card posts one completion (and `story_completed_at` is then set, read
     through `db.sh psql`), "See the full recap" opens the recap, and
     afterwards the phone's recap route shows the recap, Close goes to it and
-    nothing is posted again. Leaves cy's 2025 marked.
+    nothing is posted again. Leaves cy's 2026 marked.
   - `90-account-switch` (desktop-mutating) -- the same-tab account switch
     (ava out, bat in, one document): bat's recap and card are his own, and a
     MutationObserver sees none of ava's crew after her Logout; plus the
@@ -365,15 +369,15 @@ has been reached -- which marks `series_finale.story_completed_at` on the
 account, on any device. So:
 
 - The seeder marks the story gone through for every non-thin recap a
-  read-only phone spec opens as a recap: ava 2025 and 2024, bo, bat and flo
-  2025 (`STORY_COMPLETED` in `seed/seed.ts`; thin years are never gated).
+  read-only phone spec opens as a recap: ava 2026 and 2025, bo, bat and flo
+  2026 (`STORY_COMPLETED` in `seed/seed.ts`; thin years are never gated).
   Walking those stories to their summary card then posts nothing, which
   keeps the read-only projects read-only. ava's snapshots are generated in
   the browser (her first generation is timed), so hers are stored on
   placeholder rows (schema version 0, an empty payload) that the app
   regenerates on first read -- keeping the completion, which
   `api-payload-story-completion-kept` checks.
-- `e2e_cy`'s 2025 is left unmarked: non-thin, signing in, and screenshotted
+- `e2e_cy`'s 2026 is left unmarked: non-thin, signing in, and screenshotted
   nowhere else. `52-story-gate` sees it gated (read-only), and
   `85-story-completion` marks it, last, in `desktop-mutating` with a phone
   emulated -- rather than a phone-mutating project, so `run.ts`'s two

@@ -9,11 +9,11 @@ import { test } from "../support/test";
 
 // The recap's states other than a loaded year (desktop + phone; read-only):
 // loading, a failed load and its retry, and an unavailable period. Each is
-// forced by intercepting ava's GET /api/series-finale/2025 with page.route,
+// forced by intercepting ava's GET /api/series-finale/2026 with page.route,
 // so nothing reaches the database but the real payload on retry.
 
 const AVA = "e2e_ava";
-const YEAR = "2025";
+const YEAR = "2026";
 const HOLD_MS = 3_000;
 
 /** Matches the period's GET only -- not /card, /story or /dismiss under it. */
@@ -76,7 +76,7 @@ test("unavailable: a 404 is the no-Series-Finale notice, with no retry", async (
   await page.goto(`/series-finale/${YEAR}`);
   check(
     "recap-state-unavailable-notice",
-    "a 404 shows 'No Series Finale for 2025'",
+    "a 404 shows 'No Series Finale for 2026'",
     true,
     await becomesVisible(page.getByRole("heading", { name: `No Series Finale for ${YEAR}` })),
   );

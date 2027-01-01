@@ -45,13 +45,13 @@ describe("assertE2eDatabaseUrl", () => {
 
 describe("assertSuiteInDate", () => {
   it("runs on the cast's last day, in Brisbane", () => {
-    expect(() => assertSuiteInDate(new Date("2026-09-27T00:00:00Z"))).not.toThrow();
-    // 2026-12-31 13:59 UTC is 23:59 on the 31st in Brisbane.
-    expect(() => assertSuiteInDate(new Date("2026-12-31T13:59:00Z"))).not.toThrow();
+    expect(() => assertSuiteInDate(new Date("2027-09-27T00:00:00Z"))).not.toThrow();
+    // 2027-12-31 13:59 UTC is 23:59 on the 31st in Brisbane.
+    expect(() => assertSuiteInDate(new Date("2027-12-31T13:59:00Z"))).not.toThrow();
   });
 
-  it("refuses once 2027 has begun in Brisbane, even while it is still 2026 in UTC", () => {
-    expect(() => assertSuiteInDate(new Date("2026-12-31T14:00:00Z"))).toThrow(/dated for 2026 and it is now 2027-01-01/);
-    expect(() => assertSuiteInDate(new Date("2027-06-01T00:00:00Z"))).toThrow(/Refusing to run/);
+  it("refuses once 2028 has begun in Brisbane, even while it is still 2027 in UTC", () => {
+    expect(() => assertSuiteInDate(new Date("2027-12-31T14:00:00Z"))).toThrow(/dated for 2027 and it is now 2028-01-01/);
+    expect(() => assertSuiteInDate(new Date("2028-06-01T00:00:00Z"))).toThrow(/Refusing to run/);
   });
 });

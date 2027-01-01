@@ -4,7 +4,7 @@
 // expected copy.
 import type { Locator, Page, Response } from "@playwright/test";
 
-/** The banner's title line, for any year: "Your 2025 Series Finale is ready". */
+/** The banner's title line, for any year: "Your 2026 Series Finale is ready". */
 export const BANNER_READY = /Series Finale is ready/;
 
 /** Resolves with the page's next GET /api/series-finale (register it before navigating). */
@@ -97,7 +97,7 @@ export function percent(part: number, whole: number): number {
   return Math.round((part / whole) * 100);
 }
 
-/** The app's formatDateKey(): "28 December" for "2025-12-28" -- a local date key, read back in UTC so it never shifts. */
+/** The app's formatDateKey(): "28 December" for "2026-12-28" -- a local date key, read back in UTC so it never shifts. */
 export function dayMonth(key: string): string {
   return new Date(`${key}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 }

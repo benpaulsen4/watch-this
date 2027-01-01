@@ -18,7 +18,7 @@ import { test } from "../support/test";
 // The banner goes once the year has been seen, and the seeder marks every
 // recap a read-only phone spec opens as gone through (seed.ts
 // STORY_COMPLETED) -- ava's and flo's included. So the banner is read on cy,
-// whose 2025 is the one left unmarked, and whose recap no read-only spec
+// whose 2026 is the one left unmarked, and whose recap no read-only spec
 // scrolls to its foot (52-story-gate checks both stay so).
 
 const AVA = "e2e_ava";
@@ -41,11 +41,11 @@ async function bannerHeadline(page: Page): Promise<string | null> {
   return text === null ? null : text.replace(/\s+/g, " ").trim();
 }
 
-test.describe("cy: a completed 2025 not yet seen", () => {
+test.describe("cy: a completed 2026 not yet seen", () => {
   test.use({ storageState: storageStatePath(CY) });
 
-  test("the banner leads the dashboard with 2025's headline", async ({ page }) => {
-    const oracle = oracleYear(CY, "2025");
+  test("the banner leads the dashboard with 2026's headline", async ({ page }) => {
+    const oracle = oracleYear(CY, "2026");
     await openDashboard(page);
     check("banner-cy-shown", "cy's dashboard shows the banner", true, await becomesVisible(banner(page), FIRST_GENERATION_MS));
 
@@ -53,13 +53,13 @@ test.describe("cy: a completed 2025 not yet seen", () => {
       "banner-cy-first-in-main",
       "the banner is the first element in <main>",
       true,
-      await page.locator("main > *").first().getByText("Your 2025 Series Finale is ready").isVisible(),
+      await page.locator("main > *").first().getByText("Your 2026 Series Finale is ready").isVisible(),
     );
     check(
       "banner-cy-title",
-      "the banner says 'Your 2025 Series Finale is ready'",
+      "the banner says 'Your 2026 Series Finale is ready'",
       1,
-      await banner(page).getByText("Your 2025 Series Finale is ready", { exact: true }).count(),
+      await banner(page).getByText("Your 2026 Series Finale is ready", { exact: true }).count(),
     );
     const headline = expectedHeadline(oracle.episodes, oracle.titlesCompleted);
     check(
@@ -112,28 +112,28 @@ test.describe("cy: a completed 2025 not yet seen", () => {
   // on a phone the recap hands cy's story, not yet gone through, on to the
   // story (52-story-gate checks that), so this follows it on desktop only.
   // The recap is not scrolled: its foot would put the banner away.
-  test("See your Series Finale opens the 2025 recap", async ({ page }) => {
+  test("See your Series Finale opens the 2026 recap", async ({ page }) => {
     await openDashboard(page);
     const link = banner(page).getByRole("link", { name: "See your Series Finale" });
     const shown = await becomesVisible(link, FIRST_GENERATION_MS);
     check("banner-cy-link-shown", "the banner offers 'See your Series Finale'", true, shown);
     check(
       "banner-cy-link-href",
-      "the banner's link points at the 2025 recap",
-      "/series-finale/2025",
+      "the banner's link points at the 2026 recap",
+      "/series-finale/2026",
       shown ? await link.getAttribute("href") : null,
     );
     if (test.info().project.name !== "desktop") return;
 
     if (shown) {
       await link.click();
-      await page.waitForURL((url) => url.pathname === "/series-finale/2025").catch(() => undefined);
+      await page.waitForURL((url) => url.pathname === "/series-finale/2026").catch(() => undefined);
     }
     check(
       "banner-cy-link-lands",
-      "following it on desktop lands on /series-finale/2025 and shows the recap",
-      { path: "/series-finale/2025", recap: true },
-      { path: new URL(page.url()).pathname, recap: await becomesVisible(recapHeroRange(page, "2025"), FIRST_GENERATION_MS) },
+      "following it on desktop lands on /series-finale/2026 and shows the recap",
+      { path: "/series-finale/2026", recap: true },
+      { path: new URL(page.url()).pathname, recap: await becomesVisible(recapHeroRange(page, "2026"), FIRST_GENERATION_MS) },
     );
   });
 });
@@ -141,12 +141,12 @@ test.describe("cy: a completed 2025 not yet seen", () => {
 test.describe("no banner: a year already seen (ava)", () => {
   test.use({ storageState: storageStatePath(AVA) });
 
-  // ava's 2025 story is gone through (seed.ts STORY_COMPLETED), which is
+  // ava's 2026 story is gone through (seed.ts STORY_COMPLETED), which is
   // seeing the year: the banner does not ask her to open it again. This is
-  // her first visit, so the list call is generating her 2025 as well.
+  // her first visit, so the list call is generating her 2026 as well.
   test("ava's dashboard has no banner once her story is gone through", async ({ page }) => {
     await openDashboard(page);
-    check("banner-ava-none-after-story", "ava's dashboard shows no Series Finale banner: her 2025 story is gone through", 0, await page.getByText(BANNER_READY).count());
+    check("banner-ava-none-after-story", "ava's dashboard shows no Series Finale banner: her 2026 story is gone through", 0, await page.getByText(BANNER_READY).count());
   });
 });
 
@@ -154,7 +154,7 @@ test.describe("no banner: a thin newest year (tia)", () => {
   test.use({ storageState: storageStatePath(TIA) });
 
   test("tia's dashboard has no banner", async ({ page }) => {
-    check("banner-tia-oracle-thin", "the oracle has tia's 2025 as thin", true, oracleYear(TIA, "2025").thin);
+    check("banner-tia-oracle-thin", "the oracle has tia's 2026 as thin", true, oracleYear(TIA, "2026").thin);
     await openDashboard(page);
     check("banner-tia-none", "tia's dashboard shows no Series Finale banner", 0, await page.getByText(BANNER_READY).count());
   });
@@ -169,15 +169,15 @@ test.describe("no banner: no completed year (neo)", () => {
   });
 });
 
-test.describe("no banner: films only, a non-thin 2025 already seen (flo)", () => {
+test.describe("no banner: films only, a non-thin 2026 already seen (flo)", () => {
   test.use({ storageState: storageStatePath(FLO) });
 
-  // flo's 2025 is not thin (28 films), so the banner would apply to her, but
+  // flo's 2026 is not thin (28 films), so the banner would apply to her, but
   // her story is gone through (seed.ts STORY_COMPLETED), so it is put away.
   test("flo's dashboard has no banner once her story is gone through", async ({ page }) => {
-    const oracle = oracleYear(FLO, "2025");
-    check("banner-flo-oracle-not-thin", "the oracle has flo's 2025 available and not thin", { available: true, thin: false }, { available: oracle.available, thin: oracle.thin });
+    const oracle = oracleYear(FLO, "2026");
+    check("banner-flo-oracle-not-thin", "the oracle has flo's 2026 available and not thin", { available: true, thin: false }, { available: oracle.available, thin: oracle.thin });
     await openDashboard(page);
-    check("banner-flo-none-after-story", "flo's dashboard shows no Series Finale banner: her 2025 story is gone through", 0, await page.getByText(BANNER_READY).count());
+    check("banner-flo-none-after-story", "flo's dashboard shows no Series Finale banner: her 2026 story is gone through", 0, await page.getByText(BANNER_READY).count());
   });
 });
