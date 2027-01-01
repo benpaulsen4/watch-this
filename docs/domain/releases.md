@@ -23,7 +23,7 @@ When things come out: the data behind the release calendar, and the one place th
 
 ## The Daily Job
 
-Vercel calls `GET /api/cron/releases` once a day, at some point between 10:00 and 10:59 UTC, with `Authorization: Bearer $CRON_SECRET`. At that hour UTC-10 to UTC+13 share one calendar date, so a single run lands on the right day almost everywhere.
+Vercel calls `GET /api/cron/releases` once a day, within 15 minutes of 10:00 UTC, with `Authorization: Bearer $CRON_SECRET`. At that time UTC-10 to UTC+13 share one calendar date, so a single run lands on the right day almost everywhere.
 
 1. List every followed title that is due: daily for shows still running and films not yet out or less than a year old, monthly for the rest. Dropped titles do not count.
 2. Refresh them four at a time, never-fetched first and then oldest, for up to 240 seconds. The rest are first in line the next day. A refresh still running after 270 seconds is abandoned, so step 3 always runs.
@@ -31,7 +31,7 @@ Vercel calls `GET /api/cron/releases` once a day, at some point between 10:00 an
 
 Vercel does not retry a failed run and may run one twice. Both are harmless.
 
-To run it by hand, use Run on the project's Cron Jobs page in Vercel, or:
+To run it by hand, use Run Schedule in Vercel, under Observability, Schedules. Each run's outcome is listed there too. Or:
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/releases
