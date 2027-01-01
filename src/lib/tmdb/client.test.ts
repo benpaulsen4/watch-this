@@ -80,7 +80,7 @@ describe("isTMDBHttpError", () => {
   it.each([404, 429, 500])(
     "attaches the real HTTP status %i to what a failed request throws",
     async (status) => {
-      vi.stubEnv("TMDB_API_KEY", "test-key");
+      vi.stubEnv("TMDB_ACCESS_TOKEN", "test-key");
       vi.stubGlobal(
         "fetch",
         vi.fn(async () => new Response("", { status })),
@@ -111,7 +111,7 @@ describe("discover", () => {
     ["any", "1|2"],
     [undefined, "1,2"],
   ] as const)("asks for %s of the ids as %s", async (match, expected) => {
-    vi.stubEnv("TMDB_API_KEY", "test-key");
+    vi.stubEnv("TMDB_ACCESS_TOKEN", "test-key");
     const fetchMock = vi.fn(async (_url: string) => Response.json({ results: [] }));
     vi.stubGlobal("fetch", fetchMock);
     vi.resetModules();
@@ -135,7 +135,7 @@ describe("discover request options", () => {
   });
 
   it("limits how long a search may take", async () => {
-    vi.stubEnv("TMDB_API_KEY", "test-key");
+    vi.stubEnv("TMDB_ACCESS_TOKEN", "test-key");
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
       Response.json({ results: [] }),
     );

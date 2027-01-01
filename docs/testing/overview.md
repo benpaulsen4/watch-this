@@ -64,4 +64,4 @@ What it covers:
 
 Run everything with `pnpm e2e:all` (about 5–10 minutes; nothing may be listening on 3100). Remove the container afterwards with `pnpm e2e:db:down`. Read the suite's README before running it: it explains the safety guards, the 2026 date guard, and how to roll the cast forward a year.
 
-The e2e scripts never read `.env.local`'s `DATABASE_URL`. Every child process gets an explicit environment from `buildE2eEnv()`, and `pnpm e2e:scan-secrets` fails the run if any artifact contains the TMDB key or the WebAuthn secret.
+The e2e scripts never read `.env.local`'s `DATABASE_URL`. Every child process gets an explicit environment from `buildE2eEnv()`, and `pnpm e2e:scan-secrets` fails the run if any artifact contains the TMDB token or the WebAuthn secret.

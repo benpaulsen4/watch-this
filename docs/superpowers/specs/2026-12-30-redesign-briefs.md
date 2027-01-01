@@ -25,8 +25,6 @@ Small jobs that must not be forgotten. Remove each when done.
   mention it (`profile/data/service.test.ts`, `content-status/enrichment.test.ts`,
   `docs/database/schema.md`). Apply that migration after its deploy, not before:
   the running version still names the column in its queries.
-- **Mark All and Reset fail on seasons over 100 episodes.** The batch API refuses
-  more than 100 at a time, and the error only reaches the console.
 
 ## Discover filters
 

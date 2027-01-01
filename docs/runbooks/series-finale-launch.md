@@ -41,7 +41,7 @@ All three are additive: new tables, plus columns that are nullable or have a def
 The "hours watched" headline reads per-episode runtimes from a cache that starts out empty. Without a warm cache, every user's first recap makes thousands of TMDB requests inside their page load.
 
 ```bash
-DATABASE_URL=<target> TMDB_API_KEY=<key> pnpm backfill:runtimes
+DATABASE_URL=<target> TMDB_ACCESS_TOKEN=<token> pnpm backfill:runtimes
 ```
 
 - The script does **not** read `.env.local`. Both variables must be in the environment.

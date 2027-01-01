@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
-  process.env.TMDB_API_KEY = "test-key";
+  process.env.TMDB_ACCESS_TOKEN = "test-token";
 });
 
 import { tmdbClient } from "./client";
@@ -38,6 +38,12 @@ describe("TMDB response caching", () => {
     expect(options.next).toBeUndefined();
     expect(timeout).toHaveBeenCalledWith(15_000);
     expect(options.signal).toBe(timeout.mock.results.at(-1)!.value);
+  });
+
+  it("sends the token in a header, never in the address", async () => {
+    const { headers } = await optionsOf(tmdbClient.getTVShowDetails(1));
+    expect(headers.Authorization).toBe("Bearer test-token");
+    expect(String(fetchMock.mock.lastCall![0])).not.toContain("test-token");
   });
 
   it("does not log fresh requests", async () => {

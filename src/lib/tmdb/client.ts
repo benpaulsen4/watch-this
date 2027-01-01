@@ -2,7 +2,7 @@ export { normaliseFilmRuntime } from "./film-runtime";
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p";
-const TMDB_API_KEY = process.env.TMDB_API_KEY;
+const TMDB_ACCESS_TOKEN = process.env.TMDB_ACCESS_TOKEN;
 
 // NOTE: TMDB API types are truncated to only the parts we use. For full types, see their API docs:
 // https://developers.themoviedb.org/3/getting-started/introduction
@@ -249,12 +249,11 @@ class TMDBClient {
       timeoutMs = fresh ? 15_000 : undefined,
     }: RequestOptions = {},
   ): Promise<T> {
-    if (!TMDB_API_KEY) {
-      throw new Error("TMDB_API_KEY environment variable is required");
+    if (!TMDB_ACCESS_TOKEN) {
+      throw new Error("TMDB_ACCESS_TOKEN environment variable is required");
     }
 
     const url = new URL(`${TMDB_BASE_URL}${endpoint}`);
-    url.searchParams.set("api_key", TMDB_API_KEY!);
 
     Object.entries(params).forEach(([key, value]) => {
       url.searchParams.set(key, value);
@@ -265,6 +264,8 @@ class TMDBClient {
     const response = await fetch(url.toString(), {
       headers: {
         Accept: "application/json",
+        // Not in the address, which Next.js writes to the logs.
+        Authorization: `Bearer ${TMDB_ACCESS_TOKEN}`,
       },
       // Cached for an hour unless the caller needs today's answer.
       ...(fresh

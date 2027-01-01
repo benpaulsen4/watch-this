@@ -93,7 +93,7 @@ a devDependency, so `pnpm install` is all it takes to have it.
 
 ### Environment
 
-Needs `DATABASE_URL` and `TMDB_API_KEY` set exactly as the running app
+Needs `DATABASE_URL` and `TMDB_ACCESS_TOKEN` set exactly as the running app
 requires them. The script imports `src/lib/db`, which throws immediately if
 `DATABASE_URL` is missing, so there's no way to run it half-configured.
 

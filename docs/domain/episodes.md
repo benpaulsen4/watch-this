@@ -202,7 +202,7 @@ The episodes domain is exposed via authenticated API routes (all handlers use `a
 - Body: `{ tmdbId, episodes: [{ seasonNumber, episodeNumber, watched }, ...] }`
 - Intended for bulk season operations from the UI
 - Guards:
-  - Non-empty list, max 100 items
+  - Non-empty list, max 5,000 items
   - Each item must provide numbers for season/episode and boolean `watched`
 
 ### DELETE /api/status/episodes

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
 vi.hoisted(() => {
-  process.env.TMDB_API_KEY = "test-key";
+  process.env.TMDB_ACCESS_TOKEN = "test-key";
 });
 
 import { db, tmdbCache } from "@/lib/db";

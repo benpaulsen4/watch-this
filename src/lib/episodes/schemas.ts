@@ -38,6 +38,12 @@ export const updateEpisodeStatusSchemas = {
   }),
 };
 
+/**
+ * More than any season has. They are written in one statement, which Postgres
+ * limits to 65,535 values at six an episode.
+ */
+const MAX_EPISODES = 5000;
+
 export const batchUpdateEpisodeStatusesSchemas = {
   body: z.object({
     tmdbId,
@@ -53,7 +59,10 @@ export const batchUpdateEpisodeStatusesSchemas = {
         "tmdbId and episodes array are required",
       )
       .min(1, "Episodes array cannot be empty")
-      .max(100, "Cannot update more than 100 episodes at once"),
+      .max(
+        MAX_EPISODES,
+        `Cannot update more than ${MAX_EPISODES} episodes at once`,
+      ),
   }),
 };
 

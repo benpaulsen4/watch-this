@@ -38,6 +38,9 @@ interface SeasonData {
   isExpanded: boolean;
 }
 
+const hasAired = ({ air_date }: TMDBSeason["episodes"][number]) =>
+  !!air_date && new Date(air_date) < new Date();
+
 /**
  * EpisodeTracker component for tracking TV show episode watch progress
  *
@@ -225,7 +228,8 @@ export function EpisodeTracker({
       api(episodesApi.batchUpdateEpisodeStatuses, {
         body: { tmdbId: tvShowId, episodes: payload.episodes },
       }),
-    onSuccess: () => {
+    onSuccess: ({ newStatus }) => {
+      if (newStatus) onShowStatusChanged?.(newStatus);
       queryClient.invalidateQueries({ queryKey: ["episodes", tvShowId] });
       queryClient.invalidateQueries({ queryKey: ["calendar"] });
     },
@@ -242,7 +246,7 @@ export function EpisodeTracker({
     try {
       const targets = markAsWatched
         ? seasonData.season.episodes
-            .filter((ep) => ep.air_date && new Date(ep.air_date) < new Date())
+            .filter(hasAired)
             .map((ep) => ep.episode_number)
         : seasonData.watchStatuses
             .filter((status) => status.watched)
@@ -334,7 +338,14 @@ export function EpisodeTracker({
 
       {seasons.map((seasonData) => {
         const progress = getSeasonProgress(seasonData);
-        const isFullyWatched = progress.watched === progress.total;
+        const canMarkAll = seasonData.season.episodes.some(
+          (episode) =>
+            hasAired(episode) &&
+            !getEpisodeWatchStatus(
+              seasonData.season.season_number,
+              episode.episode_number,
+            ),
+        );
         const isExpanded = expandedSeasons.has(seasonData.season.season_number);
         const progressPercentage =
           progress.total > 0 ? (progress.watched / progress.total) * 100 : 0;
@@ -379,7 +390,7 @@ export function EpisodeTracker({
 
                   {/* Season Actions */}
                   <div className="flex gap-1">
-                    {!isFullyWatched && (
+                    {canMarkAll && (
                       <Button
                         onClick={() =>
                           toggleSeasonWatched(
@@ -413,6 +424,14 @@ export function EpisodeTracker({
                 </div>
               </div>
             </div>
+
+            {toggleSeasonMutation.isError &&
+              toggleSeasonMutation.variables.seasonNumber ===
+                seasonData.season.season_number && (
+                <p role="alert" className="px-4 pb-4 text-sm text-red-400">
+                  Couldn&apos;t update this season. Please try again.
+                </p>
+              )}
 
             {/* Episodes List */}
             {isExpanded && (
