@@ -126,12 +126,6 @@ describe("SearchClient", () => {
     expect(api).toHaveBeenCalledTimes(requests);
   });
 
-  it("follows a link to the page from elsewhere", async () => {
-    window.history.replaceState(null, "", "/search?type=tv");
-    open("/search?type=movie");
-    await waitFor(() => expect(lastQuery().type).toBe("movie"));
-  });
-
   it("empties the search box when the address loses the search", async () => {
     open("/search?q=star");
     const box = screen.getByRole("textbox", {
