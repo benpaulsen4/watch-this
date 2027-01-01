@@ -34,8 +34,6 @@ const completed = {
   tmdbId: 1,
   contentType: "tv",
   status: "completed",
-  // Left over from the mechanism `reopenReturnedShows` replaced.
-  nextEpisodeDate: new Date("2020-01-01T00:00:00Z"),
   updatedAt,
 };
 const content = { tmdbId: 1, contentType: "tv", watchStatus: null } as any;
