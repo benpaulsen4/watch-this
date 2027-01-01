@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { db, listCollaborators, lists, PermissionLevel } from "../db";
+import type { GetListResponse, MemberList } from "./types";
 
 /**
  * What someone may do with a list. `visitor` is signed in but not a member and
@@ -12,6 +13,8 @@ export type ListAccess =
   | "viewer"
   | "visitor"
   | "anonymous";
+
+export type MemberAccess = Exclude<ListAccess, "visitor" | "anonymous">;
 
 /** Null means no access or no such list. Callers must not reveal which. */
 export async function getListAccess(
@@ -49,6 +52,12 @@ export async function getListAccess(
   return userId ? "visitor" : "anonymous";
 }
 
-export function isListMember(access: ListAccess | null): boolean {
+export function isListMember(
+  access: ListAccess | null,
+): access is MemberAccess {
   return access === "owner" || access === "collaborator" || access === "viewer";
+}
+
+export function isMemberList(list: GetListResponse): list is MemberList {
+  return isListMember(list.access);
 }

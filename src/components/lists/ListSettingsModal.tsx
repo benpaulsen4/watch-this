@@ -19,8 +19,8 @@ import { api, errorMessage } from "@/lib/api/client";
 import { ListTypeEnum } from "@/lib/db/schema";
 import * as listsApi from "@/lib/lists/contract";
 import {
-  GetListResponse,
   ListListsResponse,
+  MemberList,
   UpdateListInput,
 } from "@/lib/lists/types";
 
@@ -31,7 +31,7 @@ type ListFormData = UpdateListInput & { name: string };
 interface ListSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  list?: GetListResponse;
+  list?: MemberList;
   isOwner?: boolean;
   mode?: Mode;
   onListUpdate?: (updatedList: UpdateListInput) => void;
@@ -298,7 +298,7 @@ export default function ListSettingsModal({
                 isSelected={formData.isPublic}
                 onChange={(selected) => handleInputChange("isPublic", selected)}
                 isDisabled={(mode === "edit" && !isOwner) || isLoading}
-                helperText="Public lists can be discovered and viewed by other users"
+                helperText="Anyone with the link can view it, even without an account"
               />
             </div>
 

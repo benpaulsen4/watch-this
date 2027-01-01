@@ -28,6 +28,8 @@ Example: [tmdb/search/route.ts](../../src/app/api/tmdb/search/route.ts)
 
 WatchThis stores selected TMDB fields in Postgres to speed up list views and reduce API calls. Cache access is encapsulated in `cache-utils.ts` and used by domain services (notably lists).
 
+Rows older than 7 days are refreshed when they are read. When `getAllCachedContent` cannot refresh a row, it logs the failure and returns the old data. A title that was never cached still fails.
+
 ```mermaid
 flowchart LR
   Svc[src/lib/lists/service.ts] --> Cache[getCachedContent / addToCache]

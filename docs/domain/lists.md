@@ -54,7 +54,7 @@ List UI and API responses are hydrated from the TMDB cache (`tmdb_cache`) and en
 
 ## Access Control
 
-Every `/api/lists/*` route requires a session through `authedRoute`. The table below is what the person may then do with a list, in the terms of [getListAccess](../../src/lib/lists/access.ts). `getListItems`, `listListCollaborators` and the owner's [invite functions](../../src/lib/lists/invites.ts) use it. The functions that update or delete a list, or add, change or remove a member, check ownership themselves and use it only when they refuse, to choose between `forbidden` and `notFound`. The other service functions still check ownership or membership themselves.
+Every `/api/lists/*` route requires a session through `authedRoute`. The table below is what the person may then do with a list, in the terms of [getListAccess](../../src/lib/lists/access.ts). `getList`, `getListItems`, `listListCollaborators` and the owner's [invite functions](../../src/lib/lists/invites.ts) use it. The functions that update or delete a list, or add, change or remove a member, check ownership themselves and use it only when they refuse, to choose between `forbidden` and `notFound`. The other service functions still check ownership or membership themselves.
 
 | Access | Who | Read items | Change items | Manage |
 | --- | --- | --- | --- | --- |
@@ -68,7 +68,19 @@ Every `/api/lists/*` route requires a session through `authedRoute`. The table b
 
 - **Manage** covers settings, deletion, and adding, changing or removing members.
 - Members can read the member list. A visitor gets the same `notFound` as for a missing list.
-- `getListItems` accepts a null user for signed-out visitors. The API routes never pass one.
+- `getList` and `getListItems` accept a null user for signed-out visitors. The API routes never pass one.
+- `getList` returns the caller's `access`. Someone who is not a member gets only the name, description, type, item count and owner's username.
+- Recommendations are for members only.
+
+## Public Lists
+
+`/lists/[id]` is one page for every level of access ([page.tsx](../../src/app/%28authenticated%29/%28shell%29/lists/%5Bid%5D/page.tsx)).
+
+- **Signed out**: read-only cards, and title details that make no requests ([PublicContentDetails](../../src/components/content/PublicContentDetails.tsx)), because the routes behind the full dialog need a session.
+- **Visitor**: the normal cards and dialog, since tracking a title does not change the list.
+- **No access**: signed out goes to `/auth`, signed in gets a 404. Private and missing lists look the same.
+- `?open=<contentType>-<tmdbId>` opens that title and is then removed from the address ([ContentCard](../../src/components/content/ContentCard.tsx)). It brings someone back to a title after signing in.
+- Lists are never indexed. The page sends `noindex`, and `/lists` stays out of `robots.txt` because a crawler that may not load a page never sees its `noindex`. A private list's name never appears in the metadata.
 
 ## Settings & Invariants
 

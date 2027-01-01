@@ -15,21 +15,22 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
-import { GetListResponse } from "@/lib/lists/types";
+import type { MemberList } from "@/lib/lists/types";
 
-import { useUser } from "../providers/AuthProvider";
 import { PageHeading } from "../shell/PageHeading";
 import CollaborationModal from "./CollaborationModal";
 import ListSettingsModal from "./ListSettingsModal";
 
 interface ListHeaderProps {
-  initialList: GetListResponse;
+  initialList: MemberList;
 }
 
 export default function ListHeader({ initialList }: ListHeaderProps) {
   const router = useProgressRouter();
-  const user = useUser();
-  const [list, setList] = useState<GetListResponse>(initialList);
+  const [list, setList] = useState(initialList);
+  // Not from state, which would keep the old access after a refresh.
+  const { access } = initialList;
+  const isOwner = access === "owner";
   const [showCollaborationModal, setShowCollaborationModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
@@ -70,14 +71,16 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
               <Settings className="mr-2 h-4 w-4" />
               Settings
             </Button>
-            <Button
-              onClick={() => router.push("/search")}
-              aria-label="Add Content"
-            >
-              <Plus className="mr-2 h-5 w-5" />
-              Add
-              <span className="ml-1 hidden sm:inline">Content</span>
-            </Button>
+            {access !== "viewer" && (
+              <Button
+                onClick={() => router.push("/search")}
+                aria-label="Add Content"
+              >
+                <Plus className="mr-2 h-5 w-5" />
+                Add
+                <span className="ml-1 hidden sm:inline">Content</span>
+              </Button>
+            )}
           </>
         }
       />
@@ -88,7 +91,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
         onClose={() => setShowCollaborationModal(false)}
         listId={list.id}
         listName={list?.name || ""}
-        isOwner={user?.id === list?.ownerId}
+        isOwner={isOwner}
         ownerUsername={list?.ownerUsername}
         ownerProfilePictureUrl={list?.ownerProfilePictureUrl}
       />
@@ -99,7 +102,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
           isOpen={showSettingsModal}
           onClose={() => setShowSettingsModal(false)}
           list={list}
-          isOwner={user?.id === list.ownerId}
+          isOwner={isOwner}
           onListUpdate={handleListUpdate}
           onListDelete={handleListDelete}
         />
@@ -108,7 +111,7 @@ export default function ListHeader({ initialList }: ListHeaderProps) {
   );
 }
 
-function ListFacts({ list }: { list: GetListResponse }) {
+function ListFacts({ list }: { list: MemberList }) {
   const facts = [
     list.isArchived && { icon: Archive, text: "Archived" },
     list.isPublic

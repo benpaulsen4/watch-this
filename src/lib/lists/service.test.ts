@@ -866,35 +866,82 @@ describe("lists service", () => {
     expect(res).toBe("notFound");
   });
 
-  it("getList returns metadata without items", async () => {
-    const listData = [
-      {
-        id: "list-10",
+  describe("getList", () => {
+    const details = {
+      id: "list-10",
+      name: "L",
+      description: "D",
+      listType: "mixed",
+      isPublic: true,
+      isArchived: false,
+      syncWatchStatus: true,
+      ownerId: "owner-2",
+      ownerUsername: "harper",
+      ownerProfilePictureUrl: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const access = [{ ownerId: "owner-2", isPublic: true }];
+
+    it("gives a member the full details and their own access", async () => {
+      (db as any).__setMockResults([
+        access,
+        [{ permissionLevel: "viewer" }],
+        [details],
+        [{ count: 5 }],
+        [{ count: 1 }],
+      ]);
+      await expect(getList(userId, "list-10")).resolves.toEqual({
+        ...details,
+        access: "viewer",
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+        itemCount: 5,
+        collaborators: 1,
+      });
+    });
+
+    it.each([
+      ["a visitor", "visitor", userId, [access, []]],
+      ["someone signed out", "anonymous", null, [access]],
+    ])("tells %s nothing about the members", async (_who, level, id, rows) => {
+      (db as any).__setMockResults([...rows, [details], [{ count: 5 }]]);
+      await expect(getList(id, "list-10")).resolves.toEqual({
+        access: level,
         name: "L",
-        description: null,
+        description: "D",
         listType: "mixed",
-        isPublic: true,
-        syncWatchStatus: false,
-        ownerId: userId,
-        ownerUsername: "me",
-        ownerProfilePictureUrl: null,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ];
-    // item count and collab count
-    const itemCount = [{ count: 5 }];
-    const collabCount = [{ count: 1 }];
+        itemCount: 5,
+        ownerUsername: "harper",
+      });
+    });
 
-    (db as any).__setMockResults([listData, itemCount, collabCount]);
-    const res = await getList(userId, "list-10");
-    if (res === "notFound") throw new Error("unexpected error");
+    const privateAccess = [{ ownerId: "owner-2", isPublic: false }];
 
-    // Should NOT contain items anymore
-    expect((res as any).items).toBeUndefined();
-    expect(res.itemCount).toBe(5);
-    expect(res.collaborators).toBe(1);
-    expect(res.name).toBe("L");
+    it.each([
+      ["someone signed out", null, [privateAccess]],
+      ["a signed-in stranger", userId, [privateAccess, []]],
+    ])("hides a private list from %s", async (_who, id, rows) => {
+      // The details say public, so only the access check can hide the list.
+      (db as any).__setMockResults([...rows, [details], [{ count: 5 }]]);
+      await expect(getList(id, "list-10")).resolves.toBe("notFound");
+    });
+
+    it("hides a list made private after the access check", async () => {
+      (db as any).__setMockResults([
+        access,
+        [{ ...details, isPublic: false }],
+        [{ count: 5 }],
+      ]);
+      await expect(getList(null, "list-10")).resolves.toBe("notFound");
+    });
+
+    it("does not report a failed read as a missing list", async () => {
+      vi.mocked(db.select).mockImplementationOnce(() => {
+        throw new Error("connection lost");
+      });
+      await expect(getList(null, "list-10")).rejects.toThrow("connection lost");
+    });
   });
 
   it("listLists returns poster paths", async () => {

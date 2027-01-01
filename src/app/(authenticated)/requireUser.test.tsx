@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getCurrentUser } from "@/lib/auth/webauthn";
+import { getList } from "@/lib/lists/service";
 
 import ActivityPage from "./(shell)/activity/page";
 import DashboardPage from "./(shell)/dashboard/page";
@@ -29,6 +30,7 @@ vi.mock("@/lib/lists/service", () => ({
   listArchivedLists: vi.fn(),
   listLists: vi.fn(),
 }));
+vi.mock("@/lib/lists/access", () => ({ isMemberList: vi.fn() }));
 vi.mock("@/lib/tmdb/client", () => ({
   tmdbClient: { getMovieGenres: vi.fn(), getTVGenres: vi.fn() },
 }));
@@ -129,6 +131,8 @@ describe("toClientUser", () => {
 describe("authenticated pages with no session", () => {
   beforeEach(() => {
     (getCurrentUser as any).mockResolvedValue(null);
+    // What a private list and a missing one both look like.
+    (getList as any).mockResolvedValue("notFound");
   });
 
   const cases: Array<[string, () => Promise<unknown>, string]> = [

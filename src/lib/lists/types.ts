@@ -1,12 +1,15 @@
 import { TMDBContent } from "../content-status/types";
 import { ContentTypeEnum, ListTypeEnum, PermissionLevelEnum } from "../db";
+import type { ListAccess, MemberAccess } from "./access";
 
 export interface ListItem extends TMDBContent {
   listItemId: string;
   createdAt: string;
 }
 
-export interface GetListResponse {
+/** What the owner and members see. */
+export interface MemberList {
+  access: MemberAccess;
   id: string;
   name: string;
   description: string | null;
@@ -22,6 +25,18 @@ export interface GetListResponse {
   itemCount: number;
   collaborators: number;
 }
+
+/** What everyone else sees of a public list. Says nothing about its members. */
+export interface PublicList {
+  access: Exclude<ListAccess, MemberAccess>;
+  name: string;
+  description: string | null;
+  listType: ListTypeEnum;
+  itemCount: number;
+  ownerUsername: string;
+}
+
+export type GetListResponse = MemberList | PublicList;
 
 export interface GetListItemsResponse {
   items: ListItem[];

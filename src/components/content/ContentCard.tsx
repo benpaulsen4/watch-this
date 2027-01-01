@@ -13,7 +13,9 @@ import { morph } from "@/lib/morph";
 import { cn, formatReleaseYear, formatVoteAverage } from "@/lib/utils";
 
 import { ContentDetailsModal } from "./ContentDetailsModal";
+import { OPEN_PARAM, openParamFor } from "./openParam";
 import { PosterImage } from "./PosterImage";
+import { PublicContentDetails } from "./PublicContentDetails";
 import { StatusBadge } from "./StatusBadge";
 
 export interface ContentCardProps extends Omit<
@@ -31,6 +33,8 @@ export interface ContentCardProps extends Omit<
   showWatchStatus?: boolean;
   /** For signed-out visitors: opens the details, but shows and changes no status. */
   readOnly?: boolean;
+  /** Opens the details if `?open=` in the address names this title. */
+  openFromUrl?: boolean;
 }
 
 const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
@@ -43,6 +47,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       currentListId,
       showWatchStatus = true,
       readOnly = false,
+      openFromUrl = false,
       className,
       onListInclusionChanged,
       ...props
@@ -162,6 +167,22 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         }
       };
     }, []);
+
+    const openKey = openParamFor(content);
+    useEffect(() => {
+      if (!openFromUrl) return;
+      // Read here, not on the server, because going back can restore a cached
+      // page. The timeout lets Next patch replaceState, to follow the change.
+      // The state is null because Next ignores calls that carry its own state.
+      const timer = setTimeout(() => {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get(OPEN_PARAM) !== openKey) return;
+        url.searchParams.delete(OPEN_PARAM);
+        window.history.replaceState(null, "", url);
+        setIsModalOpen(true);
+      });
+      return () => clearTimeout(timer);
+    }, [openFromUrl, openKey]);
 
     const onClose = () => {
       morph(cardElement(), "close", () => setIsModalOpen(false));
@@ -300,14 +321,22 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           </div>
         </div>
 
-        <ContentDetailsModal
-          content={content}
-          isOpen={isModalOpen}
-          onClose={onClose}
-          currentListId={currentListId}
-          onInclusionChange={() => setIsInclusionChanging(true)}
-          onShowStatusChanged={(status) => setWatchStatus(status)}
-        />
+        {readOnly ? (
+          <PublicContentDetails
+            content={content}
+            isOpen={isModalOpen}
+            onClose={onClose}
+          />
+        ) : (
+          <ContentDetailsModal
+            content={content}
+            isOpen={isModalOpen}
+            onClose={onClose}
+            currentListId={currentListId}
+            onInclusionChange={() => setIsInclusionChanging(true)}
+            onShowStatusChanged={(status) => setWatchStatus(status)}
+          />
+        )}
       </>
     );
   },

@@ -161,11 +161,13 @@ export const GET = authedRoute(authApi.getSession, {}, ({ user }) => ({
 
 The two routes that cannot use a contract, the share card's PNG and the multipart import, use `withAuth` directly. See [conventions.md](../api/conventions.md).
 
-When a request made from the browser fails with `unauthenticated` or `invalidSession` while a user is signed in, `AuthProvider` re-checks the session and, if the server confirms it is gone, signs the user out and refreshes the page so `requireUser` redirects to `/auth`.
+When a request made from the browser fails with `unauthenticated` or `invalidSession` while a user is signed in, `AuthProvider` re-checks the session and, if the server confirms it is gone, signs the user out and refreshes the page so `requireUser` redirects to `/auth`. A public list has no redirect: the refresh shows its signed-out view.
 
 ## Returning After Sign-in
 
 `/auth?redirect=<path>` returns someone to the page they came from. The value is untrusted, so anything that navigates to it goes through [safeRedirect](../../src/lib/auth/safe-redirect.ts), which allows only paths on this site and otherwise uses `/dashboard`.
+
+`/auth?mode=register` opens on creating an account instead of signing in.
 
 ## Authenticated Pages and Client Session Hydration
 

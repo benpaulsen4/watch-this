@@ -345,8 +345,33 @@ components:
           type: object
           additionalProperties: true
     ListGetResponse:
-      type: object
-      additionalProperties: true
+      description: Depends on the caller's access. A non-member of a public list gets the short form.
+      oneOf:
+        - type: object
+          required: [access, id, name]
+          properties:
+            access:
+              type: string
+              enum: [owner, collaborator, viewer]
+          additionalProperties: true
+        - type: object
+          required: [access, name, description, listType, itemCount, ownerUsername]
+          properties:
+            access:
+              type: string
+              enum: [visitor]
+            name:
+              type: string
+            description:
+              type: [string, "null"]
+            listType:
+              type: string
+              enum: [mixed, movies, tv]
+            itemCount:
+              type: integer
+            ownerUsername:
+              type: string
+          additionalProperties: false
     ListUpdateResponse:
       type: object
       required: [list]
