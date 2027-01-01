@@ -302,6 +302,22 @@ describe("cache-utils", () => {
       }
     });
 
+    it("getAllCachedContent skips the status lookup without a user", async () => {
+      const { enrichAllWithContentStatus } = await import(
+        "../content-status/service"
+      );
+      vi.mocked(enrichAllWithContentStatus).mockClear();
+      anyDb.__setMockResults([[cacheRow()]]);
+
+      const [item] = await getAllCachedContent(
+        [{ tmdbId: 501, contentType: "movie" }],
+        null,
+      );
+
+      expect(item).toMatchObject({ watchStatus: null, statusUpdatedAt: null });
+      expect(enrichAllWithContentStatus).not.toHaveBeenCalled();
+    });
+
     it("never issues an unprojected select() against tmdb_cache", async () => {
       anyDb.__setMockResults([[cacheRow()]]);
       await getCachedContent(501, "movie", "user-1");

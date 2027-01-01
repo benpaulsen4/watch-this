@@ -40,10 +40,16 @@ export function ActivityEntry({
       case ActivityType.LIST_DELETED:
         return `deleted list "${metadata.listName || "Unknown"}"`;
       case ActivityType.COLLABORATOR_ADDED:
+        if (metadata.via === "invite") {
+          return `joined "${metadata.listName || "a list"}"`;
+        }
         return `added ${metadata.collaboratorUsername || "someone"} as ${
           metadata.permissionLevel || "collaborator"
         } to "${metadata.listName || "a list"}"`;
       case ActivityType.COLLABORATOR_REMOVED:
+        if (metadata.self) {
+          return `left "${metadata.listName || "a list"}"`;
+        }
         return `removed ${metadata.collaboratorUsername || "someone"} from "${
           metadata.listName || "a list"
         }"`;

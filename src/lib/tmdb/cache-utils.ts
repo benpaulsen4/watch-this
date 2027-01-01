@@ -273,12 +273,13 @@ export async function ensureCached(
     await updateCache(tmdbId, contentType, row.id, options);
 }
 
+/** A null user is a signed-out visitor: the content comes back with no watch status. */
 export async function getAllCachedContent(
   toFetch: {
     tmdbId: number;
     contentType: ContentTypeEnum;
   }[],
-  userId: string
+  userId: string | null
 ): Promise<TMDBContent[]> {
   if (!toFetch.length) return [];
 
@@ -358,6 +359,13 @@ export async function getAllCachedContent(
     return resultMap.get(`${i.contentType}:${i.tmdbId}`)!;
   });
 
+  if (userId === null) {
+    return allItemsInOrder.map((item) => ({
+      ...item,
+      watchStatus: null,
+      statusUpdatedAt: null,
+    }));
+  }
   return enrichAllWithContentStatus(allItemsInOrder, userId);
 }
 

@@ -22,6 +22,7 @@ import {
   ActivityType,
   db,
   listCollaborators,
+  listInvites,
   listItems,
   lists,
   PermissionLevel,
@@ -34,6 +35,7 @@ import {
   getAllCachedContent,
   getCachedContent,
 } from "../tmdb/cache-utils";
+import { getListAccess, isListMember } from "./access";
 import {
   Collaborator,
   CreateCollaboratorInput,
@@ -255,42 +257,20 @@ export async function getList(
   }
 }
 
+/** A null user is a signed-out visitor: public lists only, with no watch status. */
 export async function getListItems(
-  userId: string,
+  userId: string | null,
   listId: string,
   watchStatus?: (WatchStatusEnum | "none")[],
   sortOrder: "ascending" | "descending" = "ascending"
 ): Promise<GetListItemsResponse | "notFound"> {
   try {
-    // Check if user has access to this list (owner or collaborator)
-    const [listData] = await db
-      .select({
-        id: lists.id,
-        ownerId: lists.ownerId,
-        isPublic: lists.isPublic,
-      })
-      .from(lists)
-      .leftJoin(listCollaborators, eq(listCollaborators.listId, lists.id))
-      .where(
-        and(
-          eq(lists.id, listId),
-          or(
-            eq(lists.ownerId, userId),
-            eq(listCollaborators.userId, userId),
-            eq(lists.isPublic, true)
-          )
-        )
-      )
-      .limit(1);
-
-    if (!listData) {
-      return "notFound";
-    }
+    if (!(await getListAccess(userId, listId))) return "notFound";
 
     const conditions = [eq(listItems.listId, listId)];
 
     // Apply watch status filter
-    if (watchStatus && watchStatus.length > 0) {
+    if (userId && watchStatus && watchStatus.length > 0) {
       const statuses = watchStatus.filter(
         (s) => s !== "none"
       ) as WatchStatusEnum[];
@@ -318,16 +298,20 @@ export async function getListItems(
         createdAt: listItems.createdAt,
       })
       .from(listItems)
-      .leftJoin(
+      .where(and(...conditions))
+      .$dynamic();
+
+    // Watch status is per user, so there is nothing to join for a visitor.
+    if (userId) {
+      query = query.leftJoin(
         userContentStatus,
         and(
           eq(listItems.tmdbId, userContentStatus.tmdbId),
           eq(listItems.contentType, userContentStatus.contentType),
           eq(userContentStatus.userId, userId)
         )
-      )
-      .where(and(...conditions))
-      .$dynamic();
+      );
+    }
 
     // Apply sort order
     if (sortOrder === "descending") {
@@ -429,7 +413,8 @@ export async function updateList(
     .limit(1);
 
   if (!existing) return "notFound";
-  if (existing.ownerId !== userId) return "forbidden";
+  if (existing.ownerId !== userId)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   const updateData: Partial<NewList> = {
     updatedAt: new Date(),
@@ -519,7 +504,8 @@ export async function deleteList(
     .where(eq(lists.id, listId))
     .limit(1);
   if (!existing) return "notFound";
-  if (existing.ownerId !== userId) return "forbidden";
+  if (existing.ownerId !== userId)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   // DATA-07(b): the delete and its audit entry must commit together. Previously
   // the activity insert sat in a swallowing try/catch after an already-committed
@@ -531,6 +517,9 @@ export async function deleteList(
   // back. Every other activity write in this module is best-effort. Do not
   // "unify" the two -- the asymmetry is deliberate.
   await db.transaction(async (tx) => {
+    // Invites first: accepting one locks it before the list, so the reverse
+    // order (the cascade's) could deadlock.
+    await tx.delete(listInvites).where(eq(listInvites.listId, listId));
     await tx.delete(lists).where(eq(lists.id, listId));
     await tx.insert(activityFeed).values({
       userId,
@@ -727,14 +716,8 @@ export async function deleteListItem(
 export async function listListCollaborators(
   userId: string,
   listId: string
-): Promise<ListCollaboratorsResponse | "notFound" | "forbidden"> {
-  const [listData] = await db
-    .select({ id: lists.id, ownerId: lists.ownerId })
-    .from(lists)
-    .where(eq(lists.id, listId))
-    .limit(1);
-  if (!listData) return "notFound";
-  if (listData.ownerId !== userId) return "forbidden";
+): Promise<ListCollaboratorsResponse | "notFound"> {
+  if (!isListMember(await getListAccess(userId, listId))) return "notFound";
 
   const rows = await db
     .select({
@@ -778,7 +761,8 @@ export async function createListCollaborator(
     .where(eq(lists.id, listId))
     .limit(1);
   if (!existingList) return "notFound";
-  if (existingList.ownerId !== userId) return "forbidden";
+  if (existingList.ownerId !== userId)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   const [targetUser] = await db
     .select({
@@ -804,19 +788,17 @@ export async function createListCollaborator(
     .limit(1);
   if (existingCollaborator) return "conflict";
 
-  // Unconditional single-row insert with no onConflict clause: it returns the
-  // new row or throws, so the result array is never empty.
-  const newCollaborator = expectRow(
-    await db
-      .insert(listCollaborators)
-      .values({
-        listId,
-        userId: targetUser.id,
-        permissionLevel: input.permissionLevel,
-      })
-      .returning(),
-    "createListCollaborator insert listCollaborators"
-  );
+  // No row means they became a member since the check above.
+  const [newCollaborator] = await db
+    .insert(listCollaborators)
+    .values({
+      listId,
+      userId: targetUser.id,
+      permissionLevel: input.permissionLevel,
+    })
+    .onConflictDoNothing()
+    .returning();
+  if (!newCollaborator) return "conflict";
 
   try {
     await db.insert(activityFeed).values({
@@ -860,7 +842,8 @@ export async function updateListCollaborator(
     .where(eq(lists.id, listId))
     .limit(1);
   if (!existingList) return "notFound";
-  if (existingList.ownerId !== userId) return "forbidden";
+  if (existingList.ownerId !== userId)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   const [existingCollaborator] = await db
     .select({ id: listCollaborators.id })
@@ -904,6 +887,7 @@ export async function updateListCollaborator(
   };
 }
 
+/** The owner can remove anyone; a member can remove themselves, which is leaving. */
 export async function deleteListCollaborator(
   userId: string,
   listId: string,
@@ -915,7 +899,9 @@ export async function deleteListCollaborator(
     .where(eq(lists.id, listId))
     .limit(1);
   if (!existingList) return "notFound";
-  if (existingList.ownerId !== userId) return "forbidden";
+  const isLeaving = collaboratorUserId === userId;
+  if (existingList.ownerId !== userId && !isLeaving)
+    return (await getListAccess(userId, listId)) ? "forbidden" : "notFound";
 
   const [existingCollaborator] = await db
     .select({ id: listCollaborators.id })
@@ -935,9 +921,12 @@ export async function deleteListCollaborator(
     .where(eq(users.id, collaboratorUserId))
     .limit(1);
 
-  await db
+  const deleted = await db
     .delete(listCollaborators)
-    .where(eq(listCollaborators.id, existingCollaborator.id));
+    .where(eq(listCollaborators.id, existingCollaborator.id))
+    .returning({ id: listCollaborators.id });
+  // No row means another request removed them since the check above.
+  if (deleted.length === 0) return "notFound";
 
   try {
     await db.insert(activityFeed).values({
@@ -948,12 +937,17 @@ export async function deleteListCollaborator(
         listName: existingList.name,
         collaboratorUsername: userInfo?.username || "",
         collaboratorUserId,
+        ...(isLeaving && { self: true }),
       },
+      // The owner did not do this, so it has to reach their feed.
+      isCollaborative: isLeaving,
       createdAt: new Date(),
     });
   } catch (error) {
     console.error("Error in deleteListCollaborator activity:", error);
   }
+
+  if (isLeaving) return { message: `You left ${existingList.name}` };
 
   return {
     message: `${userInfo?.username || "User"} has been removed from ${

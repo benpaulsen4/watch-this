@@ -28,6 +28,9 @@ erDiagram
   users ||--o{ lists : owns
   lists ||--o{ list_items : contains
   lists ||--o{ list_collaborators : shares_with
+  lists ||--o{ list_invites : invites_with
+  list_invites ||--o{ list_invite_uses : used_by
+  users ||--o{ list_invite_uses : joins_with
   lists ||--o| list_recommendations_cache : caches
 
   users ||--o{ user_content_status : tracks
@@ -117,6 +120,31 @@ Users who have access to a list owned by someone else.
   - `created_at` (timestamptz, required)
 - Constraints:
   - Unique: (`list_id`, `user_id`)
+
+### list_invites
+
+Links that let people join a list. Revoking a link deletes its row.
+
+- Columns:
+  - `list_id` (uuid, required, FK → lists.id, cascade delete)
+  - `token` (varchar(32), required, unique): the last part of the link's address
+  - `permission_level` (varchar(20), required): what people who join can do
+  - `max_uses` (integer, required)
+  - `expires_at` (timestamptz, required)
+  - `created_at` (timestamptz, required)
+- Constraints:
+  - Check: `max_uses` between 1 and 25
+
+### list_invite_uses
+
+One row for each person who joined with a link. It stays after they leave, so the same link does not work for them again.
+
+- Columns:
+  - `invite_id` (uuid, required, FK → list_invites.id, cascade delete)
+  - `user_id` (uuid, required, FK → users.id, cascade delete)
+  - `created_at` (timestamptz, required)
+- Constraints:
+  - Primary key: (`invite_id`, `user_id`)
 
 ### list_items
 
@@ -317,7 +345,7 @@ These values are defined in TypeScript for type safety and are stored in the dat
 - List type (`lists.list_type`): `movies`, `tv`, `mixed`
 - Content type (`list_items.content_type`, `user_content_status.content_type`, `activity_feed.content_type`, `tmdb_cache.content_type`): `movie`, `tv`
 - Watch status (`user_content_status.status`): `planning`, `watching`, `paused`, `completed`, `dropped`
-- Collaborator permission (`list_collaborators.permission_level`): `collaborator`, `viewer`
+- Collaborator permission (`list_collaborators.permission_level`, `list_invites.permission_level`): `collaborator`, `viewer`
 - Activity type (`activity_feed.activity_type`): `status_changed`, `episode_progress`, `list_item_added`, `list_item_removed`, `list_created`, `list_updated`, `list_deleted`, `collaborator_added`, `collaborator_removed`, `profile_import`, `claim_generated`, `claim_consumed`, `passkey_deleted`
 
 ## How Schema Changes Ship
