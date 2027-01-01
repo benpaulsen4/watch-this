@@ -1,7 +1,7 @@
 # Discover Filters
 
 Date: 2027-01-01
-Status: Draft, for review. The choices marked ◆ are new and need agreement.
+Status: Approved.
 Mockups: https://claude.ai/artifact/Kq8E3ysmGedrMMMKrJxYiY (Discover, 7 frames)
 Brief: [redesign briefs](./2026-12-30-redesign-briefs.md)
 
@@ -44,15 +44,15 @@ Checked against TMDB on 2027-01-01:
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| Where filters live ◆ | In the address, replacing the current entry | Back, reload and shared links keep them. One Back still leaves the page, however many filters were changed. |
+| Where filters live | In the address, replacing the current entry | Back, reload and shared links keep them. One Back still leaves the page, however many filters were changed. |
 | Applying, desktop | At once | As mocked: the results change behind the open menu. |
 | Applying, phone | On Show Results | Results are hidden behind the dialog, so each tap would be a wasted request. |
-| No services saved ◆ | The switch is off and disabled, with a link to set them up | Hiding it would hide that it exists. |
+| No services saved | The switch is off and disabled, with a link to set them up | Hiding it would hide that it exists. |
 | Genres | One plain list, mapped to each type's own ids | TMDB's two lists do not match. |
 | Several genres | Any of them | Decided in the brief. |
 | Sorting All | Merge each pair of pages by the chosen sort | A perfect order would mean fetching far ahead. See [Merging](#merging-shows-and-films). |
-| Minimum votes ◆ | 200 for Top Rated, 10 for Newest | Tested. See [Sorts](#sorts). |
-| Trending Today ◆ | Only when nothing is filtered, sorted or searched | As in the mocked filtered states. It ignores filters, so it would be confusing under them. |
+| Minimum votes | 200 for Top Rated, 10 for Newest | Tested. See [Sorts](#sorts). |
+| Trending Today | Only when nothing is filtered, sorted or searched | As in the mocked filtered states. It ignores filters, so it would be confusing under them. |
 
 ## 1. The page
 
@@ -86,7 +86,7 @@ Type on its own row, then **Filters** and the sort side by side.
 | --- | --- |
 | Loading | Skeleton grid on first load. Changing a filter dims the current results until the new ones arrive. |
 | No matches | "Nothing matches those filters", "Remove one or two and try again.", Clear All |
-| Failed ◆ | "Couldn't load titles" and Try Again. A failed Load More keeps the results and says so beside the button. |
+| Failed | "Couldn't load titles" and Try Again. A failed Load More keeps the results and says so beside the button. |
 | Searching | Only the type filter, then "Search Results for “…”". The other filters come back when the search is cleared. |
 | No services saved | Switch disabled, with "Choose Your Services", linking to `/profile#streaming` |
 
@@ -106,7 +106,7 @@ message for screen readers says when results have changed.
 
 ## 2. Filters
 
-### Genres ◆
+### Genres
 
 Ids are TMDB's. A dash means TMDB has no such genre for that type.
 
@@ -142,7 +142,7 @@ Ids are TMDB's. A dash means TMDB has no such genre for that type.
 - Shows share one id for Action and Adventure, and one for Fantasy and Sci-Fi. Each
   pair finds the same shows.
 
-### Released ◆
+### Released
 
 This year, last year, this decade, the four before it, then Older. In 2027: 2027,
 2026, 2020s, 2010s, 2000s, 1990s, 1980s, Older (before 1980). They follow the
