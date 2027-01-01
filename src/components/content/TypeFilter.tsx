@@ -6,20 +6,20 @@ import {
   ToggleButtonGroup,
 } from "react-aria-components";
 
-export type CalendarFilterValue = "all" | "tv" | "movie";
+export type TypeFilterValue = "all" | "tv" | "movie";
 
-const OPTIONS: { value: CalendarFilterValue; label: string }[] = [
+const OPTIONS: { value: TypeFilterValue; label: string }[] = [
   { value: "all", label: "All" },
   { value: "tv", label: "Shows" },
   { value: "movie", label: "Movies" },
 ];
 
-interface CalendarFilterProps {
-  value: CalendarFilterValue;
-  onChange: (value: CalendarFilterValue) => void;
+interface TypeFilterProps {
+  value: TypeFilterValue;
+  onChange: (value: TypeFilterValue) => void;
 }
 
-export function CalendarFilter({ value, onChange }: CalendarFilterProps) {
+export function TypeFilter({ value, onChange }: TypeFilterProps) {
   return (
     <ToggleButtonGroup
       aria-label="Show"
@@ -28,7 +28,7 @@ export function CalendarFilter({ value, onChange }: CalendarFilterProps) {
       selectedKeys={[value]}
       onSelectionChange={(keys) => {
         const [key] = keys;
-        if (key) onChange(key as CalendarFilterValue);
+        if (key) onChange(key as TypeFilterValue);
       }}
       className="flex w-full rounded-lg border border-gray-600 bg-gray-800 p-1 sm:w-auto"
     >

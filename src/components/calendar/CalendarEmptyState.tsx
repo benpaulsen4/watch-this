@@ -1,12 +1,11 @@
 import { Calendar, type LucideIcon, Search, Ticket, Tv } from "lucide-react";
 import Link from "next/link";
 
+import type { TypeFilterValue } from "@/components/content/TypeFilter";
 import { Button } from "@/components/ui/Button";
 
-import type { CalendarFilterValue } from "./CalendarFilter";
-
 const EMPTY: Record<
-  CalendarFilterValue,
+  TypeFilterValue,
   { icon: LucideIcon; heading: string; hint: string }
 > = {
   all: {
@@ -26,7 +25,7 @@ const EMPTY: Record<
   },
 };
 
-export function CalendarEmptyState({ kind }: { kind: CalendarFilterValue }) {
+export function CalendarEmptyState({ kind }: { kind: TypeFilterValue }) {
   const { icon: Icon, heading, hint } = EMPTY[kind];
   return (
     <div className="flex flex-col items-center py-12 text-center">

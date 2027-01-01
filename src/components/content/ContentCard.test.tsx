@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Star } from "lucide-react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import type { Mock } from "vitest";
 import { afterEach,beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -50,6 +52,32 @@ function longPress(el: HTMLElement, pointerType = "touch") {
   fireEvent.click(el, { detail: 1 });
   vi.useRealTimers();
 }
+
+it("hydrates after other cards have mounted", async () => {
+  const card = (tmdbId: number) => (
+    <QueryClientProvider client={setupQueryClient()}>
+      <ContentCard
+        content={{ tmdbId, contentType: "tv", title: "A", releaseDate: "", voteAverage: 0, voteCount: 0 } as TMDBContent}
+      />
+    </QueryClientProvider>
+  );
+  const container = document.body.appendChild(document.createElement("div"));
+  container.innerHTML = renderToString(card(2));
+  render(card(1));
+  const reported = vi.spyOn(console, "error").mockImplementation(() => {});
+
+  const root = await act(async () =>
+    hydrateRoot(container, card(2)),
+  );
+
+  expect(container.querySelector("[data-morph=card]")).toHaveAttribute(
+    "aria-describedby",
+  );
+  expect(reported).not.toHaveBeenCalled();
+  reported.mockRestore();
+  act(() => root.unmount());
+  container.remove();
+});
 
 describe("ContentCard", () => {
   let fetchMock: Mock<typeof fetch>;

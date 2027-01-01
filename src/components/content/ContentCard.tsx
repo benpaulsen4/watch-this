@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Check, type LucideIcon, Play, Star } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState } from "react";
-import { mergeProps, useLongPress, usePress } from "react-aria";
+import { mergeProps, useIsSSR, useLongPress, usePress } from "react-aria";
 
 import { useFollowedState } from "@/hooks/useFollowedState";
 import { api, errorMessage } from "@/lib/api/client";
@@ -232,14 +232,18 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       },
     });
 
+    const isHydrating = useIsSSR();
     const { longPressProps } = useLongPress({
       pointerType: "touch",
       isDisabled: readOnly,
       onLongPress: () => {
         void handleQuickComplete();
       },
-      accessibilityDescription:
-        content.contentType === "movie"
+      // Cards share one element for this. A card hydrating after others have
+      // mounted would find it there, and not match what the server sent.
+      accessibilityDescription: isHydrating
+        ? undefined
+        : content.contentType === "movie"
           ? "Long press to mark as watched"
           : "Long press to mark the next episode watched",
     });

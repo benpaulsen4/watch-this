@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { ContentDetailsModal } from "@/components/content/ContentDetailsModal";
+import { TypeFilter, type TypeFilterValue } from "@/components/content/TypeFilter";
 import { PageHeading } from "@/components/shell/PageHeading";
 import { Button } from "@/components/ui/Button";
 import { afterBackToClose } from "@/hooks/useBackToClose";
@@ -29,7 +30,6 @@ import { cn } from "@/lib/utils";
 
 import { CalendarAgenda, dayId } from "./CalendarAgenda";
 import { CalendarEmptyState } from "./CalendarEmptyState";
-import { CalendarFilter, type CalendarFilterValue } from "./CalendarFilter";
 import { CalendarSkeleton } from "./CalendarSkeleton";
 import { formatDay, groupByMonth, monthOf } from "./days";
 import { HoldScroll } from "./HoldScroll";
@@ -44,7 +44,7 @@ const QUERY_KEY = ["calendar"];
 const PENDING_REFETCH_MS = 500;
 
 export function CalendarClient() {
-  const [filter, setFilter] = useState<CalendarFilterValue>("all");
+  const [filter, setFilter] = useState<TypeFilterValue>("all");
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: ({ signal }) =>
@@ -103,8 +103,8 @@ interface CalendarPageProps {
   data: CalendarResponse;
   /** The last request failed, so nothing more is coming for now. */
   failed: boolean;
-  filter: CalendarFilterValue;
-  onFilter: (filter: CalendarFilterValue) => void;
+  filter: TypeFilterValue;
+  onFilter: (filter: TypeFilterValue) => void;
 }
 
 function CalendarPage({
@@ -231,7 +231,7 @@ function CalendarPage({
     });
   };
 
-  const changeFilter = (value: CalendarFilterValue) => {
+  const changeFilter = (value: TypeFilterValue) => {
     picked.clear();
     onFilter(value);
   };
@@ -273,13 +273,13 @@ function CalendarPage({
               <ChevronDown className="ml-2 h-4 w-4" />
             </Button>
             <div className="hidden sm:block">
-              <CalendarFilter value={filter} onChange={changeFilter} />
+              <TypeFilter value={filter} onChange={changeFilter} />
             </div>
           </>
         }
       />
       <div className="mb-6 sm:hidden">
-        <CalendarFilter value={filter} onChange={changeFilter} />
+        <TypeFilter value={filter} onChange={changeFilter} />
       </div>
 
       {/* Always mounted, or screen readers miss the changes. */}
