@@ -39,4 +39,12 @@ describe("TMDB response caching", () => {
     expect(timeout).toHaveBeenCalledWith(15_000);
     expect(options.signal).toBe(timeout.mock.results.at(-1)!.value);
   });
+
+  it("does not log fresh requests", async () => {
+    await tmdbClient.getTVShowDetails(1, { fresh: true });
+    expect(console.info).not.toHaveBeenCalled();
+
+    await tmdbClient.getTVShowDetails(1);
+    expect(console.info).toHaveBeenCalledOnce();
+  });
 });
