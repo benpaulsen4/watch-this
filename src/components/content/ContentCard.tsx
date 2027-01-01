@@ -1,10 +1,11 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Play, Star } from "lucide-react";
+import { Check, type LucideIcon, Play, Star } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { mergeProps, useLongPress, usePress } from "react-aria";
 
+import { useFollowedState } from "@/hooks/useFollowedState";
 import { api, errorMessage } from "@/lib/api/client";
 import * as contentStatusApi from "@/lib/content-status/contract";
 import type { WatchStatusEnum } from "@/lib/db/schema";
@@ -17,6 +18,22 @@ import { OPEN_PARAM, openParamFor } from "./openParam";
 import { PosterImage } from "./PosterImage";
 import { PublicContentDetails } from "./PublicContentDetails";
 import { StatusBadge } from "./StatusBadge";
+
+const STRIP_TONES = {
+  red: "bg-red-600 text-white",
+  green: "bg-green-700 text-white",
+  white: "bg-gray-100 text-gray-900",
+  dark: "bg-gray-950 text-gray-200",
+} as const;
+
+const TICK =
+  "absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full border text-white";
+
+export interface CardStrip {
+  tone: keyof typeof STRIP_TONES;
+  icon: LucideIcon;
+  text: string;
+}
 
 export interface ContentCardProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -33,6 +50,25 @@ export interface ContentCardProps extends Omit<
   showWatchStatus?: boolean;
   /** For signed-out visitors: opens the details, but shows and changes no status. */
   readOnly?: boolean;
+  /** A line across the foot of the poster saying why the title is here. */
+  strip?: CardStrip;
+  /**
+   * A tick at the top right that marks the next episode watched, or shows that
+   * it is. Give the card a positioned parent, because the tick sits beside it.
+   * With `episode`, the tick and a long press mark that one or nothing.
+   */
+  tick?: {
+    label: string;
+    done: boolean;
+    episode?: { season: number; episode: number };
+  };
+  /** Marked watched from the card. Runs once the message has gone. */
+  onQuickCompleted?: () => void;
+  /** Could not be marked. Runs once the message has gone. */
+  onQuickCompleteFailed?: () => void;
+  onDetailsClosed?: () => void;
+  /** True while its dialog or quick-complete message is up. */
+  onBusyChange?: (busy: boolean) => void;
   /** Opens the details if `?open=` in the address names this title. */
   openFromUrl?: boolean;
 }
@@ -50,13 +86,21 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       openFromUrl = false,
       className,
       onListInclusionChanged,
+      strip,
+      tick,
+      onQuickCompleted,
+      onQuickCompleteFailed,
+      onDetailsClosed,
+      onBusyChange,
       ...props
     },
     ref,
   ) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isInclusionChanging, setIsInclusionChanging] = useState(false);
-    const [watchStatus, setWatchStatus] = useState(content.watchStatus);
+    const [watchStatus, setWatchStatus] = useFollowedState(
+      content.watchStatus ?? null,
+    );
     const [isQuickCompleting, setIsQuickCompleting] = useState(false);
     const [showTickAnimation, setShowTickAnimation] = useState(false);
     const [isOverlayLeaving, setIsOverlayLeaving] = useState(false);
@@ -66,6 +110,32 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
 
     const posterRef = useRef<HTMLDivElement>(null);
     const messageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const unreportedRef = useRef<"completed" | "failed" | null>(null);
+    const onQuickCompletedRef = useRef(onQuickCompleted);
+    const onQuickCompleteFailedRef = useRef(onQuickCompleteFailed);
+
+    const onBusyChangeRef = useRef(onBusyChange);
+
+    useEffect(() => {
+      onQuickCompletedRef.current = onQuickCompleted;
+      onQuickCompleteFailedRef.current = onQuickCompleteFailed;
+      onBusyChangeRef.current = onBusyChange;
+    });
+
+    const isBusy = isModalOpen || showTickAnimation;
+    // The cleanup also covers a card that is unmounted while busy.
+    useEffect(() => {
+      if (!isBusy) return;
+      onBusyChangeRef.current?.(true);
+      return () => onBusyChangeRef.current?.(false);
+    }, [isBusy]);
+
+    const reportOutcome = () => {
+      const outcome = unreportedRef.current;
+      unreportedRef.current = null;
+      if (outcome === "completed") onQuickCompletedRef.current?.();
+      if (outcome === "failed") onQuickCompleteFailedRef.current?.();
+    };
 
     const completeMovieMutation = useMutation({
       mutationFn: () =>
@@ -85,7 +155,15 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
     const completeNextEpisodeMutation = useMutation({
       mutationFn: () =>
         api(episodesApi.markNextEpisodeWatched, {
-          body: { tmdbId: content.tmdbId },
+          body: {
+            tmdbId: content.tmdbId,
+            ...(tick?.episode && {
+              expected: {
+                seasonNumber: tick.episode.season,
+                episodeNumber: tick.episode.episode,
+              },
+            }),
+          },
         }),
       onSuccess: (result) => {
         if (result.newStatus)
@@ -111,12 +189,15 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           setShowTickAnimation(false);
           setIsOverlayLeaving(false);
           setQuickCompleteMessage("");
+          reportOutcome();
         }, 150);
       }, delayMs);
     };
 
     const handleQuickComplete = async () => {
       if (isQuickCompleting) return;
+      // An earlier message must not dismiss, or report, while this one is out.
+      if (messageTimeoutRef.current) clearTimeout(messageTimeoutRef.current);
       setIsQuickCompleting(true);
       setShowTickAnimation(true);
       setIsOverlayLeaving(false);
@@ -126,9 +207,12 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         } else {
           await completeNextEpisodeMutation.mutateAsync();
         }
+        unreportedRef.current = "completed";
         dismissOverlayAfter(2000);
       } catch (error) {
         console.error("Quick complete error:", error);
+        // An earlier success still to be reported matters more.
+        unreportedRef.current ??= "failed";
         setQuickCompleteMessage(
           errorMessage(error, "Failed to update status"),
         );
@@ -165,6 +249,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
         if (messageTimeoutRef.current) {
           clearTimeout(messageTimeoutRef.current);
         }
+        reportOutcome();
       };
     }, []);
 
@@ -189,6 +274,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
       if (isInclusionChanging) {
         onListInclusionChanged?.();
       }
+      onDetailsClosed?.();
     };
 
     const cardElement = () =>
@@ -207,7 +293,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           data-morph="card"
           aria-label={`${content.title}, ${
             content.contentType === "movie" ? "movie" : "TV show"
-          }`}
+          }${strip ? `, ${strip.text}` : ""}`}
           {...mergeProps(props, pressProps, longPressProps)}
         >
           <div className="relative aspect-2/3 overflow-hidden rounded-xl ring-1 ring-gray-800">
@@ -217,6 +303,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
               className={cn(
                 "relative h-full w-full overflow-hidden rounded-xl bg-gray-700",
                 content.posterPath && !isPosterLoaded && "animate-pulse",
+                tick?.done && "opacity-60",
               )}
             >
               {content.posterPath && !isPosterLoaded && (
@@ -238,6 +325,18 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
                 </div>
               )}
             </div>
+
+            {strip && (
+              <div
+                className={cn(
+                  "absolute inset-x-0 bottom-0 flex items-center gap-2 px-2.5 py-2 text-xs font-semibold",
+                  STRIP_TONES[strip.tone],
+                )}
+              >
+                <strip.icon className="h-3.5 w-3.5 flex-none" aria-hidden />
+                <span className="truncate">{strip.text}</span>
+              </div>
+            )}
 
             {/* Quick complete animation overlay */}
             {showTickAnimation && (
@@ -321,6 +420,36 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           </div>
         </div>
 
+        {/* Beside the card, not in it: a button cannot hold another. */}
+        {tick &&
+          (tick.done ? (
+            <span
+              className={cn(
+                TICK,
+                "pointer-events-none border-green-700 bg-green-700",
+              )}
+            >
+              <Check className="h-5 w-5" aria-hidden />
+            </span>
+          ) : (
+            <button
+              type="button"
+              aria-label={tick.label}
+              disabled={isQuickCompleting || showTickAnimation}
+              onClick={() => {
+                // The tick is about to go, and focus would go with it.
+                cardElement()?.focus({ preventScroll: true });
+                void handleQuickComplete();
+              }}
+              className={cn(
+                TICK,
+                "border-white/70 bg-gray-950/80 transition-colors before:absolute before:-inset-1.5 hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 disabled:opacity-0",
+              )}
+            >
+              <Check className="h-5 w-5" aria-hidden />
+            </button>
+          ))}
+
         {readOnly ? (
           <PublicContentDetails
             content={content}
@@ -329,7 +458,7 @@ const ContentCard = forwardRef<HTMLDivElement, ContentCardProps>(
           />
         ) : (
           <ContentDetailsModal
-            content={content}
+            content={{ ...content, watchStatus }}
             isOpen={isModalOpen}
             onClose={onClose}
             currentListId={currentListId}

@@ -98,3 +98,57 @@ describe("isTMDBHttpError", () => {
     },
   );
 });
+
+describe("discover", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it.each([
+    ["all", "1,2"],
+    ["any", "1|2"],
+    [undefined, "1,2"],
+  ] as const)("asks for %s of the ids as %s", async (match, expected) => {
+    vi.stubEnv("TMDB_API_KEY", "test-key");
+    const fetchMock = vi.fn(async (_url: string) => Response.json({ results: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.resetModules();
+    const { tmdbClient } = await import("./client");
+
+    await tmdbClient.discoverMovies({ withGenres: [1, 2], match });
+    await tmdbClient.discoverTVShows({ withGenres: [1, 2], match });
+
+    const asked = fetchMock.mock.calls.map(([url]) =>
+      new URL(url).searchParams.get("with_genres"),
+    );
+    expect(asked).toEqual([expected, expected]);
+  });
+});
+
+describe("discover request options", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("limits how long a search may take", async () => {
+    vi.stubEnv("TMDB_API_KEY", "test-key");
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ results: [] }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.resetModules();
+    const { tmdbClient } = await import("./client");
+
+    await tmdbClient.discoverMovies({}, { timeoutMs: 1000 });
+    await tmdbClient.discoverTVShows({}, { timeoutMs: 1000 });
+
+    expect(fetchMock.mock.calls.map(([, init]) => !!init.signal)).toEqual([
+      true,
+      true,
+    ]);
+  });
+});

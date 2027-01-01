@@ -8,6 +8,7 @@ When things come out: the data behind the release calendar, and the one place th
 - Fetching and storing: [refresh.ts](../../src/lib/releases/refresh.ts)
 - Which titles are due: [followed.ts](../../src/lib/releases/followed.ts)
 - Returning shows: [returning.ts](../../src/lib/releases/returning.ts)
+- A show’s next episode: [next-episode.ts](../../src/lib/releases/next-episode.ts)
 - The daily job: [job.ts](../../src/lib/releases/job.ts), [cron/releases/route.ts](../../src/app/api/cron/releases/route.ts), [vercel.json](../../vercel.json)
 - The calendar: [calendar/service.ts](../../src/lib/calendar/service.ts), [entries.ts](../../src/lib/calendar/entries.ts), [CalendarClient.tsx](../../src/components/calendar/CalendarClient.tsx)
 
@@ -50,6 +51,12 @@ Titles nobody has fetched yet are also fetched on demand, 20 per calendar reques
 - the user has not ticked
 
 The completion day is `user_content_status.updated_at`. Marking the show completed again therefore sticks until another episode airs. Paused, planning and dropped shows never move, and the change is not synced to list members.
+
+## The Next Episode
+
+`nextEpisode()` says what marking the next episode watched would tick, from stored air dates and the user’s ticks. It must follow the same rule as `markNextEpisodeWatched`, which asks TMDB: the first episode after the latest ticked, or S1E1. [next-episode.dbtest.ts](../../src/lib/releases/next-episode.dbtest.ts) runs every case through both.
+
+It answers `"unknown"` whenever the stored dates cannot say: the latest ticked season is not stored, or nothing follows the latest tick and a gap in the stored seasons comes before a later one. With nothing ticked, season 1 stored without an episode 1 is `"notOut"`.
 
 ## Tests
 

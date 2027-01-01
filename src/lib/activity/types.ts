@@ -1,5 +1,3 @@
-import { TMDBContent } from "../content-status/types";
-
 export interface ActivityUser {
   id: string;
   username: string;
@@ -19,13 +17,8 @@ export interface ActivityItem {
   createdAt: string;
 }
 
-export interface UpcomingActivity extends TMDBContent {
-  scheduleId: string;
-}
-
 export interface ActivityTimelineResponse {
   activities: ActivityItem[];
-  upcoming: UpcomingActivity[];
   hasMore: boolean;
   nextCursor: string | null;
 }

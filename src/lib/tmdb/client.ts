@@ -1,3 +1,5 @@
+export { normaliseFilmRuntime } from "./film-runtime";
+
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p";
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
@@ -69,21 +71,6 @@ export interface TMDBMovieDetails extends Omit<TMDBMovie, "genre_ids"> {
   // "zero", so this must not be narrowed back to `number` -- and anything
   // stored from it goes through `normaliseFilmRuntime` first.
   runtime: number | null;
-}
-
-/**
- * Normalise a film runtime for storage.
- *
- * TMDB reports "no runtime" as `0` about as often as it reports it as `null`,
- * and a stored `0` is indistinguishable from a film that genuinely lasts no
- * time: it gets summed as a *known* zero minutes instead of being counted as
- * unknown, silently understating "hours watched". Anything non-positive
- * becomes null, which is the cache's word for "asked, and TMDB does not know".
- */
-export function normaliseFilmRuntime(
-  runtime: number | null | undefined,
-): number | null {
-  return typeof runtime === "number" && runtime > 0 ? runtime : null;
 }
 
 export interface ExtendedTMDBMovieDetails extends TMDBMovieDetails {
@@ -499,34 +486,44 @@ class TMDBClient {
       withCast?: number[];
       withGenres?: number[];
       withKeywords?: number[];
+      /** Whether a title needs all of the ids in each list, or any one. */
+      match?: "all" | "any";
     } = {},
+    options?: RequestOptions,
   ): Promise<TMDBSearchResult> {
     const queryParams: Record<string, string> = {
       page: (params.page || 1).toString(),
       sort_by: params.sortBy || "popularity.desc",
     };
+    // TMDB reads a comma as "and" and a pipe as "or".
+    const separator = params.match === "any" ? "|" : ",";
 
     if (params.genre) {
       queryParams.with_genres = params.genre.toString();
     }
 
     if (params.withCast?.length) {
-      queryParams.with_cast = params.withCast.join(",");
+      queryParams.with_cast = params.withCast.join(separator);
     }
 
     if (params.withGenres?.length) {
-      queryParams.with_genres = params.withGenres.join(",");
+      queryParams.with_genres = params.withGenres.join(separator);
     }
 
     if (params.withKeywords?.length) {
-      queryParams.with_keywords = params.withKeywords.join(",");
+      queryParams.with_keywords = params.withKeywords.join(separator);
     }
 
     if (params.year) {
       queryParams.year = params.year.toString();
     }
 
-    return this.request<TMDBSearchResult>("/discover/movie", queryParams);
+    return this.request<TMDBSearchResult>(
+      "/discover/movie",
+      queryParams,
+      undefined,
+      options,
+    );
   }
 
   // Discover TV shows with filters
@@ -538,30 +535,40 @@ class TMDBClient {
       sortBy?: string;
       withGenres?: number[];
       withKeywords?: number[];
+      /** Whether a title needs all of the ids in each list, or any one. */
+      match?: "all" | "any";
     } = {},
+    options?: RequestOptions,
   ): Promise<TMDBSearchResult> {
     const queryParams: Record<string, string> = {
       page: (params.page || 1).toString(),
       sort_by: params.sortBy || "popularity.desc",
     };
+    // TMDB reads a comma as "and" and a pipe as "or".
+    const separator = params.match === "any" ? "|" : ",";
 
     if (params.genre) {
       queryParams.with_genres = params.genre.toString();
     }
 
     if (params.withGenres?.length) {
-      queryParams.with_genres = params.withGenres.join(",");
+      queryParams.with_genres = params.withGenres.join(separator);
     }
 
     if (params.withKeywords?.length) {
-      queryParams.with_keywords = params.withKeywords.join(",");
+      queryParams.with_keywords = params.withKeywords.join(separator);
     }
 
     if (params.year) {
       queryParams.first_air_date_year = params.year.toString();
     }
 
-    return this.request<TMDBSearchResult>("/discover/tv", queryParams);
+    return this.request<TMDBSearchResult>(
+      "/discover/tv",
+      queryParams,
+      undefined,
+      options,
+    );
   }
 
   // Get TV show season details with episodes

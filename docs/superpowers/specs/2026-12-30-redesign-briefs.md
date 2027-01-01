@@ -11,7 +11,8 @@ decisions made along the way, what the code does today, and what is still open.
 ## Order
 
 The [release calendar](./2026-12-30-release-calendar-design.md) is built (PR #71).
-The homepage is next and builds on its data. Discover is independent.
+The [homepage](./2026-12-31-homepage-for-you-design.md) is next and builds on its data.
+Discover is independent.
 
 ## Follow-ups
 
@@ -24,43 +25,8 @@ Small jobs that must not be forgotten. Remove each when done.
   mention it (`profile/data/service.test.ts`, `content-status/enrichment.test.ts`,
   `docs/database/schema.md`). Apply that migration after its deploy, not before:
   the running version still names the column in its queries.
-- **Roll the end-to-end suite forward a year.** It refuses to run after 31 December
-  2026. The steps are in `e2e/series-finale/README.md`, "Dated for 2026".
 - **Mark All and Reset fail on seasons over 100 episodes.** The batch API refuses
   more than 100 at a time, and the error only reaches the console.
-
-## Homepage
-
-**Decided**
-
-- "For You" is one grid at the top: today's scheduled shows, then returning shows,
-  then recommendations. Watched shows move behind the unwatched ones.
-- At most 12 titles. Two rows are shown, with "Show All 12" where that hides some:
-  4 on phones, 8 on tablets, all 12 on desktop.
-- Each card has a strip saying why it is there: red for today, white for a new
-  season, dark for a recommendation, green once watched.
-- Scheduled shows get a visible tick that marks the next episode watched.
-- Then Activity, then Trending Today. The Series Finale banner stays on top.
-- The large "Have you watched this today?" cards are removed.
-- Mocked states: nothing scheduled, new account, everything expanded.
-
-**Known**
-
-- Recommendations exist per list only (`lists/recommendations.ts`), cached per
-  list for 14 days. The scoring can be reused with the user's whole catalogue as
-  input, which was agreed for now. A proper rework comes later.
-- A label like "Like Severance" is new. Today's scoring tallies genres, cast and
-  keywords and does not record which title drove a match.
-- The upcoming shows arrive inside the activity API response, so separating them
-  changes that contract.
-
-**Open**
-
-- Which statuses count towards taste, and whether Dropped counts against.
-- When a returning show leaves For You: once started, once dismissed, or after a
-  set time. The final mockup has no dismiss control.
-- When recommendations are recalculated, and what the first load shows meanwhile.
-- What happens with more than 12 scheduled and returning shows.
 
 ## Discover filters
 

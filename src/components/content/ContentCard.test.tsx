@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Star } from "lucide-react";
 import type { Mock } from "vitest";
 import { afterEach,beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -498,5 +499,350 @@ describe("ContentCard", () => {
 
     expect(screen.getByRole("tab", { name: /Overview/i })).toBeInTheDocument();
     expect(setTimeoutSpy.mock.calls.some(([, delay]) => delay === 300)).toBe(false);
+  });
+
+  describe("the status", () => {
+    const planned = {
+      ...unreleased,
+      contentType: "tv",
+      title: "Silo",
+      watchStatus: "planning",
+    } as const;
+    const tick = { label: "Mark watched", done: false };
+    const card = (watchStatus: TMDBContent["watchStatus"]) => (
+      <ContentCard content={{ ...planned, watchStatus }} tick={tick} />
+    );
+    const open = () =>
+      userEvent.click(screen.getByRole("button", { name: /^Silo/ }));
+    const option = (name: string) => screen.findByRole("radio", { name: new RegExp(`^${name} status`) });
+    /** Renders the card, and gives it new data when called. */
+    function renderCard() {
+      const client = setupQueryClient();
+      const wrap = (ui: React.ReactElement) => (
+        <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+      );
+      const { container, rerender } = render(wrap(card("planning")));
+      return {
+        container,
+        update: (status: TMDBContent["watchStatus"]) =>
+          rerender(wrap(card(status))),
+      };
+    }
+
+    it("is the new one in the dialog after a tick", async () => {
+      renderCard();
+      await userEvent.click(screen.getByRole("button", { name: tick.label }));
+      await screen.findByText("S1E1: Pilot marked as watched!");
+      await open();
+      expect(await option("Watching")).toBeChecked();
+    });
+
+    it("follows new data, on the badge and in the open dialog", async () => {
+      const { container, update } = renderCard();
+      expect(container).toHaveTextContent("Planning");
+      await open();
+      expect(await option("Planning")).toBeChecked();
+
+      update("completed");
+      expect(await option("Completed")).toBeChecked();
+      expect(container).toHaveTextContent("Completed");
+      expect(container).not.toHaveTextContent("Planning");
+    });
+
+    it("keeps one picked in the dialog when rendered with the old data", async () => {
+      const { container, update } = renderCard();
+      await open();
+      await userEvent.click(await option("Paused"));
+      await waitFor(() => expect(container).toHaveTextContent("Paused"));
+
+      update("planning");
+      expect(await option("Paused")).toBeChecked();
+      expect(container).toHaveTextContent("Paused");
+    });
+  });
+
+  describe("with a strip and a tick", () => {
+    const show = { ...unreleased, contentType: "tv", title: "Silo" } as const;
+    const strip = { tone: "red", icon: Star, text: "Today · S3E6" } as const;
+    const tick = { label: "Mark S3E6 of Silo watched", done: false };
+
+    it("reads the strip out with the title", () => {
+      renderWithQuery(<ContentCard content={show} strip={strip} />);
+      expect(screen.getByText("Today · S3E6")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Silo, TV show, Today · S3E6" }),
+      ).toBeInTheDocument();
+    });
+
+    it("marks the next episode watched, then reports it when the message goes", async () => {
+      const onQuickCompleted = vi.fn();
+      renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+        />,
+      );
+      const card = screen.getByRole("button", { name: /^Silo/ });
+      const button = screen.getByRole("button", { name: tick.label });
+      expect(card).not.toContainElement(button);
+
+      button.focus();
+      await userEvent.keyboard("{Enter}");
+
+      expect(
+        await screen.findByText("S1E1: Pilot marked as watched!"),
+      ).toBeInTheDocument();
+      expect(card).toHaveFocus();
+      expect(onQuickCompleted).not.toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await waitFor(() => expect(onQuickCompleted).toHaveBeenCalledTimes(1), {
+        timeout: 3500,
+      });
+    });
+
+    it("shows why a tick failed and offers it again", async () => {
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 400,
+        json: async () => ({ error: "Not aired yet", code: "notAired" }),
+      } as Response);
+      const onQuickCompleted = vi.fn();
+      renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+        />,
+      );
+      const button = screen.getByRole("button", { name: tick.label });
+      await userEvent.click(button);
+
+      expect(await screen.findByText("Not aired yet")).toBeInTheDocument();
+      await waitFor(() => expect(button).toBeEnabled(), { timeout: 4500 });
+      expect(onQuickCompleted).not.toHaveBeenCalled();
+    });
+
+    /** What was sent to mark an episode watched. */
+    const sent = () =>
+      fetchMock.mock.calls
+        .filter(([url]) => url === "/api/status/episodes/next")
+        .map(([, init]) => JSON.parse(String(init?.body)));
+
+    it.each([
+      ["the tick", () => fireEvent.click(screen.getByLabelText(tick.label))],
+      ["a long press", () => longPress(screen.getByLabelText(/^Silo/))],
+    ])("sends the episode it names from %s", async (_, mark) => {
+      const episode = { season: 3, episode: 6 };
+      renderWithQuery(
+        <ContentCard content={show} tick={{ ...tick, episode }} />,
+      );
+      mark();
+      await screen.findByText("S1E1: Pilot marked as watched!");
+      expect(sent()).toEqual([
+        {
+          tmdbId: show.tmdbId,
+          expected: { seasonNumber: 3, episodeNumber: 6 },
+        },
+      ]);
+    });
+
+    it("sends no episode when it names none", async () => {
+      renderWithQuery(<ContentCard content={show} tick={tick} />);
+      await tickOff();
+      expect(sent()).toEqual([{ tmdbId: show.tmdbId }]);
+    });
+
+    it("reports a failure once its message has gone", async () => {
+      fetchMock.mockResolvedValue(failed);
+      const onQuickCompleteFailed = vi.fn();
+      const onQuickCompleted = vi.fn();
+      renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+          onQuickCompleteFailed={onQuickCompleteFailed}
+        />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: tick.label }));
+      await screen.findByText("Not aired yet");
+      expect(onQuickCompleteFailed).not.toHaveBeenCalled();
+
+      await waitFor(
+        () => expect(onQuickCompleteFailed).toHaveBeenCalledTimes(1),
+        { timeout: 4500 },
+      );
+      expect(screen.queryByText("Not aired yet")).not.toBeInTheDocument();
+      expect(onQuickCompleted).not.toHaveBeenCalled();
+    });
+
+    const failed = {
+      ok: false,
+      status: 400,
+      json: async () => ({ error: "Not aired yet", code: "notAired" }),
+    } as Response;
+
+    /** Ticks from the button and waits for the message. */
+    const tickOff = async () => {
+      await userEvent.click(screen.getByRole("button", { name: tick.label }));
+      await screen.findByText("S1E1: Pilot marked as watched!");
+    };
+
+    it("reports a success once when a long press then fails", async () => {
+      const onQuickCompleted = vi.fn();
+      const onQuickCompleteFailed = vi.fn();
+      renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+          onQuickCompleteFailed={onQuickCompleteFailed}
+        />,
+      );
+      await tickOff();
+      fetchMock.mockResolvedValueOnce(failed);
+      longPress(screen.getByRole("button", { name: /^Silo/ }));
+      expect(await screen.findByText("Not aired yet")).toBeInTheDocument();
+
+      await waitFor(
+        () =>
+          expect(
+            screen.getByRole("button", { name: tick.label }),
+          ).toBeEnabled(),
+        { timeout: 4500 },
+      );
+      expect(onQuickCompleted).toHaveBeenCalledTimes(1);
+      expect(onQuickCompleteFailed).not.toHaveBeenCalled();
+    }, 10_000);
+
+    it("waits for a later long press before reporting", async () => {
+      const onQuickCompleted = vi.fn();
+      renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+        />,
+      );
+      await tickOff();
+      let answer!: (response: Response) => void;
+      fetchMock.mockReturnValueOnce(
+        new Promise<Response>((resolve) => (answer = resolve)),
+      );
+      longPress(screen.getByRole("button", { name: /^Silo/ }));
+
+      // Longer than the success's message would have stayed.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 2500)));
+      expect(onQuickCompleted).not.toHaveBeenCalled();
+
+      await act(async () => answer(failed));
+      await waitFor(() => expect(onQuickCompleted).toHaveBeenCalledTimes(1), {
+        timeout: 4500,
+      });
+    }, 10_000);
+
+    it("reports a success to the latest callback if unmounted first", async () => {
+      const client = setupQueryClient();
+      const stale = vi.fn();
+      const latest = vi.fn();
+      const card = (onQuickCompleted: () => void) => (
+        <QueryClientProvider client={client}>
+          <ContentCard
+            content={show}
+            tick={tick}
+            onQuickCompleted={onQuickCompleted}
+          />
+        </QueryClientProvider>
+      );
+      const { rerender, unmount } = render(card(stale));
+      await tickOff();
+      rerender(card(latest));
+      unmount();
+
+      expect(latest).toHaveBeenCalledTimes(1);
+      expect(stale).not.toHaveBeenCalled();
+    });
+
+    it("does not report a success again when unmounted", async () => {
+      const onQuickCompleted = vi.fn();
+      const { unmount } = renderWithQuery(
+        <ContentCard
+          content={show}
+          tick={tick}
+          onQuickCompleted={onQuickCompleted}
+        />,
+      );
+      await tickOff();
+      await waitFor(() => expect(onQuickCompleted).toHaveBeenCalledTimes(1), {
+        timeout: 3500,
+      });
+      unmount();
+
+      expect(onQuickCompleted).toHaveBeenCalledTimes(1);
+    });
+
+    it("has no button once watched", () => {
+      const { container } = renderWithQuery(
+        <ContentCard content={show} tick={{ ...tick, done: true }} />,
+      );
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+      // The mark lies over the card, so clicks have to pass through it.
+      expect(
+        container.querySelector(".lucide-check")!.parentElement,
+      ).toHaveClass("pointer-events-none");
+    });
+
+    it("says when its dialog has closed", async () => {
+      const onDetailsClosed = vi.fn();
+      renderWithQuery(
+        <ContentCard content={show} onDetailsClosed={onDetailsClosed} />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: /^Silo/ }));
+      await userEvent.click(
+        await screen.findByRole("button", { name: /close/i }),
+      );
+      expect(onDetailsClosed).toHaveBeenCalledTimes(1);
+    });
+
+    it("says it is busy while its dialog is open", async () => {
+      const onBusyChange = vi.fn();
+      renderWithQuery(
+        <ContentCard content={show} onBusyChange={onBusyChange} />,
+      );
+      expect(onBusyChange).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: /^Silo/ }));
+      await waitFor(() => expect(onBusyChange.mock.calls).toEqual([[true]]));
+      await userEvent.click(
+        await screen.findByRole("button", { name: /close/i }),
+      );
+      await waitFor(() =>
+        expect(onBusyChange.mock.calls).toEqual([[true], [false]]),
+      );
+    });
+
+    it("is busy from a tick until its message has gone", async () => {
+      const onBusyChange = vi.fn();
+      renderWithQuery(
+        <ContentCard content={show} tick={tick} onBusyChange={onBusyChange} />,
+      );
+      await tickOff();
+      await screen.findByText(/marked as watched/);
+      expect(onBusyChange.mock.calls).toEqual([[true]]);
+      await waitFor(
+        () => expect(onBusyChange.mock.calls).toEqual([[true], [false]]),
+        { timeout: 3500 },
+      );
+    });
+
+    it("says it is free if unmounted while busy", async () => {
+      const onBusyChange = vi.fn();
+      const { unmount } = renderWithQuery(
+        <ContentCard content={show} tick={tick} onBusyChange={onBusyChange} />,
+      );
+      await tickOff();
+      unmount();
+      expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
+    });
   });
 });

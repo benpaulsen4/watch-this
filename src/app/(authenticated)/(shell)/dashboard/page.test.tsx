@@ -6,6 +6,7 @@ import DashboardPage from "./page";
 
 vi.mock("../../requireUser", () => ({ requireUser: vi.fn() }));
 vi.mock("@/components/content/TrendingStrip", () => ({ default: () => null }));
+vi.mock("@/components/for-you/ForYou", () => ({ ForYou: () => null }));
 vi.mock("@/components/activity/ActivityFeed", () => ({
   ActivityFeed: () => null,
 }));

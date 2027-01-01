@@ -19,6 +19,8 @@ tags:
   - name: Schedules
   - name: Calendar
     description: Release dates of followed titles. See docs/domain/releases.md.
+  - name: ForYou
+    description: The homepage grid. See docs/domain/for-you.md.
   - name: Profile
   - name: TMDB
   - name: Watch
@@ -558,16 +560,68 @@ components:
           type: integer
         totalResults:
           type: integer
+    ForYouResponse:
+      type: object
+      required: [today, items, tracksAnything, recommendations]
+      properties:
+        today:
+          type: string
+          format: date
+          description: In the user's time zone.
+        items:
+          type: array
+          description: In display order.
+          items:
+            oneOf:
+              - type: object
+                required: [kind, content, episode, watched]
+                properties:
+                  kind:
+                    const: today
+                  content:
+                    $ref: "#/components/schemas/TMDBContent"
+                  episode:
+                    description: What a tick marks. Null when unknown or watched.
+                    anyOf:
+                      - type: object
+                        required: [season, episode]
+                        properties:
+                          season:
+                            type: integer
+                          episode:
+                            type: integer
+                      - type: "null"
+                  watched:
+                    type: boolean
+              - type: object
+                required: [kind, content, season]
+                properties:
+                  kind:
+                    const: newSeason
+                  content:
+                    $ref: "#/components/schemas/TMDBContent"
+                  season:
+                    type: integer
+              - type: object
+                required: [kind, content, like]
+                properties:
+                  kind:
+                    const: recommendation
+                  content:
+                    $ref: "#/components/schemas/TMDBContent"
+                  like:
+                    type: [string, "null"]
+                    description: The name of the user's title it is like.
+        tracksAnything:
+          type: boolean
+        recommendations:
+          type: string
+          enum: [ready, due, missing]
     ActivityTimelineResponse:
       type: object
-      required: [activities, upcoming, hasMore, nextCursor]
+      required: [activities, hasMore, nextCursor]
       properties:
         activities:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        upcoming:
           type: array
           items:
             type: object
@@ -746,6 +800,17 @@ components:
         tmdbId:
           type: integer
           minimum: 1
+        expected:
+          type: object
+          description: Mark nothing unless this is the next episode.
+          required: [seasonNumber, episodeNumber]
+          properties:
+            seasonNumber:
+              type: integer
+              minimum: 0
+            episodeNumber:
+              type: integer
+              minimum: 0
     MarkNextEpisodeResponse:
       type: object
       required: [episode, newStatus, episodeDetails]
@@ -2802,6 +2867,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The next episode is not the expected one, and nothing was marked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "500":
           description: Server error
           content:
@@ -2821,6 +2892,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CalendarResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/for-you:
+    get:
+      tags: [ForYou]
+      summary: Get what the user could watch now
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: The grid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForYouResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/for-you/recommendations:
+    post:
+      tags: [ForYou]
+      summary: Recalculate the user's recommendations if they are due
+      description: Answers when it has finished, which takes several seconds.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Whether they were updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [updated]
+                properties:
+                  updated:
+                    type: boolean
         "401":
           description: Authentication required
           content:

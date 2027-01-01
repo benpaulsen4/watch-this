@@ -81,6 +81,12 @@ Secondary buttons are the same 40px height as primary ones. `size="sm"` is for
 controls repeated inside rows. Cards of titles and lists are artwork with text
 under it: no box, border or padding.
 
+`ContentCard` takes a `strip`, a line across the foot of the poster saying why
+a title is shown: red for today, green for watched, white for a new season,
+dark for a suggestion. Its `tick` is a round button at the top right that marks
+the next episode watched, and becomes a plain green mark once done. Give a
+ticked card a `relative` parent, because the tick sits beside the card.
+
 ### Brand
 
 Dark only — there is no light theme, and nothing should assume one.

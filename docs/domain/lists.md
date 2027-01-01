@@ -7,7 +7,7 @@ Primary references:
 - Service: [lists/service.ts](../../src/lib/lists/service.ts)
 - Types: [lists/types.ts](../../src/lib/lists/types.ts)
 - API routes: [app/api/lists](../../src/app/api/lists)
-- Recommendations engine: [lists/recommendations.ts](../../src/lib/lists/recommendations.ts)
+- Recommendations: [lists/recommendations.ts](../../src/lib/lists/recommendations.ts), on the engine shared with [For You](./for-you.md) in [recommendations/engine.ts](../../src/lib/recommendations/engine.ts)
 - Recommendations UI: [ListRecommendations](../../src/components/lists/ListRecommendations.tsx)
 - Sync helpers (status): [syncStatusToCollaborators](../../src/lib/activity/activityUtils.ts)
 - Sync helpers (schedules): [schedules/service.ts](../../src/lib/schedules/service.ts)

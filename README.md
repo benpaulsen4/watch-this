@@ -21,7 +21,7 @@ Movie and TV watchlists for you and your friends, with passkey security, shared 
 
 ## Prerequisites
 
-- Node.js 20.9+ (Next.js 16 requirement; CI runs 20.x)
+- Node.js 24 (`engines` in `package.json`, which Vercel follows too)
 - pnpm -- the exact version is pinned by `packageManager` in `package.json`, and
   any pnpm from 9.7 on switches to it automatically
 - PostgreSQL

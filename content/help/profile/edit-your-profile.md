@@ -2,10 +2,10 @@
 title: "Edit Your Profile: Name, Photo, and Timezone"
 description: Update your username, profile picture, and timezone in WatchThis.
 order: 1
-lastUpdated: 2026-02-04
+lastUpdated: 2027-01-02
 ---
 
-Your profile controls how you appear to collaborators and how WatchThis schedules TV prompts for your local day.
+Your profile controls how you appear to collaborators and which day WatchThis treats as today.
 
 ## Open Profile Settings
 
@@ -36,7 +36,7 @@ To remove your picture, clear the URL and save.
 
 ## Change Your Timezone
 
-Your timezone affects schedule and “today” prompts for TV shows. It also decides when each year's [Series Finale](/help/series-finale/what-is-series-finale) arrives, and which day and time each episode counts towards in it.
+Your timezone decides which day’s scheduled shows appear on your homepage. It also decides when each year's [Series Finale](/help/series-finale/what-is-series-finale) arrives, and which day and time each episode counts towards in it.
 
 1. Click **Change Timezone**.
 2. Choose your timezone from the list.

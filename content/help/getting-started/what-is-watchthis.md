@@ -2,14 +2,20 @@
 title: What is WatchThis?
 description: Learn what WatchThis does and how to use lists, tracking, and schedules together.
 order: 1
-lastUpdated: 2026-12-31
+lastUpdated: 2027-01-02
 ---
 
 WatchThis helps you find what to watch, organize it into lists, and keep your progress in sync across devices (and optionally with collaborators).
 
 ## What You Can Do
 
-**Home**, **Lists** and **Discover** are always in the navigation: at the top of the page, or along the bottom on a phone. Your picture, at the top right, opens your profile.
+**Home**, **Lists**, **Calendar** and **Discover** are always in the navigation: at the top of the page, or along the bottom on a phone. Your picture, at the top right, opens your profile.
+
+### See what to watch next
+
+The homepage opens with **For You**: today’s scheduled shows, new seasons, and suggestions based on what you track.
+
+Read: [For You](/help/discover/for-you).
 
 ### Discover movies and TV shows
 
@@ -43,7 +49,7 @@ For TV shows, you can:
 
 - Mark individual episodes watched.
 - Schedule shows for specific days of the week.
-- Use the “next episode” prompt on scheduled days to stay consistent.
+- Tick off the next episode from the homepage on scheduled days.
 
 Read: [Track TV Episodes](/help/tracking/track-tv-episodes), [Weekly TV Schedule](/help/tracking/weekly-tv-schedule), and [Mark the Next Episode Watched](/help/tracking/mark-the-next-episode-watched).
 

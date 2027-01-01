@@ -1,11 +1,11 @@
 ﻿---
 title: "Weekly TV Schedule: Plan What to Watch"
-description: Schedule TV shows on specific days and get “next episode” prompts.
+description: Schedule TV shows on specific days and tick them off from the homepage.
 order: 4
-lastUpdated: 2026-12-30
+lastUpdated: 2027-01-02
 ---
 
-The weekly schedule helps you build a consistent watch routine. Schedule a TV show on certain days, and WatchThis will surface reminders and one-click “next episode” actions on those days.
+The weekly schedule helps you build a consistent watch routine. Schedule a TV show on certain days, and on those days it appears at the top of your homepage while you’re **Watching** or **Planning** it and have an episode to watch, with a tick to mark it watched.
 
 ## Before You Start
 
@@ -40,8 +40,8 @@ Read: [Watch Status Explained](/help/tracking/watch-status-explained).
 - You can schedule multiple shows on the same day.
 - Scheduling doesn’t automatically mark anything watched; it just helps you stay on track.
 
-## Use Scheduled Prompts to Keep Up
+## Tick Off Today’s Shows
 
-On scheduled days, WatchThis can show a “Have you watched this today?” prompt and let you mark the next episode watched.
+On scheduled days, shows you’re **Watching** or **Planning** lead [For You](/help/discover/for-you) on the homepage. Paused shows keep their schedule but don’t appear.
 
 Read: [Mark the Next Episode Watched](/help/tracking/mark-the-next-episode-watched).

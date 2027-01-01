@@ -3,7 +3,7 @@ import {
 } from "@/lib/content-status/service";
 import { tmdbClient } from "@/lib/tmdb/client";
 
-import { ContentCard } from "./ContentCard";
+import { TrendingCard } from "./TrendingCard";
 
 export default async function TrendingStrip({
   items,
@@ -31,7 +31,7 @@ export default async function TrendingStrip({
           Keys drive reconciliation, so a collision makes the two cards share
           component state. */}
       {trendingContent.map((item, index) => (
-        <ContentCard
+        <TrendingCard
           key={`${item.contentType}-${item.tmdbId}`}
           content={item}
           className="card-in"

@@ -180,7 +180,27 @@ describe("POST /api/status/episodes/next", () => {
     markNextEpisodeWatched.mockResolvedValue({ episode: {}, newStatus: null });
     const response = await post('{"tmdbId":1399}');
     expect(response.status).toBe(201);
-    expect(markNextEpisodeWatched).toHaveBeenCalledWith("user-1", 1399);
+    expect(markNextEpisodeWatched).toHaveBeenCalledWith(
+      "user-1",
+      1399,
+      undefined,
+    );
+  });
+
+  it("passes on the episode the caller expects", async () => {
+    markNextEpisodeWatched.mockResolvedValue({ episode: {}, newStatus: null });
+    const expected = { seasonNumber: 6, episodeNumber: 0 };
+    await post(JSON.stringify({ tmdbId: 1399, expected }));
+    expect(markNextEpisodeWatched).toHaveBeenCalledWith(
+      "user-1",
+      1399,
+      expected,
+    );
+  });
+
+  it("rejects half an expected episode", async () => {
+    const response = await post('{"tmdbId":1399,"expected":{"seasonNumber":6}}');
+    expect(response.status).toBe(400);
   });
 
   it("rejects a non-numeric id", async () => {
@@ -195,6 +215,7 @@ describe("POST /api/status/episodes/next", () => {
     ["notFound", 404, "TV show not found"],
     ["noNextEpisode", 400, "No next episode available. You're all caught up!"],
     ["notAired", 400, "Next episode hasn't aired yet."],
+    ["differentEpisode", 409, "That's no longer the next episode"],
   ])("maps %s to %i", async (code, status, error) => {
     markNextEpisodeWatched.mockResolvedValue(code);
     const response = await post('{"tmdbId":1399}');

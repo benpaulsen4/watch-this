@@ -71,7 +71,7 @@ The episodes domain is exposed through `src/lib/episodes/service.ts`.
   - Runs the full workflow (upsert + collaborator sync + activity + show status update)
 - `batchUpdateEpisodeStatuses(userId, tmdbId, episodes[])`
   - Thin wrapper over `batchUpdateEpisodes(...)` ([episodeUtils.ts](../../src/lib/episodes/episodeUtils.ts)); it does **not** loop the single-episode workflow. See “Workflow: batchUpdateEpisodes”.
-- `markNextEpisodeWatched(userId, tmdbId)`
+- `markNextEpisodeWatched(userId, tmdbId, expected?)`
   - Computes the next episode to watch and marks it watched (with the same side-effects)
 - `deleteEpisodeStatuses(userId, tmdbId, seasonNumber?, episodeNumber?)`
   - Removes rows for a show, optionally scoped to a season or a single episode
@@ -216,11 +216,12 @@ The episodes domain is exposed via authenticated API routes (all handlers use `a
 ### POST /api/status/episodes/next
 
 - Route: [next route.ts](../../src/app/api/status/episodes/next/route.ts)
-- Body: `{ tmdbId }`
+- Body: `{ tmdbId, expected?: { seasonNumber, episodeNumber } }`. With `expected`, nothing is marked unless that is the next episode, so a page that is out of date cannot mark one the user did not see.
 - Response:
   - `201` with `{ episode, newStatus, episodeDetails }` on success
   - `404` when the TV show does not exist in TMDB
   - `400` when there is no next episode or the next episode has not aired yet
+  - `409` (`differentEpisode`) when the next episode is not the `expected` one
 
 ## “Next Episode” Semantics
 

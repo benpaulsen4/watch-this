@@ -211,6 +211,27 @@ export const listRecommendationsCache = pgTable(
   (table) => [unique().on(table.listId)],
 );
 
+export interface StoredRecommendation {
+  tmdbId: number;
+  contentType: ContentTypeEnum;
+  /** The user's own title it has most in common with. */
+  like: { tmdbId: number; contentType: ContentTypeEnum } | null;
+}
+
+/** The titles suggested to a user on the homepage, best first. */
+export const userRecommendations = pgTable("user_recommendations", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  items: jsonb("items").$type<StoredRecommendation[]>().default([]).notNull(),
+  /** How many titles it was calculated from: dropped or unloadable ones aside. */
+  sourceCount: integer("source_count").default(0).notNull(),
+  // When the calculation behind `items` started. Null until one has finished.
+  computedAt: timestamp("computed_at", { withTimezone: true }),
+  // When the latest calculation started, finished or not.
+  claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull(),
+});
+
 // User content status table
 export const userContentStatus = pgTable(
   "user_content_status",
@@ -562,6 +583,8 @@ export type NewEpisodeWatchStatus = typeof episodeWatchStatus.$inferInsert;
 
 export type ActivityFeed = typeof activityFeed.$inferSelect;
 export type NewActivityFeed = typeof activityFeed.$inferInsert;
+
+export type UserRecommendations = typeof userRecommendations.$inferSelect;
 
 export type ShowSchedule = typeof showSchedules.$inferSelect;
 export type NewShowSchedule = typeof showSchedules.$inferInsert;

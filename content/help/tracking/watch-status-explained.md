@@ -2,7 +2,7 @@
 title: "Watch Status Explained (Movies vs TV)"
 description: Learn what each watch status means and when to use it for movies and TV shows.
 order: 1
-lastUpdated: 2026-12-30
+lastUpdated: 2027-01-02
 ---
 
 Watch status is how WatchThis tracks your progress. It’s separate from lists, so you can reorganize your lists without losing your progress.
@@ -49,7 +49,7 @@ Read: [Release Calendar](/help/tracking/release-calendar).
 
 ### Completed and dropped shows can’t be scheduled
 
-Shows marked **Completed** or **Dropped** aren’t eligible for the weekly schedule. If you finish a show (or mark it dropped), it may disappear from scheduled prompts.
+Shows marked **Completed** or **Dropped** aren’t eligible for the weekly schedule. If you finish a show (or mark it dropped), its schedule is removed.
 
 Read: [Weekly TV Schedule](/help/tracking/weekly-tv-schedule) and [Why did a Show Dissapear from My Schedule](/help/faq/why-did-a-show-dissapear-from-my-schedule).
 

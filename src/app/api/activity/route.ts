@@ -7,6 +7,5 @@ import { authedRoute } from "@/lib/api/route";
 export const GET = authedRoute(
   activityApi.listActivityTimeline,
   listActivityTimelineSchemas,
-  ({ user, query }) =>
-    listActivityTimeline(user.id, user.timezone, query),
+  ({ user, query }) => listActivityTimeline(user.id, query),
 );

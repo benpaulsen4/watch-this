@@ -61,5 +61,9 @@ export const markNextEpisodeWatched = defineContract({
       message: "No next episode available. You're all caught up!",
     },
     notAired: { status: 400, message: "Next episode hasn't aired yet." },
+    differentEpisode: {
+      status: 409,
+      message: "That's no longer the next episode",
+    },
   },
 });

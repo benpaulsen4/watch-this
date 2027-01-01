@@ -1,11 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Activity as ActivityIcon } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
-import ListSettingsModal from "@/components/lists/ListSettingsModal";
 import { Button } from "@/components/ui/Button";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
 import * as activityApi from "@/lib/activity/contract";
@@ -14,7 +11,6 @@ import { refetchOnResume } from "@/lib/refetch-on-resume";
 
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { ActivityEntry } from "./ActivityEntry";
-import { UpcomingActivityCard } from "./UpcomingActivityCard";
 
 interface ActivityFeedProps {
   currentUsername: string;
@@ -35,7 +31,6 @@ export function ActivityFeed({ currentUsername }: ActivityFeedProps) {
       ? false
       : window.matchMedia("(min-width: 768px)").matches,
   );
-  const [showCreateModal, setShowCreateModal] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)");
@@ -53,7 +48,6 @@ export function ActivityFeed({ currentUsername }: ActivityFeedProps) {
     data: activitiesData,
     isLoading,
     error,
-    refetch,
   } = useQuery({
     queryKey: ["activity", "feed"],
     queryFn: ({ signal }) =>
@@ -73,7 +67,6 @@ export function ActivityFeed({ currentUsername }: ActivityFeedProps) {
       ),
     [activitiesData?.activities, mdUp],
   );
-  const upcoming = activitiesData?.upcoming ?? [];
 
   if (isLoading) {
     return (
@@ -120,6 +113,8 @@ export function ActivityFeed({ currentUsername }: ActivityFeedProps) {
     );
   }
 
+  if (activities.length === 0) return null;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between mb-6">
@@ -132,56 +127,15 @@ export function ActivityFeed({ currentUsername }: ActivityFeedProps) {
         </Button>
       </div>
 
-      {/* Upcoming Activities Section */}
-      {upcoming.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {upcoming.map((item, index) => (
-            <UpcomingActivityCard
-              key={`${item.tmdbId}-${index}`}
-              upcoming={item}
-              onEpisodeWatched={() => refetch()}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Regular Activities Section */}
-      {activities.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2">
-          {activities.map((activity) => (
-            <ActivityEntry
-              key={activity.id}
-              activity={activity}
-              currentUsername={currentUsername}
-            />
-          ))}
-        </div>
-      ) : upcoming.length === 0 ? (
-        <div className="text-center py-8">
-          <ActivityIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
-            No recent activity. Start watching content or managing your lists to
-            see activity here.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2 justify-center">
-            <Button asChild>
-              <Link href="/search">Discover Content</Link>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setShowCreateModal(true)}
-            >
-              Create List
-            </Button>
-          </div>
-          <ListSettingsModal
-            isOpen={showCreateModal}
-            onClose={() => setShowCreateModal(false)}
-            mode="create"
-            isOwner
+      <div className="grid grid-cols-1 md:grid-cols-2">
+        {activities.map((activity) => (
+          <ActivityEntry
+            key={activity.id}
+            activity={activity}
+            currentUsername={currentUsername}
           />
-        </div>
-      ) : null}
+        ))}
+      </div>
     </div>
   );
 }

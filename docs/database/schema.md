@@ -42,6 +42,7 @@ erDiagram
   lists ||--o{ activity_feed : referenced_by
 
   users ||--o{ series_finale : recaps
+  users ||--o| user_recommendations : suggested
 ```
 
 `tmdb_cache`, `tmdb_episode_runtime`, `tmdb_season_fetch`, `title_releases` and `episode_releases` are global caches with no foreign keys.
@@ -171,6 +172,17 @@ Cached recommendations for a list, stored as JSON.
   - Unique: (`list_id`)
 - Notes:
   - `items_updated_at` allows invalidation when list membership changes.
+
+### user_recommendations
+
+The titles suggested to a user on the homepage, one row per user. See [for-you.md](../domain/for-you.md#recommendations).
+
+- Columns:
+  - `user_id` (uuid, PK, FK → users.id, cascade delete)
+  - `items` (jsonb, default `[]`; best first, array of `{ tmdbId, contentType, like }`, where `like` is a title key or null)
+  - `source_count` (int, default `0`): how many titles it was made from; dropped and unloadable ones are not counted
+  - `computed_at` (timestamptz, optional): when the calculation behind `items` started; null until one has finished
+  - `claimed_at` (timestamptz, required): when the latest calculation started
 
 ### user_content_status
 

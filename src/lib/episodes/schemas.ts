@@ -64,5 +64,16 @@ export const markNextEpisodeWatchedSchemas = {
     tmdbId: z
       .int("tmdbId is required and must be a number")
       .positive("tmdbId is required and must be a number"),
+    /** Marks nothing unless this is the next episode. */
+    expected: z
+      .object({
+        seasonNumber: z
+          .int(EPISODE_NUMBERS_REQUIRED)
+          .min(0, EPISODE_NUMBERS_INVALID),
+        episodeNumber: z
+          .int(EPISODE_NUMBERS_REQUIRED)
+          .min(0, EPISODE_NUMBERS_INVALID),
+      })
+      .optional(),
   }),
 };
