@@ -46,4 +46,4 @@ Both use `recommend()`. Lists look for titles matching all of the top cast, genr
 
 ### “Like Severance”
 
-The title the user is Watching, has Paused or has Completed that shares most with the suggestion. They must share a keyword or cast member. The strip says “Recommended” when no title does, when the two have the same name, or when the named title no longer has one of those statuses.
+The title the user is Watching, has Paused or has Completed that shares most with the suggestion. They must share at least four keywords, where four cast members count as one. The strip says “Recommended” when no title shares that much, when the two have the same name, or when the named title no longer has one of those statuses.

@@ -34,6 +34,12 @@ const CLAIM_MS = 5 * MINUTE_MS;
 // and no suggestion's details are requested after the second.
 const LOAD_MS = 15 * 1000;
 const FETCH_MS = 40 * 1000;
+/**
+ * What two titles must share, genres aside, for one to be called like the
+ * other: four keywords, or some cast in place of one. Fewer is often chance,
+ * such as both being tagged "school".
+ */
+const LIKE_FLOOR = 8;
 /** Spares of each type, for when the user starts tracking some. */
 const KEEP_PER_TYPE = 12;
 
@@ -77,8 +83,7 @@ const shared = (a: number[] | null, b: number[] | null) => {
 
 /**
  * The title the user has started or finished that `candidate` has most in
- * common with. Null when they share no keyword or cast: a genre alone says
- * little.
+ * common with. Null when none has enough.
  */
 export function findLike(
   candidate: TitleTraits,
@@ -87,12 +92,12 @@ export function findLike(
   let best: { title: TrackedTitle; score: number } | null = null;
   for (const title of tracked) {
     if (title.status === WatchStatus.PLANNING) continue;
-    const keywords = shared(candidate.keywordIds, title.keywordIds);
-    const cast = shared(candidate.castIds, title.castIds);
-    if (keywords + cast === 0) continue;
+    const inCommon =
+      2 * shared(candidate.keywordIds, title.keywordIds) +
+      0.5 * shared(candidate.castIds, title.castIds);
+    if (inCommon < LIKE_FLOOR) continue;
 
-    const genres = shared(candidate.genreIds, title.genreIds);
-    const score = 3 * genres + 2 * keywords + 0.5 * cast;
+    const score = inCommon + 3 * shared(candidate.genreIds, title.genreIds);
     const wins =
       !best ||
       score > best.score ||

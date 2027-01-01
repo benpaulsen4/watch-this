@@ -71,31 +71,51 @@ describe("findLike", () => {
     tmdbId: 99,
     contentType: "movie",
     genreIds: [18, 80],
-    castIds: [1, 2],
-    keywordIds: [5, 6],
+    castIds: [1, 2, 3, 4],
+    keywordIds: [5, 6, 7, 8, 9],
   };
 
   it("picks the title with the most in common, of either type", () => {
     const like = findLike(candidate, [
-      tracked(1, { castIds: [1, 2] }),
-      tracked(2, { keywordIds: [5, 6] }),
+      tracked(1, { keywordIds: [5, 6, 7, 8], castIds: [1] }),
+      tracked(2, { keywordIds: [5, 6, 7, 8, 9] }),
     ]);
     expect(like).toEqual({ tmdbId: 2, contentType: "tv" });
   });
 
   it("breaks a tie by the most recently updated", () => {
     const like = findLike(candidate, [
-      tracked(1, { keywordIds: [5] }),
-      tracked(2, { keywordIds: [6], updatedAt: ago(1) }),
-      tracked(3, { keywordIds: [5] }),
+      tracked(1, { keywordIds: [5, 6, 7, 8] }),
+      tracked(2, { keywordIds: [6, 7, 8, 9], updatedAt: ago(1) }),
+      tracked(3, { keywordIds: [5, 6, 7, 8] }),
     ]);
     expect(like?.tmdbId).toBe(2);
   });
 
-  it("finds nothing in a genre alone, or in a title not started", () => {
+  it.each([
+    ["four keywords", { keywordIds: [5, 6, 7, 8] }, true],
+    ["three keywords", { keywordIds: [5, 6, 7] }, false],
+    ["three keywords and four cast", { keywordIds: [5, 6, 7], castIds: [1, 2, 3, 4] }, true],
+    ["three keywords and three cast", { keywordIds: [5, 6, 7], castIds: [1, 2, 3] }, false],
+    ["three keywords and every genre", { keywordIds: [5, 6, 7], genreIds: [18, 80] }, false],
+  ])("with %s in common", (_, traits, expected) => {
+    expect(findLike(candidate, [tracked(1, traits)]) !== null).toBe(expected);
+  });
+
+  it("is not put off by a title with more genres but too little else", () => {
+    const like = findLike(
+      { ...candidate, genreIds: [18, 80, 35] },
+      [
+        tracked(1, { keywordIds: [5, 6, 7], genreIds: [18, 80, 35] }),
+        tracked(2, { keywordIds: [5, 6, 7, 8] }),
+      ],
+    );
+    expect(like?.tmdbId).toBe(2);
+  });
+
+  it("leaves out a title not started", () => {
     const like = findLike(candidate, [
-      tracked(1, { genreIds: [18, 80] }),
-      tracked(2, { keywordIds: [5, 6], status: "planning" }),
+      tracked(1, { keywordIds: [5, 6, 7, 8], status: "planning" }),
     ]);
     expect(like).toBeNull();
   });

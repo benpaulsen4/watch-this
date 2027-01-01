@@ -24,7 +24,7 @@ Select the tick on the poster to mark the next episode watched. Read: [Mark the 
 
 ## How Suggestions Are Chosen
 
-WatchThis looks for titles that share genres, themes and cast with everything you track, except what you’ve **Dropped**. **Like Severance** means that, of the titles you’re **Watching**, have **Paused** or have **Completed**, Severance has the most in common with this one.
+WatchThis looks for titles that share genres, themes and cast with everything you track, except what you’ve **Dropped**. **Like Severance** means that, of the titles you’re **Watching**, have **Paused** or have **Completed**, Severance has the most in common with this one. When none of them has much in common with it, you’ll see **Recommended** instead.
 
 Anything you already track is never suggested, including titles you’ve dropped.
 

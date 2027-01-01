@@ -113,9 +113,10 @@ tracking some.
 For each recommendation, compare it with every title the user is Watching, has
 Paused or has Completed, using the same weights on shared genres, keywords and
 cast. The highest wins, and a tie goes to the most recently updated. A film can be
-like a show. The two must share a keyword or cast member: with genres alone in
-common, for a user with only Planning titles, or for a remake with the same name,
-the strip says "Recommended". It also does when the named title no longer has one
+like a show. The two must share at least four keywords, where four cast members
+count as one: fewer is often chance, such as both being tagged "school". With less
+in common, for a user with only Planning titles, or for a remake with the same
+name, the strip says "Recommended". It also does when the named title no longer has one
 of those three statuses.
 
 ### Storage

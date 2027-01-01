@@ -28,7 +28,7 @@ const suggestion: FetchedTitle = {
   popularity: "50",
   genreIds: [],
   castIds: [],
-  keywordIds: [5],
+  keywordIds: [5, 6, 7, 8],
   adult: false,
 };
 
@@ -64,7 +64,7 @@ describe("updateRecommendations", () => {
     vi.mocked(recommend).mockResolvedValue([suggestion]);
     userId = await addUser();
     await addTitle(1, "tv", "Severance");
-    await db.update(tmdbCache).set({ keywordIds: [5] });
+    await db.update(tmdbCache).set({ keywordIds: [5, 6, 7, 8] });
     await follow(userId, 1, "tv", "paused");
   });
   afterEach(() => {
@@ -118,7 +118,7 @@ describe("updateRecommendations", () => {
       });
       await follow(userId, 2, "movie", "completed");
       await addTitle(2, "movie", "Dune");
-      await db.update(tmdbCache).set({ keywordIds: [5] });
+      await db.update(tmdbCache).set({ keywordIds: [5, 6, 7, 8] });
       expect(await updateRecommendations(userId, NOW)).toBe(true);
     };
     const runtimeOf = async (tmdbId: number) =>
