@@ -32,7 +32,7 @@ export const getSeasonOrEpisodeSchemas = {
   }),
 };
 
-const PAGE_INVALID = "Page must be between 1 and 500";
+const PAGE_INVALID = `Page must be between 1 and ${TMDB_MAX_PAGE}`;
 
 const page = q
   .int({ min: 1, max: TMDB_MAX_PAGE, message: PAGE_INVALID })

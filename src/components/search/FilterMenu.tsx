@@ -66,9 +66,10 @@ export function FilterMenu<T extends string>({
             <span>{hint}</span>
             <button
               type="button"
-              disabled={selected.length === 0}
-              onClick={() => onChange([])}
-              className="rounded text-red-400 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-50"
+              // Natively disabling it would drop focus, and Escape with it.
+              aria-disabled={selected.length === 0}
+              onClick={() => selected.length > 0 && onChange([])}
+              className="rounded text-red-400 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 aria-disabled:opacity-50"
             >
               Clear
             </button>

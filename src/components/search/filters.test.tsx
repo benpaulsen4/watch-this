@@ -95,6 +95,22 @@ describe("Discover's filters", () => {
     expect(window.location.search).toBe("");
   });
 
+  it("keeps focus in the menu after Clear, so Escape closes it", async () => {
+    const user = open("/search?genre=drama");
+    await user.click(desktop().getByRole("button", { name: /^Genre/ }));
+    const clear = screen.getByRole("button", { name: "Clear" });
+    await user.click(clear);
+
+    // A browser drops focus from a natively disabled button. jsdom does not.
+    expect(clear).not.toHaveAttribute("disabled");
+    expect(clear).toHaveAttribute("aria-disabled", "true");
+    expect(clear).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
   it("turns the services switch off when none are saved", () => {
     render(
       <DesktopFilters

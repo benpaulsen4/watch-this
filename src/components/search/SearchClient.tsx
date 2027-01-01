@@ -144,7 +144,7 @@ export function SearchClient({ thisYear, children }: SearchClientProps) {
         )}
         {/* Always mounted, or screen readers miss the changes. */}
         <p role="status" className="sr-only">
-          {titles && !isPlaceholderData && `${titles.length} titles shown`}
+          {titles && !isPlaceholderData && `${titles.length} ${titles.length === 1 ? "title" : "titles"} shown`}
         </p>
 
         {titles?.length ? (
@@ -182,7 +182,7 @@ export function SearchClient({ thisYear, children }: SearchClientProps) {
               </div>
             )}
           </div>
-        ) : isPending ? (
+        ) : isPending || isPlaceholderData ? (
           <PosterGrid skeletonCount={20} />
         ) : titles ? (
           <NoTitles

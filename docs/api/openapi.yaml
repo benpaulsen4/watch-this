@@ -3595,7 +3595,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TMDBContentSearchResult"
         "400":
-          description: Invalid type or page
+          description: Invalid page
           content:
             application/json:
               schema:

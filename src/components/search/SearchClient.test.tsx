@@ -100,6 +100,31 @@ describe("SearchClient", () => {
     await waitFor(() => expect(lastQuery().type).toBeUndefined());
   });
 
+  it("empties the search box when the address loses the search", async () => {
+    open("/search?q=star");
+    const box = screen.getByRole("textbox", {
+      name: "Search movies and TV shows",
+    });
+    expect(box).toHaveValue("star");
+    act(() => {
+      window.history.replaceState(null, "", "/search");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitFor(() => expect(box).toHaveValue(""));
+  });
+
+  it("does not count services on a phone when none are saved", async () => {
+    preferences.current = { country: "AU", providers: [] };
+    open("/search?services=1");
+    await screen.findByText("Title 1");
+    expect(
+      screen.getByRole("button", { name: "Filters" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Remove My Services" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("sends the user to choose services when there are none", async () => {
     preferences.current = { country: "AU", providers: [] };
     open("/search?services=1");
@@ -167,6 +192,31 @@ describe("SearchClient", () => {
 
     await user.click(screen.getAllByText("Clear All").at(-1)!);
     expect(await screen.findByText("Title 1")).toBeInTheDocument();
+  });
+
+  it("does not keep an old empty answer while new filters load", async () => {
+    let release!: (value: unknown) => void;
+    const held = new Promise((resolve) => (release = resolve));
+    answer = (_, { genre }) => (genre ? pageOf([]) : held);
+    const user = open("/search?genre=western");
+    await screen.findByText("Nothing matches those filters");
+
+    await user.click(screen.getAllByText("Clear All").at(-1)!);
+    expect(
+      screen.queryByText("Nothing matches those filters"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/^$/);
+
+    await act(async () => release(pageOf([title(1)])));
+    expect(await screen.findByText("Title 1")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/^1 title shown$/);
+  });
+
+  it("counts the titles shown", async () => {
+    answer = () => pageOf([title(1), title(2)]);
+    open();
+    await screen.findByText("Title 2");
+    expect(screen.getByRole("status")).toHaveTextContent(/^2 titles shown$/);
   });
 
   it("offers to try again when the titles cannot be loaded", async () => {

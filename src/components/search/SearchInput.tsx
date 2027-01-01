@@ -34,6 +34,18 @@ const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
       controlledValue ?? defaultValue ?? "",
     );
     const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+    // What the parent was last told, or last told us.
+    const syncedRef = useRef(String(controlledValue ?? ""));
+
+    useEffect(() => {
+      if (controlledValue === undefined) return;
+      const next = String(controlledValue);
+      // Our own search coming back, perhaps trimmed. The box may be ahead of it.
+      if (next.trim() === syncedRef.current.trim()) return;
+      syncedRef.current = next;
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      setInternalValue(next);
+    }, [controlledValue]);
 
     // Clear timeout on unmount
     useEffect(() => {
@@ -55,12 +67,14 @@ const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
 
       // Set a new timeout
       timeoutRef.current = setTimeout(() => {
+        syncedRef.current = newValue;
         onSearch?.(newValue);
       }, debounceMs);
     };
 
     const handleClear = () => {
       setInternalValue("");
+      syncedRef.current = "";
       onClear?.();
       onSearch?.("");
 

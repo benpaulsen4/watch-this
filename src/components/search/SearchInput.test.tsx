@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -37,6 +37,55 @@ describe("SearchInput", () => {
     expect(onClear).toHaveBeenCalled();
     expect(onSearch).toHaveBeenLastCalledWith("");
     expect((input as HTMLInputElement).value).toBe("");
+  });
+
+  const box = () => screen.getByRole<HTMLInputElement>("textbox");
+  const pause = () => new Promise((r) => setTimeout(r, 40));
+
+  it("follows a value changed from outside", async () => {
+    const { rerender } = render(<SearchInput value="star" />);
+    rerender(<SearchInput value="" />);
+    expect(box().value).toBe("");
+    rerender(<SearchInput value="dune" />);
+    expect(box().value).toBe("dune");
+  });
+
+  it("keeps a trailing space when its own search comes back trimmed", async () => {
+    const onSearch = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <SearchInput value="" onSearch={onSearch} debounceMs={10} />,
+    );
+    await user.type(box(), "star ");
+    await waitFor(() => expect(onSearch).toHaveBeenCalledWith("star "));
+    rerender(<SearchInput value="star" onSearch={onSearch} debounceMs={10} />);
+    expect(box().value).toBe("star ");
+  });
+
+  it("keeps newer typing when an earlier search comes back", async () => {
+    const onSearch = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <SearchInput value="" onSearch={onSearch} debounceMs={10} />,
+    );
+    await user.type(box(), "star");
+    await waitFor(() => expect(onSearch).toHaveBeenCalledWith("star"));
+    await user.type(box(), "s");
+    rerender(<SearchInput value="star" onSearch={onSearch} debounceMs={10} />);
+    expect(box().value).toBe("stars");
+  });
+
+  it("drops a waiting search when the value changes from outside", async () => {
+    const onSearch = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <SearchInput value="star" onSearch={onSearch} debounceMs={20} />,
+    );
+    await user.type(box(), "s");
+    rerender(<SearchInput value="" onSearch={onSearch} debounceMs={20} />);
+    await pause();
+    expect(box().value).toBe("");
+    expect(onSearch).not.toHaveBeenCalled();
   });
 
   it("shows loading indicator when loading is true", () => {
