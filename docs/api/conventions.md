@@ -187,7 +187,7 @@ onError: (err) => {
 
 ### Page-based (`page`)
 
-TMDB-backed endpoints accept a `page` query param, validated with `q.int({ min: 1, max: 1000 })`, and return `page`, `totalPages` and `totalResults` from upstream. Example: [tmdb/search](../../src/lib/tmdb/schemas.ts).
+TMDB-backed endpoints accept a `page` query param, validated with `q.int({ min: 1, max: TMDB_MAX_PAGE })`, and return `page`, `totalPages` and `totalResults` from upstream. Example: [tmdb/search](../../src/lib/tmdb/schemas.ts).
 
 ### Cursor-based (`cursor` + `limit`)
 

@@ -9,6 +9,7 @@ import { DesktopFilters } from "./DesktopFilters";
 import { PhoneFilters } from "./PhoneFilters";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/search",
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 

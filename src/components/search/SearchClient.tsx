@@ -6,6 +6,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { TrendingUp } from "lucide-react";
+import { useRef } from "react";
 
 import { SearchInput } from "@/components/search/SearchInput";
 import { Button } from "@/components/ui/Button";
@@ -13,8 +14,8 @@ import { useDiscoverFilters } from "@/hooks/useDiscoverFilters";
 import { api } from "@/lib/api/client";
 import type { TMDBContent } from "@/lib/content-status/types";
 import {
-  countFilters,
   filterParams,
+  isFiltered,
   NO_FILTERS,
   withType,
 } from "@/lib/discover/filters";
@@ -27,6 +28,7 @@ import { TypeFilter } from "../content/TypeFilter";
 import { useStreamingPreferences } from "../providers/AuthProvider";
 import { PageHeading } from "../shell/PageHeading";
 import { DesktopFilters } from "./DesktopFilters";
+import { describeResults } from "./options";
 import { PhoneFilters } from "./PhoneFilters";
 
 const titleKey = ({ contentType, tmdbId }: TMDBContent) =>
@@ -85,6 +87,9 @@ export function SearchClient({ thisYear, children }: SearchClientProps) {
         { query: { q: search, type: filters.type } },
         { signal },
       ),
+    // The same search with another type: dim these until it arrives.
+    placeholderData: (previous, query) =>
+      query?.queryKey[2]?.search === search ? previous : undefined,
   });
 
   const { isPending, isPlaceholderData, refetch } = search ? found : discovered;
@@ -92,8 +97,11 @@ export function SearchClient({ thisYear, children }: SearchClientProps) {
     ? found.data?.results
     : discovered.data &&
       withoutRepeats(discovered.data.pages.flatMap(({ results }) => results));
-  const isFiltered = type !== undefined || countFilters(filters) > 0;
-  const showsTrending = !search && !isFiltered && filters.sort === "popular";
+  const filtered = isFiltered(filters);
+  const showsTrending = !search && !filtered && filters.sort === "popular";
+  const resultsRef = useRef<HTMLElement>(null);
+  // For buttons that remove themselves, and would take the focus with them.
+  const focusResults = () => resultsRef.current?.focus();
 
   const controls = {
     filters,
@@ -136,7 +144,7 @@ export function SearchClient({ thisYear, children }: SearchClientProps) {
         )}
       </div>
 
-      <section>
+      <section ref={resultsRef} tabIndex={-1} className="outline-none">
         {search && (
           <h2 className="mb-6 text-xl font-semibold text-gray-100">
             Search Results for “{search}”
@@ -144,7 +152,9 @@ export function SearchClient({ thisYear, children }: SearchClientProps) {
         )}
         {/* Always mounted, or screen readers miss the changes. */}
         <p role="status" className="sr-only">
-          {titles && !isPlaceholderData && `${titles.length} ${titles.length === 1 ? "title" : "titles"} shown`}
+          {titles &&
+            !isPlaceholderData &&
+            `${titles.length} ${titles.length === 1 ? "title" : "titles"} shown: ${describeResults(filters, search)}`}
         </p>
 
         {titles?.length ? (
@@ -188,15 +198,26 @@ export function SearchClient({ thisYear, children }: SearchClientProps) {
           <NoTitles
             search={search}
             onClear={
-              isFiltered
-                ? () => setFilters({ ...NO_FILTERS, sort: filters.sort })
+              filtered
+                ? () => {
+                    setFilters({ ...NO_FILTERS, sort: filters.sort });
+                    focusResults();
+                  }
                 : undefined
             }
           />
         ) : (
           <div className="py-12 text-center">
-            <p className="mb-4 text-gray-300">Couldn&apos;t load titles</p>
-            <Button variant="outline" onClick={() => void refetch()}>
+            <p role="alert" className="mb-4 text-gray-300">
+              Couldn&apos;t load titles
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void refetch();
+                focusResults();
+              }}
+            >
               Try Again
             </Button>
           </div>

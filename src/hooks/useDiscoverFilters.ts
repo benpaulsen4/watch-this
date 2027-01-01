@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useSyncExternalStore } from "react";
 
 import {
@@ -41,13 +41,18 @@ const setSearch = (search: string) =>
 /**
  * Discover's filters and search, kept in the address. They are read from it
  * directly because `useSearchParams` can lag behind a second quick change. It is
- * still used for the server's render, and to follow links to this page.
+ * still used for the server's render, and once the address has moved to another
+ * page, which Back does before this one is gone.
  */
 export function useDiscoverFilters() {
   const params = useSearchParams();
+  const pathname = usePathname();
   const address = useSyncExternalStore(
     subscribe,
-    () => window.location.search.replace(/^\?/, ""),
+    () =>
+      window.location.pathname === pathname
+        ? window.location.search.replace(/^\?/, "")
+        : params.toString(),
     () => params.toString(),
   );
 

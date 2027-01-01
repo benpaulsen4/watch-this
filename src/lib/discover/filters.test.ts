@@ -49,9 +49,15 @@ describe("filters in the address", () => {
     "genre=18&genre=&released=soon",
     "released=199s",
     "released=1850",
-    "type=tv&genre=horror",
   ])("ignores what it does not know in %s", (bad) => {
-    expect({ ...read(bad), type: "all" }).toEqual(NO_FILTERS);
+    expect(read(bad)).toEqual(NO_FILTERS);
+  });
+
+  it("ignores a genre the type lacks", () => {
+    expect(read("type=tv&genre=horror")).toEqual({
+      ...NO_FILTERS,
+      type: "tv",
+    });
   });
 
   it("ignores a repeated genre", () => {

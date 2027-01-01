@@ -1,10 +1,20 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SearchInput } from "./SearchInput";
 
+const box = () => screen.getByRole<HTMLInputElement>("textbox");
+// With fake timers, one change event stands in for the typing.
+const type = (value: string) =>
+  fireEvent.change(box(), { target: { value } });
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
 describe("SearchInput", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders with placeholder and no clear button initially", () => {
     render(<SearchInput />);
     expect(
@@ -13,13 +23,14 @@ describe("SearchInput", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("debounces onSearch and shows clear button when typing", async () => {
+  it("debounces onSearch and shows clear button when typing", () => {
+    vi.useFakeTimers();
     const onSearch = vi.fn();
-    const user = userEvent.setup({ delay: 0 });
     render(<SearchInput onSearch={onSearch} debounceMs={10} />);
-    const input = screen.getByPlaceholderText(/Search movies and TV shows/i);
-    await user.type(input, "Star");
-    await new Promise((r) => setTimeout(r, 15));
+    type("Star");
+    wait(9);
+    expect(onSearch).not.toHaveBeenCalled();
+    wait(1);
     expect(onSearch).toHaveBeenCalledWith("Star");
     expect(screen.getByRole("button")).toBeInTheDocument();
   });
@@ -39,9 +50,6 @@ describe("SearchInput", () => {
     expect((input as HTMLInputElement).value).toBe("");
   });
 
-  const box = () => screen.getByRole<HTMLInputElement>("textbox");
-  const pause = () => new Promise((r) => setTimeout(r, 40));
-
   it("follows a value changed from outside", async () => {
     const { rerender } = render(<SearchInput value="star" />);
     rerender(<SearchInput value="" />);
@@ -50,40 +58,41 @@ describe("SearchInput", () => {
     expect(box().value).toBe("dune");
   });
 
-  it("keeps a trailing space when its own search comes back trimmed", async () => {
+  it("keeps a trailing space when its own search comes back trimmed", () => {
+    vi.useFakeTimers();
     const onSearch = vi.fn();
-    const user = userEvent.setup();
     const { rerender } = render(
       <SearchInput value="" onSearch={onSearch} debounceMs={10} />,
     );
-    await user.type(box(), "star ");
-    await waitFor(() => expect(onSearch).toHaveBeenCalledWith("star "));
+    type("star ");
+    wait(10);
+    expect(onSearch).toHaveBeenCalledWith("star ");
     rerender(<SearchInput value="star" onSearch={onSearch} debounceMs={10} />);
     expect(box().value).toBe("star ");
   });
 
-  it("keeps newer typing when an earlier search comes back", async () => {
+  it("keeps newer typing when an earlier search comes back", () => {
+    vi.useFakeTimers();
     const onSearch = vi.fn();
-    const user = userEvent.setup();
     const { rerender } = render(
       <SearchInput value="" onSearch={onSearch} debounceMs={10} />,
     );
-    await user.type(box(), "star");
-    await waitFor(() => expect(onSearch).toHaveBeenCalledWith("star"));
-    await user.type(box(), "s");
+    type("star");
+    wait(10);
+    type("stars");
     rerender(<SearchInput value="star" onSearch={onSearch} debounceMs={10} />);
     expect(box().value).toBe("stars");
   });
 
-  it("drops a waiting search when the value changes from outside", async () => {
+  it("drops a waiting search when the value changes from outside", () => {
+    vi.useFakeTimers();
     const onSearch = vi.fn();
-    const user = userEvent.setup();
     const { rerender } = render(
       <SearchInput value="star" onSearch={onSearch} debounceMs={20} />,
     );
-    await user.type(box(), "s");
+    type("stars");
     rerender(<SearchInput value="" onSearch={onSearch} debounceMs={20} />);
-    await pause();
+    wait(20);
     expect(box().value).toBe("");
     expect(onSearch).not.toHaveBeenCalled();
   });

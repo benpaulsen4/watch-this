@@ -8,7 +8,7 @@ import {
 
 export type TypeFilterValue = "all" | "tv" | "movie";
 
-const OPTIONS: { value: TypeFilterValue; label: string }[] = [
+export const TYPE_OPTIONS: { value: TypeFilterValue; label: string }[] = [
   { value: "all", label: "All" },
   { value: "tv", label: "Shows" },
   { value: "movie", label: "Movies" },
@@ -32,7 +32,7 @@ export function TypeFilter({ value, onChange }: TypeFilterProps) {
       }}
       className="flex w-full rounded-lg border border-gray-600 bg-gray-800 p-1 sm:w-auto"
     >
-      {OPTIONS.map(({ value: id, label }) => (
+      {TYPE_OPTIONS.map(({ value: id, label }) => (
         <ToggleButton
           key={id}
           id={id}

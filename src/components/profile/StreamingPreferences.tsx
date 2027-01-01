@@ -161,6 +161,8 @@ export function StreamingPreferences() {
       await api(streamingApi.updateStreamingPreferences, { body: payload });
     },
     onSuccess: async () => {
+      // Discover's titles may be from the old services.
+      queryClient.removeQueries({ queryKey: ["tmdb", "discover"] });
       // Sync auth context (server data)
       await refreshStreamingPreferences();
       // Optionally invalidate any streaming-related queries

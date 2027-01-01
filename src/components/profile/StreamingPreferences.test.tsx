@@ -274,6 +274,7 @@ describe("StreamingPreferences", () => {
     ];
     const fetchSpy = installFetchMock({ providers });
     const qc = createTestQueryClient();
+    const removeSpy = vi.spyOn(qc, "removeQueries");
     const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
 
     renderWithProviders(qc);
@@ -324,6 +325,11 @@ describe("StreamingPreferences", () => {
     // refreshStreamingPreferences called
     await waitFor(() => {
       expect(refreshSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Discover's titles came from the old services
+    expect(removeSpy).toHaveBeenCalledWith({
+      queryKey: ["tmdb", "discover"],
     });
 
     // Invalidate queries on success

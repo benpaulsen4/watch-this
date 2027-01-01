@@ -49,7 +49,7 @@ describe("discover", () => {
       found([film(1, "2020-01-01", 7, 50), film(2, "2024-01-01", 9, 10)], 3),
     );
     vi.mocked(tmdbClient.discoverTVShows).mockResolvedValue(
-      found([show(3, "2022-01-01", 8, 30)], 900),
+      found([show(3, "2022-01-01", 6, 30)], 900),
     );
   });
   afterEach(() => {
@@ -58,7 +58,7 @@ describe("discover", () => {
 
   it.each([
     ["popular", [1, 3, 2]],
-    ["rated", [2, 3, 1]],
+    ["rated", [2, 1, 3]],
     ["newest", [2, 3, 1]],
   ] as const)("merges both types by %s", async (sort, ids) => {
     const { results } = await ask({ sort });

@@ -19,8 +19,16 @@ vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<object>()),
   api: vi.fn(),
 }));
+// As Next does, keeps this page's parameters once the address has moved on.
+let nextParams = "";
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(window.location.search),
+  usePathname: () => "/search",
+  useSearchParams: () => {
+    if (window.location.pathname === "/search") {
+      nextParams = window.location.search;
+    }
+    return new URLSearchParams(nextParams);
+  },
 }));
 vi.mock("../providers/AuthProvider", () => ({
   useStreamingPreferences: () => ({ streamingPreferences: preferences.current }),
@@ -59,6 +67,13 @@ function open(address = "/search") {
 }
 
 const lastQuery = () => (vi.mocked(api).mock.lastCall![1] as any).query;
+const goTo = (address: string) =>
+  act(() => {
+    window.history.replaceState(null, "", address);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+const status = () => screen.getByRole("status");
+const resultsSection = () => document.querySelector("section")!;
 // The phone layout is in the page too, and CSS shows one.
 const desktop = () =>
   within(document.querySelector<HTMLElement>(".hidden.md\\:block")!);
@@ -98,6 +113,23 @@ describe("SearchClient", () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
     await waitFor(() => expect(lastQuery().type).toBeUndefined());
+  });
+
+  it("stays as it was while Back leaves the page", async () => {
+    open("/search?genre=western");
+    await screen.findByText("Title 1");
+    const requests = vi.mocked(api).mock.calls.length;
+
+    goTo("/lists");
+
+    expect(screen.queryByText("Trending title")).not.toBeInTheDocument();
+    expect(api).toHaveBeenCalledTimes(requests);
+  });
+
+  it("follows a link to the page from elsewhere", async () => {
+    window.history.replaceState(null, "", "/search?type=tv");
+    open("/search?type=movie");
+    await waitFor(() => expect(lastQuery().type).toBe("movie"));
   });
 
   it("empties the search box when the address loses the search", async () => {
@@ -209,14 +241,79 @@ describe("SearchClient", () => {
 
     await act(async () => release(pageOf([title(1)])));
     expect(await screen.findByText("Title 1")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(/^1 title shown$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^1 title shown: Popular$/);
   });
 
   it("counts the titles shown", async () => {
     answer = () => pageOf([title(1), title(2)]);
     open();
     await screen.findByText("Title 2");
-    expect(screen.getByRole("status")).toHaveTextContent(/^2 titles shown$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^2 titles shown: Popular$/);
+  });
+
+  it("names what the results are for", async () => {
+    const user = open("/search?genre=mystery&services=1&sort=rated&type=movie");
+    await screen.findByText("Title 1");
+    expect(status()).toHaveTextContent(
+      /^1 title shown: Movies, Mystery, My Services, Top Rated$/,
+    );
+
+    goTo("/search?released=older");
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(/^1 title shown: Older, Popular$/),
+    );
+    await user.click(desktop().getByRole("radio", { name: "Shows" }));
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(
+        /^1 title shown: Shows, Older, Popular$/,
+      ),
+    );
+  });
+
+  it("names the search and type the results are for", async () => {
+    open("/search?q=star&genre=drama");
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(/^1 title shown: “star”, All$/),
+    );
+  });
+
+  it("dims the titles while a new type loads, but not a new search", async () => {
+    answer = (_, { q, type }) =>
+      q === "star" && type === "all"
+        ? pageOf([title(5, "Star Movie")])
+        : new Promise(() => {});
+    const user = open("/search?q=star");
+    await screen.findByText("Star Movie");
+
+    await user.click(screen.getByRole("radio", { name: "Movies" }));
+    expect(screen.getByText("Star Movie").closest(".opacity-50")).not.toBeNull();
+    expect(status()).toHaveTextContent(/^$/);
+
+    goTo("/search?q=dune&type=movie");
+    expect(screen.queryByText("Star Movie")).not.toBeInTheDocument();
+  });
+
+  it("keeps focus at the results after the empty state's Clear All", async () => {
+    answer = (_, { genre }) => pageOf(genre ? [] : [title(1)]);
+    const user = open("/search?genre=western");
+    await screen.findByText("Nothing matches those filters");
+
+    await user.click(screen.getAllByText("Clear All").at(-1)!);
+    expect(resultsSection()).toHaveFocus();
+  });
+
+  it("keeps focus at the results after Try Again, and announces the failure", async () => {
+    answer = () => {
+      throw new Error("503");
+    };
+    const user = open();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't load titles",
+    );
+
+    answer = () => pageOf([title(1)]);
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(resultsSection()).toHaveFocus();
   });
 
   it("offers to try again when the titles cannot be loaded", async () => {

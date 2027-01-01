@@ -31,7 +31,7 @@ const decadeOf = (year: number) => year - (year % 10);
 export const isReleased = (value: string) =>
   /^((19|20)\d\d|(19|20)\d0s|older)$/.test(value);
 
-/** This year, last year, five decades, then everything before them. */
+/** This year, last year, the latest decades, then everything before them. */
 export function releasedOptions(thisYear: number): string[] {
   const decade = decadeOf(thisYear);
   return [
@@ -78,6 +78,10 @@ export const countFilters = ({
   released,
   services,
 }: DiscoverFilters) => genres.length + (released ? 1 : 0) + (services ? 1 : 0);
+
+/** Whether anything narrows the results. Sorting does not. */
+export const isFiltered = (filters: DiscoverFilters) =>
+  filters.type !== "all" || countFilters(filters) > 0;
 
 /** Anything unknown is ignored. */
 export function readFilters(params: URLSearchParams): DiscoverFilters {

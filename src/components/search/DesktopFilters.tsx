@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { TypeFilter } from "@/components/content/TypeFilter";
 import { Button } from "@/components/ui/Button";
 import {
-  countFilters,
+  isFiltered,
   NO_FILTERS,
   releasedLabel,
   withType,
@@ -29,7 +29,6 @@ export function DesktopFilters({
   services,
 }: FilterControlsProps) {
   const genreRef = useRef<HTMLButtonElement>(null);
-  const isFiltered = filters.type !== "all" || countFilters(filters) > 0;
   return (
     <div className="flex flex-wrap items-center gap-3">
       <TypeFilter
@@ -60,7 +59,7 @@ export function DesktopFilters({
         isSelected={filters.services}
         onChange={(isOn) => onChange({ ...filters, services: isOn })}
       />
-      {isFiltered && (
+      {isFiltered(filters) && (
         <Button
           variant="ghost"
           onClick={() => {
