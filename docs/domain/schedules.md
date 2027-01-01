@@ -149,11 +149,11 @@ Schedules feed the “upcoming” section of the activity feed. The activity ser
 
 - Computes “today” based on the user’s configured timezone (not the server timezone)
 - Selects the user’s scheduled shows for the computed day-of-week, inner-joined to `user_content_status` for `contentType="tv"`
-- Filters out any show whose `nextEpisodeDate` is still in the future in that timezone — a show the user is caught up on stays out of “upcoming” until its next episode actually airs
+- Filters out any show the user is caught up on — every aired episode ticked and the next one dated after today — until that episode airs
 - Filters out any show where the user has already watched an episode “today” in that timezone
 - Hydrates show details from the TMDB cache and returns `UpcomingActivity[]`
 
-See [activity.md](./activity.md) for the exact filter order and why the `nextEpisodeDate` check exists.
+See [activity.md](./activity.md) for the exact filter order.
 
 In the UI, upcoming suggestions render as cards at the top of the activity feed and typically offer a one-click action to mark the “next episode” watched.
 

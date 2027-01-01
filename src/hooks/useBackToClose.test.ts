@@ -1,7 +1,8 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useBackToClose } from "./useBackToClose";
+import { afterBackToClose, useBackToClose } from "./useBackToClose";
 
 describe("useBackToClose", () => {
   afterEach(() => {
@@ -34,7 +35,27 @@ describe("useBackToClose", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
-  it("removes its entry once when closed from the UI", () => {
+  it("stays open when Strict Mode runs its effects twice", async () => {
+    window.history.replaceState({}, "");
+    const before = window.history.length;
+    const back = vi.spyOn(window.history, "back");
+    const onClose = vi.fn();
+    const { rerender } = renderHook(
+      ({ open }) => useBackToClose(open, onClose),
+      { initialProps: { open: true }, wrapper: StrictMode },
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(back).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(window.history.length).toBe(before + 1);
+
+    rerender({ open: false });
+    await waitFor(() => expect(window.history.state?.wtModal).toBeUndefined());
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes its entry once when closed from the UI", async () => {
     const back = vi.spyOn(window.history, "back");
     const onClose = vi.fn();
     const { rerender } = renderHook(
@@ -44,11 +65,11 @@ describe("useBackToClose", () => {
 
     rerender({ open: false });
 
-    expect(back).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("does not go back when another entry was pushed after it", () => {
+  it("does not go back when another entry was pushed after it", async () => {
     const back = vi.spyOn(window.history, "back");
     const { rerender } = renderHook(
       ({ open }) => useBackToClose(open, vi.fn()),
@@ -58,6 +79,7 @@ describe("useBackToClose", () => {
     window.history.pushState({ navigatedAway: true }, "");
     rerender({ open: false });
 
+    await Promise.resolve();
     expect(back).not.toHaveBeenCalled();
   });
 
@@ -89,5 +111,41 @@ describe("useBackToClose", () => {
     await waitFor(() =>
       expect(window.history.state?.wtModal).toEqual(expect.any(String)),
     );
+  });
+});
+
+describe("afterBackToClose", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.history.replaceState({}, "");
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState({}, "");
+  });
+
+  it("waits for the modal's history entry to go", () => {
+    window.history.replaceState({ wtModal: "open" }, "");
+    const callback = vi.fn();
+    afterBackToClose(callback);
+
+    vi.advanceTimersByTime(100);
+    expect(callback).not.toHaveBeenCalled();
+    window.history.replaceState({}, "");
+    vi.advanceTimersByTime(20);
+    expect(callback).toHaveBeenCalledOnce();
+  });
+
+  it("gives up on a marker left behind by a reload", () => {
+    window.history.replaceState({ wtModal: "stale" }, "");
+    const callback = vi.fn();
+    afterBackToClose(callback);
+
+    vi.advanceTimersByTime(450);
+    expect(callback).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    expect(callback).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(500);
+    expect(callback).toHaveBeenCalledOnce();
   });
 });

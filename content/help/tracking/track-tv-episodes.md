@@ -2,7 +2,7 @@
 title: "Track TV Episodes: Mark Watched/Unwatched"
 description: Track your progress episode-by-episode, including “mark all” and season resets.
 order: 2
-lastUpdated: 2026-02-04
+lastUpdated: 2026-12-30
 ---
 
 For TV shows, WatchThis lets you mark individual episodes watched or unwatched so your progress is always accurate.
@@ -19,7 +19,7 @@ For TV shows, WatchThis lets you mark individual episodes watched or unwatched s
 
 Notes:
 
-- Episodes that haven’t aired yet are disabled.
+- Episodes that haven’t aired yet, or have no air date, are disabled.
 - When available, WatchThis shows the episode’s air date and the date you marked it watched.
 
 ## Mark a Whole Season

@@ -111,6 +111,8 @@ Most endpoints require the `session` cookie (httpOnly). `authedRoute` uses `with
 
 Admin endpoints authenticate with a shared secret in the `x-admin-secret` header, compared to `process.env.ADMIN_API_SECRET`. See [admin/device-claim/route.ts](../../src/app/api/admin/device-claim/route.ts).
 
+The daily release job authenticates with `CRON_SECRET` as a bearer token, compared to `process.env.CRON_SECRET`. See [cron/releases/route.ts](../../src/app/api/cron/releases/route.ts).
+
 ## Responses
 
 ### Success

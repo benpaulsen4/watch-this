@@ -26,11 +26,6 @@ import { tmdbClient } from "@/lib/tmdb/client";
 
 import { syncStatusToCollaborators } from "../activity/activityUtils";
 
-type TVShowProgressState = {
-  nextEpisodeDate: Date | null;
-  shouldMarkCompleted: boolean;
-};
-
 export type EpisodeSelection = {
   seasonNumber: number;
   episodeNumber: number;
@@ -116,22 +111,16 @@ function parseNextEpisodeDate(
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function areDatesEqual(
-  left: Date | null | undefined,
-  right: Date | null | undefined,
-): boolean {
-  if (!left && !right) return true;
-  if (!left || !right) return false;
-
-  return left.getTime() === right.getTime();
-}
-
-async function getTVShowProgressState(
+/**
+ * True when the user has watched everything that has aired and nothing more is
+ * due within a month. `reopenReturnedShows` brings the show back when it is.
+ */
+async function isShowComplete(
   userId: string,
   tmdbId: number,
   timeZone: string,
   preloadedShowDetails?: TMDBTVShowDetails,
-): Promise<TVShowProgressState> {
+): Promise<boolean> {
   const showDetails =
     preloadedShowDetails ?? (await tmdbClient.getTVShowDetails(tmdbId));
   const nextEpisodeDate = parseNextEpisodeDate(
@@ -139,12 +128,7 @@ async function getTVShowProgressState(
   );
   const lastEpisodeToAir = showDetails.last_episode_to_air;
 
-  if (!lastEpisodeToAir) {
-    return {
-      nextEpisodeDate,
-      shouldMarkCompleted: nextEpisodeDate === null,
-    };
-  }
+  if (!lastEpisodeToAir) return nextEpisodeDate === null;
 
   const watchedEpisodes = await db
     .select({
@@ -221,27 +205,12 @@ async function getTVShowProgressState(
   const allAvailableEpisodesWatched =
     airedEpisodeCount > 0 && unwatchedAiredEpisodeCount === 0;
 
-  if (!allAvailableEpisodesWatched) {
-    return {
-      nextEpisodeDate: null,
-      shouldMarkCompleted: false,
-    };
-  }
-
-  if (!nextEpisodeDate) {
-    return {
-      nextEpisodeDate: null,
-      shouldMarkCompleted: true,
-    };
-  }
+  if (!allAvailableEpisodesWatched) return false;
+  if (!nextEpisodeDate) return true;
 
   const inOneMonth = new Date();
   inOneMonth.setMonth(inOneMonth.getMonth() + 1);
-
-  return {
-    nextEpisodeDate,
-    shouldMarkCompleted: nextEpisodeDate > inOneMonth,
-  };
+  return nextEpisodeDate > inOneMonth;
 }
 
 /**
@@ -569,9 +538,9 @@ export async function updateTVShowStatus(
   let newStatus: WatchStatusEnum | null = null;
   // Best-effort: the episode rows are already saved, so a TMDB failure must
   // not fail the request.
-  let progressState: TVShowProgressState;
+  let shouldMarkCompleted: boolean;
   try {
-    progressState = await getTVShowProgressState(
+    shouldMarkCompleted = await isShowComplete(
       userId,
       tmdbId,
       timeZone,
@@ -584,10 +553,9 @@ export async function updateTVShowStatus(
     );
     if (contentStatus.length > 0) return null;
     // A new show being marked watched: `watching` is always a safe guess.
-    progressState = { nextEpisodeDate: null, shouldMarkCompleted: false };
+    shouldMarkCompleted = false;
   }
   const existingStatus = contentStatus[0] ?? null;
-  const shouldMarkCompleted = progressState.shouldMarkCompleted;
 
   // Branching on `existingStatus` rather than `contentStatus.length` keeps the
   // two in step for the compiler as well as the reader: `contentStatus[0] ?? null`
@@ -599,7 +567,6 @@ export async function updateTVShowStatus(
       tmdbId,
       contentType: ContentType.TV,
       status: shouldMarkCompleted ? WatchStatus.COMPLETED : WatchStatus.WATCHING,
-      nextEpisodeDate: progressState.nextEpisodeDate,
     });
     newStatus = shouldMarkCompleted
       ? WatchStatus.COMPLETED
@@ -611,7 +578,6 @@ export async function updateTVShowStatus(
         .set({
           status: WatchStatus.COMPLETED,
           updatedAt: new Date(),
-          nextEpisodeDate: progressState.nextEpisodeDate,
         })
         .where(
           and(
@@ -621,21 +587,6 @@ export async function updateTVShowStatus(
           ),
         );
       newStatus = WatchStatus.COMPLETED;
-    } else if (
-      !areDatesEqual(existingStatus.nextEpisodeDate, progressState.nextEpisodeDate)
-    ) {
-      await db
-        .update(userContentStatus)
-        .set({
-          nextEpisodeDate: progressState.nextEpisodeDate,
-        })
-        .where(
-          and(
-            eq(userContentStatus.userId, userId),
-            eq(userContentStatus.tmdbId, tmdbId),
-            eq(userContentStatus.contentType, ContentType.TV),
-          ),
-        );
     }
 
     // TODO(FOLLOW-UP): LOGIC-06 — completing a show hard-deletes its
@@ -671,23 +622,11 @@ export async function updateTVShowStatus(
     const needsWatchingStatus =
       existingStatus.status !== WatchStatus.WATCHING &&
       (watched || existingStatus.status === WatchStatus.COMPLETED);
-    const needsNextEpisodeDateUpdate = !areDatesEqual(
-      existingStatus.nextEpisodeDate,
-      progressState.nextEpisodeDate,
-    );
 
-    if (needsWatchingStatus || needsNextEpisodeDateUpdate) {
+    if (needsWatchingStatus) {
       await db
         .update(userContentStatus)
-        .set({
-          ...(needsWatchingStatus
-            ? {
-                status: WatchStatus.WATCHING,
-                updatedAt: new Date(),
-              }
-            : {}),
-          nextEpisodeDate: progressState.nextEpisodeDate,
-        })
+        .set({ status: WatchStatus.WATCHING, updatedAt: new Date() })
         .where(
           and(
             eq(userContentStatus.userId, userId),
@@ -695,9 +634,6 @@ export async function updateTVShowStatus(
             eq(userContentStatus.contentType, ContentType.TV),
           ),
         );
-    }
-
-    if (needsWatchingStatus) {
       newStatus = WatchStatus.WATCHING;
     }
   }

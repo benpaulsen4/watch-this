@@ -53,6 +53,7 @@ vi.mock("../db", () => {
   const showSchedules = {} as any;
   const userContentStatus = {} as any;
   const episodeWatchStatus = {} as any;
+  const episodeReleases = {} as any;
   const activityFeed = {} as any;
   const ContentType = { TV: "tv" } as any;
 
@@ -63,6 +64,7 @@ vi.mock("../db", () => {
     listCollaborators,
     showSchedules,
     userContentStatus,
+    episodeReleases,
     episodeWatchStatus,
     activityFeed,
     ContentType,
@@ -243,14 +245,16 @@ describe("activity service", () => {
 
   it("builds upcoming list and skips shows already watched today", async () => {
     const upcomingRows = [
-      { tmdbId: 300, scheduleId: "s1", status: "watching", nextEpisodeDate: null },
-      { tmdbId: 400, scheduleId: "s2", status: "planning", nextEpisodeDate: null },
+      { tmdbId: 300, scheduleId: "s1", status: "watching" },
+      { tmdbId: 400, scheduleId: "s2", status: "planning" },
     ];
     (db as any).__setMockResults([
       // activities
       [],
       // upcoming rows
       upcomingRows,
+      // stored episodes: none known for either show
+      [],
       // watchedToday rows -> skip tmdbId 300
       [{ tmdbId: 300 }],
     ]);
@@ -268,17 +272,13 @@ describe("activity service", () => {
     expect(getCachedContent as any).not.toHaveBeenCalled();
   });
 
-  it("skips upcoming suggestions when the next episode is known but not aired yet", async () => {
-    const futureDate = new Date("2999-01-01T00:00:00Z");
+  it("hides a scheduled show once the user is caught up with it", async () => {
     (db as any).__setMockResults([
       [],
+      [{ tmdbId: 500, scheduleId: "s3", status: "watching" }],
       [
-        {
-          tmdbId: 500,
-          scheduleId: "s3",
-          status: "watching",
-          nextEpisodeDate: futureDate,
-        },
+        { tmdbId: 500, airDate: "2020-01-01", watched: true },
+        { tmdbId: 500, airDate: "2999-01-01", watched: null },
       ],
     ]);
 
@@ -289,20 +289,14 @@ describe("activity service", () => {
     expect(getCachedContent as any).not.toHaveBeenCalled();
   });
 
-  it("treats next episode dates using the user's local calendar day", async () => {
+  it("shows a scheduled show on the day its episode airs where the user is", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2025-01-01T12:00:00Z"));
+    vi.setSystemTime(new Date("2025-01-02T12:00:00Z"));
 
     (db as any).__setMockResults([
       [],
-      [
-        {
-          tmdbId: 600,
-          scheduleId: "s4",
-          status: "watching",
-          nextEpisodeDate: new Date("2025-01-02T00:00:00Z"),
-        },
-      ],
+      [{ tmdbId: 600, scheduleId: "s4", status: "watching" }],
+      [{ tmdbId: 600, airDate: "2025-01-02", watched: null }],
       [],
     ]);
 
@@ -311,9 +305,7 @@ describe("activity service", () => {
     });
 
     if (typeof res === "string") throw new Error("unexpected error");
-    expect(res.upcoming).toHaveLength(1);
-    expect(res.upcoming[0]!.tmdbId).toBe(600);
-    expect(getAllCachedContent as any).toHaveBeenCalledTimes(1);
+    expect(res.upcoming.map((show) => show.tmdbId)).toEqual([600]);
   });
 
   // LOGIC-12

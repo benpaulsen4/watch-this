@@ -82,6 +82,24 @@ describe("EpisodeTracker", () => {
     vi.restoreAllMocks();
   });
 
+  it("treats an episode with no date as not aired", async () => {
+    seasonsData.season.episodes[1].air_date = null;
+    renderWithQuery(
+      <EpisodeTracker
+        tvShowId={tvShowId}
+        tvShowDetails={{ number_of_seasons: 1 } as TMDBTVShowDetails}
+      />,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Season 1/i }),
+    );
+
+    const [, undated] = document.querySelectorAll(
+      "button.w-6.h-6.rounded-full",
+    );
+    expect(undated).toBeDisabled();
+  });
+
   it("loads seasons, expands, and toggles an episode", async () => {
     const details: TMDBTVShowDetails = {
       id: tvShowId,
@@ -128,6 +146,122 @@ describe("EpisodeTracker", () => {
     // Future episode should be disabled
     const futureToggle = toggles[1];
     expect(futureToggle).toBeDisabled();
+  });
+
+  it("marks the calendar stale once an episode tick is saved", async () => {
+    const client = setupQueryClient();
+    client.setQueryData(["calendar"], {});
+    renderWithQuery(
+      <EpisodeTracker
+        tvShowId={tvShowId}
+        tvShowDetails={{ number_of_seasons: 1 } as TMDBTVShowDetails}
+      />,
+      client,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Season 1/i }),
+    );
+    expect(client.getQueryState(["calendar"])!.isInvalidated).toBe(false);
+
+    await userEvent.click(
+      document.querySelector<HTMLButtonElement>("button.w-6.h-6.rounded-full")!,
+    );
+    await waitFor(() =>
+      expect(client.getQueryState(["calendar"])!.isInvalidated).toBe(true),
+    );
+  });
+
+  describe("unaired episodes", () => {
+    const ticked = (episodeNumber: number) => ({
+      seasonNumber: 1,
+      episodeNumber,
+      watched: true,
+    });
+
+    async function renderTicked(...episodes: number[]) {
+      const original = vi.mocked(global.fetch).getMockImplementation()!;
+      vi.mocked(global.fetch).mockImplementation(async (input, init) =>
+        String(input) === `/api/status/episodes?tmdbId=${tvShowId}`
+          ? ({
+              ok: true,
+              json: async () => ({ episodes: episodes.map(ticked) }),
+            } as Response)
+          : original(input, init),
+      );
+      renderWithQuery(
+        <EpisodeTracker
+          tvShowId={tvShowId}
+          tvShowDetails={{ number_of_seasons: 1 } as TMDBTVShowDetails}
+        />,
+      );
+      await userEvent.click(
+        await screen.findByRole("button", { name: /Season 1/i }),
+      );
+      return document.querySelectorAll<HTMLButtonElement>(
+        "button.w-6.h-6.rounded-full",
+      );
+    }
+
+    const sentBody = (method: string) =>
+      JSON.parse(
+        String(
+          vi
+            .mocked(global.fetch)
+            .mock.calls.find(([, init]) => init?.method === method)![1]!.body,
+        ),
+      );
+
+    it.each([
+      ["no date", null],
+      ["a future date", "2999-01-01"],
+    ])("lets a ticked episode with %s be unticked", async (_, airDate) => {
+      seasonsData.season.episodes[1].air_date = airDate;
+      const [, toggle] = await renderTicked(2);
+
+      expect(toggle).toBeEnabled();
+      await userEvent.click(toggle!);
+
+      await waitFor(() => expect(toggle).toBeDisabled());
+      expect(sentBody("POST")).toMatchObject({
+        episodeNumber: 2,
+        watched: false,
+      });
+    });
+
+    it("resets only the ticked episodes, aired or not", async () => {
+      seasonsData.season.episodes[1].air_date = null;
+      seasonsData.season.episodes.push(
+        { ...seasonsData.season.episodes[0], episode_number: 3 },
+      );
+      await renderTicked(1, 2);
+
+      await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+
+      expect(sentBody("PUT").episodes).toEqual([
+        { seasonNumber: 1, episodeNumber: 1, watched: false },
+        { seasonNumber: 1, episodeNumber: 2, watched: false },
+      ]);
+    });
+
+    it("offers no Reset when nothing is ticked", async () => {
+      await renderTicked();
+
+      expect(
+        screen.queryByRole("button", { name: "Reset" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("skips an undated episode on Mark All", async () => {
+      seasonsData.season.episodes[1].air_date = null;
+      await renderTicked();
+
+      await userEvent.click(screen.getByRole("button", { name: "Mark All" }));
+
+      expect(sentBody("PUT").episodes).toMatchObject([
+        { episodeNumber: 1, watched: true },
+      ]);
+      expect(sentBody("PUT").episodes).toHaveLength(1);
+    });
   });
 
   describe("season failures", () => {

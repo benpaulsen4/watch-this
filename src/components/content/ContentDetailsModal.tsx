@@ -166,6 +166,7 @@ export function ContentDetailsModal({
       const { seasonNumber, episodeNumber } = result.episodeDetails;
       setMarkNextMessage(`S${seasonNumber}E${episodeNumber} watched`);
       queryClient.invalidateQueries({ queryKey: ["episodes", content.tmdbId] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
     },
     onError: (error) =>
       setMarkNextMessage(errorMessage(error, "Failed to mark next episode")),
@@ -549,18 +550,18 @@ export function ContentDetailsModal({
                         <h3 className="text-lg font-semibold text-gray-100 mb-2">
                           Powered By
                         </h3>
-                        <div className="flex flex-wrap gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
                           <Image
                             src="/tmdb.svg"
                             alt="TMDB"
                             width={96}
-                            height={24}
+                            height={12}
                           />
                           <Image
                             src="/justwatch.svg"
                             alt="JustWatch"
                             width={96}
-                            height={24}
+                            height={16}
                           />
                         </div>
                       </div>

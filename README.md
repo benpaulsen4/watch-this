@@ -94,6 +94,7 @@ See [.env.example](.env.example) for the full list. Common variables:
 | `WEBAUTHN_ORIGIN`    | WebAuthn origin, e.g. `http://localhost:3000`                       |
 | `WEBAUTHN_SECRET`    | Secret for session/signing (do not commit)                          |
 | `ADMIN_API_SECRET`   | Gates `POST /api/admin/device-claim`; unset disables the endpoint    |
+| `CRON_SECRET`        | Lets Vercel run the daily release job; unset disables it            |
 
 `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGIN` fall back to localhost only outside
 production. A production deploy without them fails loudly rather than
@@ -109,6 +110,7 @@ validating passkey ceremonies against `localhost`.
 | `pnpm lint`          | Run ESLint                   |
 | `pnpm test`          | Run tests once (CI-friendly) |
 | `pnpm test:coverage` | Run tests with a v8 coverage report and thresholds |
+| `pnpm test:db`       | Run the tests that need Postgres (see [testing](docs/testing/overview.md#database-tests)) |
 | `pnpm test:watch`    | Run tests in watch mode      |
 | `pnpm test:ui`       | Run tests with Vitest UI     |
 | `pnpm db:generate`   | Generate Drizzle migrations  |
@@ -128,6 +130,7 @@ Completed highlights:
 - TV show scheduling, episode tracking, and watch status
 - Shared lists, watch-status sync, and list archiving
 - Activity feed and recommendations
+- Release calendar, and shows that reopen when they return
 - JustWatch integration + per-user streaming preferences
 - Import/export of user data for easy transfer
 - Public splash page
@@ -135,6 +138,6 @@ Completed highlights:
 Planned:
 
 - Trial accounts with no initial passkeys (7-day window)
-- Recently-returned section & home page recommendations
+- Home page recommendations
 - “Wrapped”-style stats for seasons/years
 - Optional \*arr stack integration when content is unavailable

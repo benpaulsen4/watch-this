@@ -10,6 +10,7 @@ import {
   ExtendedTMDBMovieDetails,
   ExtendedTMDBTVShowDetails,
   normaliseFilmRuntime,
+  type RequestOptions,
   tmdbClient,
 } from "./client";
 
@@ -19,7 +20,7 @@ import {
 // pulled all of them for every item on every list page. Every read below
 // projects exactly the columns that are actually consumed: what `mapToContent`
 // maps, plus `id` and `updatedAt` for the cache-expiry/refresh path.
-const cacheColumns = {
+export const cacheColumns = {
   id: tmdbCache.id,
   tmdbId: tmdbCache.tmdbId,
   contentType: tmdbCache.contentType,
@@ -50,16 +51,23 @@ function toReleaseDate(value: string | null | undefined): Date {
   return Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;
 }
 
+const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function isExpired(updatedAt: Date): boolean {
+  return updatedAt.getTime() < Date.now() - CACHE_MAX_AGE_MS;
+}
+
 export async function addToCache(
   tmdbId: number,
-  contentType: ContentTypeEnum
+  contentType: ContentTypeEnum,
+  options?: RequestOptions
 ): Promise<TMDBContent> {
   let contentDetails: ExtendedTMDBMovieDetails | ExtendedTMDBTVShowDetails;
   let castIds: number[] = [];
   let keywordIds: number[] = [];
 
   if (contentType === ContentType.MOVIE) {
-    contentDetails = await tmdbClient.getExtendedMovieDetails(tmdbId);
+    contentDetails = await tmdbClient.getExtendedMovieDetails(tmdbId, options);
     castIds = Array.from(
       new Set(contentDetails.credits.cast.map((c) => c.id))
     ).slice(0, 50);
@@ -67,7 +75,7 @@ export async function addToCache(
       new Set(contentDetails.keywords.keywords.map((k) => k.id))
     );
   } else if (contentType === ContentType.TV) {
-    contentDetails = await tmdbClient.getExtendedTVShowDetails(tmdbId);
+    contentDetails = await tmdbClient.getExtendedTVShowDetails(tmdbId, options);
     castIds = Array.from(
       new Set(contentDetails.aggregate_credits.cast.map((c) => c.id))
     ).slice(0, 50);
@@ -139,14 +147,15 @@ export async function addToCache(
 async function updateCache(
   tmdbId: number,
   contentType: ContentTypeEnum,
-  cacheId: string
+  cacheId: string,
+  options?: RequestOptions
 ): Promise<TMDBContent> {
   let contentDetails: ExtendedTMDBMovieDetails | ExtendedTMDBTVShowDetails;
   let castIds: number[] = [];
   let keywordIds: number[] = [];
 
   if (contentType === ContentType.MOVIE) {
-    contentDetails = await tmdbClient.getExtendedMovieDetails(tmdbId);
+    contentDetails = await tmdbClient.getExtendedMovieDetails(tmdbId, options);
     castIds = Array.from(
       new Set(contentDetails.credits.cast.map((c) => c.id))
     ).slice(0, 50);
@@ -154,7 +163,7 @@ async function updateCache(
       new Set(contentDetails.keywords.keywords.map((k) => k.id))
     );
   } else if (contentType === ContentType.TV) {
-    contentDetails = await tmdbClient.getExtendedTVShowDetails(tmdbId);
+    contentDetails = await tmdbClient.getExtendedTVShowDetails(tmdbId, options);
     castIds = Array.from(
       new Set(contentDetails.aggregate_credits.cast.map((c) => c.id))
     ).slice(0, 50);
@@ -231,8 +240,7 @@ export async function getCachedContent(
     return enrichWithContentStatus(newCacheData, userId);
   }
 
-  // Check for cache expiry with 7 day threshold
-  if (cacheData.updatedAt < new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)) {
+  if (isExpired(cacheData.updatedAt)) {
     const updatedCacheData = await updateCache(
       tmdbId,
       contentType,
@@ -243,6 +251,26 @@ export async function getCachedContent(
   }
 
   return enrichWithContentStatus(mapToContent(cacheData), userId);
+}
+
+/** Adds a title to the cache, or refreshes it once it is a week old. */
+export async function ensureCached(
+  tmdbId: number,
+  contentType: ContentTypeEnum
+): Promise<void> {
+  const [row] = await db
+    .select({ id: tmdbCache.id, updatedAt: tmdbCache.updatedAt })
+    .from(tmdbCache)
+    .where(
+      and(eq(tmdbCache.tmdbId, tmdbId), eq(tmdbCache.contentType, contentType))
+    )
+    .limit(1);
+
+  // The release job waits on this, so a hung request must not hold it up.
+  const options = { timeoutMs: 15_000 };
+  if (!row) await addToCache(tmdbId, contentType, options);
+  else if (isExpired(row.updatedAt))
+    await updateCache(tmdbId, contentType, row.id, options);
 }
 
 export async function getAllCachedContent(
@@ -296,10 +324,7 @@ export async function getAllCachedContent(
   const missingItems = toFetch.filter(
     (c) => !cacheMap.has(`${c.contentType}:${c.tmdbId}`)
   );
-  // Check for cache expiry with 7 day threshold
-  const expiredItems = cacheData.filter(
-    (c) => c.updatedAt < new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-  );
+  const expiredItems = cacheData.filter((c) => isExpired(c.updatedAt));
 
   const newItems = await Promise.all(
     missingItems.map(async (c) => await addToCache(c.tmdbId, c.contentType))
@@ -336,7 +361,7 @@ export async function getAllCachedContent(
   return enrichAllWithContentStatus(allItemsInOrder, userId);
 }
 
-function mapToContent(cacheData: CachedContentRow): TMDBContent {
+export function mapToContent(cacheData: CachedContentRow): TMDBContent {
   return {
     tmdbId: cacheData.tmdbId,
     contentType: cacheData.contentType as ContentTypeEnum,

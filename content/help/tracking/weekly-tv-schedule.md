@@ -2,7 +2,7 @@
 title: "Weekly TV Schedule: Plan What to Watch"
 description: Schedule TV shows on specific days and get “next episode” prompts.
 order: 4
-lastUpdated: 2026-02-04
+lastUpdated: 2026-12-30
 ---
 
 The weekly schedule helps you build a consistent watch routine. Schedule a TV show on certain days, and WatchThis will surface reminders and one-click “next episode” actions on those days.
@@ -35,7 +35,7 @@ Read: [Watch Status Explained](/help/tracking/watch-status-explained).
 
 ## What Scheduling Does (and Doesn’t Do)
 
-- Scheduling is a weekly pattern. It doesn’t track specific calendar dates.
+- Scheduling is a weekly pattern. For release dates, see the [Release Calendar](/help/tracking/release-calendar).
 - You can schedule the same show on multiple days.
 - You can schedule multiple shows on the same day.
 - Scheduling doesn’t automatically mark anything watched; it just helps you stay on track.

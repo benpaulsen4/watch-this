@@ -33,6 +33,19 @@ Scripts are defined in [package.json](../../package.json):
   implementation; Vitest builds the mock from the shape of what you pass, and an
   arrow function is not constructible.
 
+## Database Tests
+
+Files named `*.dbtest.ts` run against a real Postgres, for queries a mock cannot vouch for. `pnpm test` skips them; CI runs them in their own job.
+
+```bash
+podman run -d --name watchthis-test-pg -e POSTGRES_PASSWORD=test \
+  -e POSTGRES_DB=watchthis_test -p 127.0.0.1:5440:5432 docker.io/library/postgres:17
+export TEST_DATABASE_URL="postgresql://postgres:test@localhost:5440/watchthis_test?sslmode=disable"
+pnpm test:db
+```
+
+Migrations are applied first. Each test empties its tables, so the run refuses any database that is not local with a name ending in `_test`.
+
 ## End-to-End (Series Finale)
 
 Series Finale has a Playwright suite in [e2e/series-finale/](../../e2e/series-finale/README.md). It is the only end-to-end suite in the repo. It runs a **production build** on port 3100 against a **throwaway Postgres 17 container** (podman, `127.0.0.1:5433/watchthis_e2e`), and refuses to run if `DATABASE_URL` points anywhere else.

@@ -10,63 +10,24 @@ decisions made along the way, what the code does today, and what is still open.
 
 ## Order
 
-All three need the foundation. After that, Discover is independent. The homepage
-and the calendar both need **returning-show detection** (below), so whichever
-goes first has to build it. Doing the calendar first is simplest, because the
-same data feeds both.
+The [release calendar](./2026-12-30-release-calendar-design.md) is built (PR #71).
+The homepage is next and builds on its data. Discover is independent.
 
-## Shared requirement: detecting returning shows
+## Follow-ups
 
-**The gap.** A completed show only returns to "watching" if its
-`next_episode_date` is set and has passed (`content-status/service.ts`, three
-call sites). That date is stored when the last episode is marked watched, from
-TMDB's `next_episode_to_air`. If TMDB had no next episode at that moment, the
-usual case for a season announced months later, the date is null and the show
-stays completed until the user marks another of its episodes themselves. Nothing
-tells the user in either case.
+Small jobs that must not be forgotten. Remove each when done.
 
-**What is needed.** Something that rechecks completed shows against TMDB. The app
-has no scheduled jobs today, so the spec has to choose between a scheduled job, a
-refresh when the user visits, or both.
-
-**Watch for.** TMDB request volume across every user's completed shows (shared
-shows should be fetched once), and time zones when deciding "out now".
-
-## Release calendar
-
-**Decided**
-
-- An agenda, not a month grid. On desktop a small month sits beside it, only for
-  jumping to a date. On phones that is a dialog.
-- Includes every title with a status except Dropped.
-- All / Shows / Movies filter. Months load as you scroll. "Show Earlier" goes back.
-- Rows show "S2E2 · Episode title". With no title, or a placeholder such as
-  "Episode 5", only the number shows.
-- Tags: New Season, Season Finale, In Cinemas, Streaming. A season released all at
-  once is one row ("Season 6 · 10 episodes").
-- Watched episodes are dimmed and marked. Announced titles with no date go under
-  "No Date Yet".
-- Adds Calendar to the navigation.
-- It shows release dates. The weekly schedule is separate and stays on the
-  homepage.
-
-**Known**
-
-- TMDB's season details give each episode's name and air date. The response also
-  appears to include an `episode_type`, which could drive the finale tag. Confirm
-  with a real response.
-- Our `TMDBTVShowDetails` type says `next_episode_to_air` has a name, but TMDB's
-  reference does not document its fields.
-- Movies need TMDB's release dates by country, which the client does not fetch
-  yet. The user's country is already stored with their streaming preferences.
-
-**Open**
-
-- Where release data is stored and how it stays fresh.
-- Whether TMDB's digital release date is good enough to label "Streaming". It may
-  only mean the film can be rented.
-- What to show when the user has no country set.
-- How far ahead and back to load.
+- **Drop `user_content_status.next_episode_date`.** Nothing reads or writes it since
+  PR #71. Do this only once that version is live in production, because the version
+  before it still selects the column. Remove `nextEpisodeDate` from
+  `src/lib/db/schema.ts`, generate the migration, and tidy the tests and docs that
+  mention it (`profile/data/service.test.ts`, `content-status/enrichment.test.ts`,
+  `docs/database/schema.md`). Apply that migration after its deploy, not before:
+  the running version still names the column in its queries.
+- **Roll the end-to-end suite forward a year.** It refuses to run after 31 December
+  2026. The steps are in `e2e/series-finale/README.md`, "Dated for 2026".
+- **Mark All and Reset fail on seasons over 100 episodes.** The batch API refuses
+  more than 100 at a time, and the error only reaches the console.
 
 ## Homepage
 

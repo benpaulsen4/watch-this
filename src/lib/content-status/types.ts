@@ -11,7 +11,6 @@ export interface ContentStatusItem {
   tmdbId: number;
   contentType: ContentTypeEnum;
   status: MovieWatchStatusEnum | TVWatchStatusEnum;
-  nextEpisodeDate?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

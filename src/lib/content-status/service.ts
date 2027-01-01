@@ -8,12 +8,10 @@ import {
   ActivityType,
   ContentType,
   ContentTypeEnum,
-  episodeWatchStatus,
   showSchedules,
   TVWatchStatus,
   UserContentStatus,
   userContentStatus,
-  WatchStatus,
   WatchStatusEnum,
 } from "@/lib/db/schema";
 import {
@@ -46,7 +44,6 @@ interface ContentStatusRow {
   tmdbId: number;
   contentType: string;
   status: string;
-  nextEpisodeDate?: Date | string | null;
   createdAt?: Date | string | null;
   updatedAt?: Date | string | null;
 }
@@ -63,9 +60,6 @@ function mapRow(row: ContentStatusRow): ContentStatusItem {
     // Both columns are varchars, so the row type cannot narrow them for us.
     contentType: row.contentType as ContentStatusItem["contentType"],
     status: row.status as ContentStatusItem["status"],
-    nextEpisodeDate: row.nextEpisodeDate
-      ? toIsoString(row.nextEpisodeDate)
-      : null,
     createdAt: row.createdAt ? toIsoString(row.createdAt) : undefined,
     updatedAt: row.updatedAt ? toIsoString(row.updatedAt) : undefined,
   };
@@ -200,14 +194,12 @@ export async function updateContentStatus(
       )
     )
     .limit(1);
-  if (existing.length === 0) return "notFound";
-  const updateData: Partial<typeof userContentStatus.$inferInsert> = {
-    updatedAt: new Date(),
-  };
-  if (status !== undefined) updateData.status = status;
+  const [current] = existing;
+  if (!current) return "notFound";
+  // `updatedAt` is the day a show was completed, so only a status moves it.
+  if (status === undefined) return { status: mapRow(current) };
 
   const clearsSchedules =
-    status !== undefined &&
     contentType === ContentType.TV &&
     (status === TVWatchStatus.COMPLETED || status === TVWatchStatus.DROPPED);
 
@@ -230,7 +222,7 @@ export async function updateContentStatus(
   const result = await db.transaction(async (tx) => {
     const [row] = await tx
       .update(userContentStatus)
-      .set(updateData)
+      .set({ status, updatedAt: new Date() })
       .where(
         and(
           eq(userContentStatus.userId, userId),
@@ -385,50 +377,34 @@ export async function mapAllWithContentStatus(
     statusMap.set(`${status.tmdbId}-${status.contentType}`, status);
   }
 
-  return Promise.all(
-    contentsWithType.map(async ({ content, contentType }) => {
-      const statusData = statusMap.get(`${content.id}-${contentType}`);
+  return contentsWithType.map(({ content, contentType }) => {
+    const statusData = statusMap.get(`${content.id}-${contentType}`);
 
-      if (!statusData) {
-        return mapContentToDomainModel(
-          content,
-          contentType as ContentTypeEnum,
-          null,
-          null
-        );
-      }
-
-      if (
-        contentType === ContentType.TV &&
-        statusData.status === WatchStatus.COMPLETED &&
-        statusData.nextEpisodeDate &&
-        new Date(statusData.nextEpisodeDate) < new Date()
-      ) {
-        return mapTVShowWithNewEpisode(
-          content as TMDBTVShow,
-          userId,
-          statusData.updatedAt
-        );
-      }
-
+    if (!statusData) {
       return mapContentToDomainModel(
         content,
         contentType as ContentTypeEnum,
-        statusData.status as WatchStatusEnum,
-        statusData.updatedAt
+        null,
+        null
       );
-    })
-  );
+    }
+
+    return mapContentToDomainModel(
+      content,
+      contentType as ContentTypeEnum,
+      statusData.status as WatchStatusEnum,
+      statusData.updatedAt
+    );
+  });
 }
 
 export async function enrichWithContentStatus(
   content: TMDBContent,
   userId: string
 ): Promise<TMDBContent> {
-  let [statusData] = await db
+  const [statusData] = await db
     .select({
       status: userContentStatus.status,
-      nextEpisodeDate: userContentStatus.nextEpisodeDate,
       updatedAt: userContentStatus.updatedAt,
     })
     .from(userContentStatus)
@@ -445,14 +421,6 @@ export async function enrichWithContentStatus(
     return content;
   }
 
-  if (
-    content.contentType === ContentType.TV &&
-    statusData.status === WatchStatus.COMPLETED &&
-    statusData.nextEpisodeDate &&
-    statusData.nextEpisodeDate < new Date()
-  ) {
-    return enrichTVShowWithNewEpisode(content, userId, statusData.updatedAt);
-  }
   return {
     ...content,
     watchStatus: statusData.status as WatchStatusEnum,
@@ -507,193 +475,21 @@ export async function enrichAllWithContentStatus(
     statusMap.set(`${status.tmdbId}-${status.contentType}`, status);
   }
 
-  return Promise.all(
-    contents.map(async (content) => {
-      const statusData = statusMap.get(
-        `${content.tmdbId}-${content.contentType}`
-      );
+  return contents.map((content) => {
+    const statusData = statusMap.get(
+      `${content.tmdbId}-${content.contentType}`
+    );
 
-      if (!statusData) {
-        return content;
-      }
-
-      if (
-        content.contentType === ContentType.TV &&
-        statusData.status === WatchStatus.COMPLETED &&
-        statusData.nextEpisodeDate &&
-        new Date(statusData.nextEpisodeDate) < new Date()
-      ) {
-        return enrichTVShowWithNewEpisode(
-          content,
-          userId,
-          statusData.updatedAt
-        );
-      }
-
-      return {
-        ...content,
-        watchStatus: statusData.status as WatchStatusEnum,
-        statusUpdatedAt: statusData.updatedAt?.toISOString(),
-      };
-    })
-  );
-}
-
-async function mapTVShowWithNewEpisode(
-  content: TMDBTVShow,
-  userId: string,
-  statusUpdateDate: Date
-): Promise<TMDBContent> {
-  // Need to check if a new episode is available
-  const showDetails = await tmdbClient.getTVShowDetails(content.id);
-
-  if (showDetails.last_episode_to_air) {
-    const [episodeStatus] = await db
-      .select({
-        watched: episodeWatchStatus.watched,
-      })
-      .from(episodeWatchStatus)
-      .where(
-        and(
-          eq(episodeWatchStatus.userId, userId),
-          eq(episodeWatchStatus.tmdbId, content.id),
-          eq(
-            episodeWatchStatus.seasonNumber,
-            showDetails.last_episode_to_air.season_number
-          ),
-          eq(
-            episodeWatchStatus.episodeNumber,
-            showDetails.last_episode_to_air.episode_number
-          )
-        )
-      )
-      .limit(1);
-
-    if (!episodeStatus?.watched) {
-      // A new episode has been released since the show was completed
-      const [statusData] = await db
-        .update(userContentStatus)
-        .set({
-          status: WatchStatus.WATCHING,
-          nextEpisodeDate: null,
-        })
-        .where(
-          and(
-            eq(userContentStatus.userId, userId),
-            eq(userContentStatus.tmdbId, content.id),
-            eq(userContentStatus.contentType, ContentType.TV)
-          )
-        )
-        .returning({
-          status: userContentStatus.status,
-          nextEpisodeDate: userContentStatus.nextEpisodeDate,
-          updatedAt: userContentStatus.updatedAt,
-        });
-
-      // The caller read a COMPLETED status row before the `getTVShowDetails`
-      // call above, so this UPDATE normally matches it. If the user cleared
-      // their status during that network round trip the UPDATE matches nothing,
-      // and the content genuinely has no status any more -- the same shape
-      // `mapAllWithContentStatus`, the caller, returns when it finds no row at
-      // all. (Not `enrichWithContentStatus`, which returns `content` untouched.)
-      if (!statusData) {
-        return mapContentToDomainModel(content, ContentType.TV, null, null);
-      }
-
-      return mapContentToDomainModel(
-        content,
-        ContentType.TV,
-        statusData.status as WatchStatusEnum,
-        statusData.updatedAt
-      );
+    if (!statusData) {
+      return content;
     }
-  }
 
-  // No new episode released, keep status as completed
-  return mapContentToDomainModel(
-    content,
-    ContentType.TV,
-    WatchStatus.COMPLETED,
-    statusUpdateDate
-  );
-}
-
-async function enrichTVShowWithNewEpisode(
-  content: TMDBContent,
-  userId: string,
-  statusUpdateDate: Date
-): Promise<TMDBContent> {
-  // Need to check if a new episode is available
-  const showDetails = await tmdbClient.getTVShowDetails(content.tmdbId);
-
-  if (showDetails.last_episode_to_air) {
-    const [episodeStatus] = await db
-      .select({
-        watched: episodeWatchStatus.watched,
-      })
-      .from(episodeWatchStatus)
-      .where(
-        and(
-          eq(episodeWatchStatus.userId, userId),
-          eq(episodeWatchStatus.tmdbId, content.tmdbId),
-          eq(
-            episodeWatchStatus.seasonNumber,
-            showDetails.last_episode_to_air.season_number
-          ),
-          eq(
-            episodeWatchStatus.episodeNumber,
-            showDetails.last_episode_to_air.episode_number
-          )
-        )
-      )
-      .limit(1);
-
-    if (!episodeStatus?.watched) {
-      // A new episode has been released since the show was completed
-      const [statusData] = await db
-        .update(userContentStatus)
-        .set({
-          status: WatchStatus.WATCHING,
-          nextEpisodeDate: null,
-        })
-        .where(
-          and(
-            eq(userContentStatus.userId, userId),
-            eq(userContentStatus.tmdbId, content.tmdbId),
-            eq(userContentStatus.contentType, ContentType.TV)
-          )
-        )
-        .returning({
-          status: userContentStatus.status,
-          nextEpisodeDate: userContentStatus.nextEpisodeDate,
-          updatedAt: userContentStatus.updatedAt,
-        });
-
-      // As in mapTVShowWithNewEpisode: the status row was read before the
-      // `getTVShowDetails` call, so a status cleared during that round trip
-      // leaves this UPDATE matching nothing. Returning `content` untouched is
-      // what enrichWithContentStatus/enrichAllWithContentStatus already do when
-      // no status row exists. Previously this threw, and because
-      // enrichAllWithContentStatus awaits these in a Promise.all the throw took
-      // down the enrichment of every other item in the same request.
-      if (!statusData) {
-        return content;
-      }
-
-      return {
-        ...content,
-        watchStatus: statusData.status as WatchStatusEnum,
-        statusUpdatedAt: statusData.updatedAt?.toISOString(),
-      };
-    }
-  }
-
-  // No new episode released, keep status as completed
-  return {
-    ...content,
-    watchStatus: WatchStatus.COMPLETED,
-    statusUpdatedAt: statusUpdateDate.toISOString(),
-  };
+    return {
+      ...content,
+      watchStatus: statusData.status as WatchStatusEnum,
+      statusUpdatedAt: statusData.updatedAt?.toISOString(),
+    };
+  });
 }
 
 function mapContentToDomainModel(

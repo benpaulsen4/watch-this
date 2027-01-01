@@ -1,27 +1,12 @@
-import { timingSafeEqual } from "node:crypto";
-
 import { eq } from "drizzle-orm";
 
 import { invalidInput, publicRoute } from "@/lib/api/route";
 import * as authApi from "@/lib/auth/contract";
 import { adminDeviceClaimBody } from "@/lib/auth/schemas";
+import { secretsMatch } from "@/lib/auth/secrets";
 import { db, users } from "@/lib/db";
 import { getClientIp } from "@/lib/net/client-ip";
 import { initiateClaim } from "@/lib/profile/devices/service";
-
-// Constant-time secret comparison that does not leak via early return or via
-// timing correlated with how many leading characters match. When lengths
-// differ we still run a fixed comparison so timing stays independent of the
-// mismatch position, then fail.
-function secretsMatch(provided: string, expected: string): boolean {
-  const providedBuf = Buffer.from(provided, "utf8");
-  const expectedBuf = Buffer.from(expected, "utf8");
-  if (providedBuf.length !== expectedBuf.length) {
-    timingSafeEqual(expectedBuf, expectedBuf);
-    return false;
-  }
-  return timingSafeEqual(providedBuf, expectedBuf);
-}
 
 // POST /api/admin/device-claim - issue a passkey claim for a user, authorized
 // by the `x-admin-secret` header. The secret is checked before the body is

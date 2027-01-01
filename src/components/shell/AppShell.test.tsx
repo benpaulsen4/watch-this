@@ -63,6 +63,7 @@ describe("AppShell", () => {
       const link = (name: string) => within(nav).getByRole("link", { name });
       expect(link("Home")).toHaveAttribute("href", "/dashboard");
       expect(link("Lists")).toHaveAttribute("href", "/lists");
+      expect(link("Calendar")).toHaveAttribute("href", "/calendar");
       expect(link("Discover")).toHaveAttribute("href", "/search");
     }
     expect(screen.getByText("Page")).toBeInTheDocument();

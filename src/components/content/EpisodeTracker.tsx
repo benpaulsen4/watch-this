@@ -136,6 +136,7 @@ export function EpisodeTracker({
       }),
     onSuccess: ({ newStatus }, variables) => {
       if (newStatus) onShowStatusChanged?.(newStatus as WatchStatusEnum);
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
       queryClient.setQueryData<SeasonData[]>(["episodes", tvShowId], (prev) => {
         const prevSeasons = prev || [];
         return prevSeasons.map((seasonData) => {
@@ -211,7 +212,7 @@ export function EpisodeTracker({
     });
   };
 
-  // Mark all (aired) episodes in a season as watched/unwatched
+  // Marking covers aired episodes; resetting covers ticked ones, aired or not.
   const toggleSeasonMutation = useMutation({
     mutationFn: async (payload: {
       seasonNumber: number;
@@ -226,6 +227,7 @@ export function EpisodeTracker({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["episodes", tvShowId] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
     },
   });
 
@@ -238,13 +240,18 @@ export function EpisodeTracker({
     );
     if (!seasonData) return;
     try {
-      const episodes = seasonData.season.episodes
-        .filter((ep) => new Date(ep.air_date) < new Date())
-        .map((ep) => ({
-          seasonNumber,
-          episodeNumber: ep.episode_number,
-          watched: markAsWatched,
-        }));
+      const targets = markAsWatched
+        ? seasonData.season.episodes
+            .filter((ep) => ep.air_date && new Date(ep.air_date) < new Date())
+            .map((ep) => ep.episode_number)
+        : seasonData.watchStatuses
+            .filter((status) => status.watched)
+            .map((status) => status.episodeNumber);
+      const episodes = targets.map((episodeNumber) => ({
+        seasonNumber,
+        episodeNumber,
+        watched: markAsWatched,
+      }));
       await toggleSeasonMutation.mutateAsync({ seasonNumber, episodes });
     } catch (err) {
       console.error("Error updating season status:", err);
@@ -421,7 +428,9 @@ export function EpisodeTracker({
                       episode.episode_number,
                     );
                     const episodeKey = `${seasonData.season.season_number}-${episode.episode_number}`;
-                    const isInFuture = new Date(episode.air_date) > new Date();
+                    const isInFuture =
+                      !episode.air_date ||
+                      new Date(episode.air_date) > new Date();
 
                     const isUpdating = updatingEpisodes.has(episodeKey);
 
@@ -444,7 +453,7 @@ export function EpisodeTracker({
                               isWatched,
                             )
                           }
-                          disabled={isUpdating || isInFuture}
+                          disabled={isUpdating || (isInFuture && !isWatched)}
                           className={cn(
                             "flex-shrink-0 w-6 h-6 rounded-full border-2 transition-colors",
                             "flex items-center justify-center",
@@ -452,7 +461,7 @@ export function EpisodeTracker({
                               ? "bg-green-500 border-green-500 text-white"
                               : "border-gray-500 hover:border-gray-400",
                             isUpdating && "opacity-50 cursor-not-allowed",
-                            isInFuture && "cursor-not-allowed",
+                            isInFuture && !isWatched && "cursor-not-allowed",
                           )}
                         >
                           {isUpdating ? (

@@ -146,7 +146,6 @@ vi.mock("../db", () => {
     tmdbId: "tmdbId",
     contentType: "contentType",
     status: "status",
-    nextEpisodeDate: "nextEpisodeDate",
   } as any;
   const users = {} as any;
   const WatchStatus = {
@@ -276,7 +275,7 @@ describe("episodeUtils.updateTVShowStatus", () => {
     nextEpisodeDate.setDate(nextEpisodeDate.getDate() + 7);
 
     (db as any).__setMockResults([
-      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      [{ status: WatchStatus.WATCHING }],
       TIMEZONE_ROW,
       [
         { seasonNumber: 1, episodeNumber: 1 },
@@ -305,23 +304,12 @@ describe("episodeUtils.updateTVShowStatus", () => {
 
     expect(result).toBeNull();
     expect((db as any).__getDeleteCalls()).toHaveLength(0);
-    expect((db as any).__getUpdateCalls()).toHaveLength(1);
-    expect((db as any).__getUpdateCalls()[0].payload).toEqual({
-      nextEpisodeDate,
-    });
+    expect((db as any).__getUpdateCalls()).toHaveLength(0);
   });
 
   it("does not mark a show completed when earlier aired episodes are still unwatched", async () => {
-    const existingNextEpisodeDate = new Date();
-    existingNextEpisodeDate.setDate(existingNextEpisodeDate.getDate() + 5);
-
     (db as any).__setMockResults([
-      [
-        {
-          status: WatchStatus.WATCHING,
-          nextEpisodeDate: existingNextEpisodeDate,
-        },
-      ],
+      [{ status: WatchStatus.WATCHING }],
       TIMEZONE_ROW,
       [{ seasonNumber: 1, episodeNumber: 2 }],
       undefined,
@@ -345,15 +333,12 @@ describe("episodeUtils.updateTVShowStatus", () => {
 
     expect(result).toBeNull();
     expect((db as any).__getDeleteCalls()).toHaveLength(0);
-    expect((db as any).__getUpdateCalls()).toHaveLength(1);
-    expect((db as any).__getUpdateCalls()[0].payload).toEqual({
-      nextEpisodeDate: null,
-    });
+    expect((db as any).__getUpdateCalls()).toHaveLength(0);
   });
 
   it("marks a show completed only when all aired episodes are watched and no near-term episode is known", async () => {
     (db as any).__setMockResults([
-      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      [{ status: WatchStatus.WATCHING }],
       TIMEZONE_ROW,
       [
         { seasonNumber: 1, episodeNumber: 1 },
@@ -384,14 +369,13 @@ describe("episodeUtils.updateTVShowStatus", () => {
     expect((db as any).__getUpdateCalls()).toHaveLength(1);
     expect((db as any).__getUpdateCalls()[0].payload).toMatchObject({
       status: WatchStatus.COMPLETED,
-      nextEpisodeDate: null,
     });
   });
 
   // LOGIC-01
   it("does not complete a season-0 show whose specials are unwatched", async () => {
     (db as any).__setMockResults([
-      [{ status: "planning", nextEpisodeDate: null }],
+      [{ status: "planning" }],
       TIMEZONE_ROW,
       // nothing watched at all
       [],
@@ -428,7 +412,7 @@ describe("episodeUtils.updateTVShowStatus", () => {
   // LOGIC-01
   it("clamps a negative last-aired season number instead of fetching it verbatim", async () => {
     (db as any).__setMockResults([
-      [{ status: "planning", nextEpisodeDate: null }],
+      [{ status: "planning" }],
       TIMEZONE_ROW,
       [],
       undefined,
@@ -457,7 +441,7 @@ describe("episodeUtils.updateTVShowStatus", () => {
   // LOGIC-01
   it("does not complete a show when TMDB returns no episodes for its seasons", async () => {
     (db as any).__setMockResults([
-      [{ status: "planning", nextEpisodeDate: null }],
+      [{ status: "planning" }],
       TIMEZONE_ROW,
       [],
       undefined,
@@ -481,7 +465,7 @@ describe("episodeUtils.updateTVShowStatus", () => {
   // LOGIC-02
   it("downgrades a completed show back to watching when an episode is un-marked", async () => {
     (db as any).__setMockResults([
-      [{ status: WatchStatus.COMPLETED, nextEpisodeDate: null }],
+      [{ status: WatchStatus.COMPLETED }],
       TIMEZONE_ROW,
       // The finale was just un-marked, so only episode 1 remains watched.
       [{ seasonNumber: 1, episodeNumber: 1 }],
@@ -519,7 +503,7 @@ describe("episodeUtils.updateTVShowStatus", () => {
     "leaves a %s show alone when an episode is un-marked",
     async (status) => {
       (db as any).__setMockResults([
-        [{ status, nextEpisodeDate: null }],
+        [{ status }],
         TIMEZONE_ROW,
         [{ seasonNumber: 1, episodeNumber: 1 }],
         undefined,
@@ -551,45 +535,54 @@ describe("episodeUtils.updateTVShowStatus", () => {
     },
   );
 
-  // LOGIC-02: only the status is pinned; the schedule hint still refreshes.
-  it("still refreshes nextEpisodeDate for a dropped show without re-opening it", async () => {
-    const staleNextEpisodeDate = new Date("2026-01-01T00:00:00Z");
-
+  // `reopenReturnedShows` brings these back once the next episode airs.
+  it("completes a show whose next episode is more than a month away", async () => {
+    const nextYear = new Date();
+    nextYear.setFullYear(nextYear.getFullYear() + 1);
     (db as any).__setMockResults([
-      [{ status: WatchStatus.DROPPED, nextEpisodeDate: staleNextEpisodeDate }],
+      [{ status: WatchStatus.WATCHING }],
       TIMEZONE_ROW,
       [{ seasonNumber: 1, episodeNumber: 1 }],
       undefined,
+      [],
     ]);
-
     (tmdbClient.getTVShowDetails as any).mockResolvedValue({
-      last_episode_to_air: {
-        season_number: 1,
-        episode_number: 2,
-      },
+      last_episode_to_air: { season_number: 1, episode_number: 1 },
+      next_episode_to_air: { air_date: nextYear.toISOString().slice(0, 10) },
+    });
+    (tmdbClient.getTVSeasonDetails as any).mockResolvedValue({
+      episodes: [{ episode_number: 1, air_date: "2024-01-01" }],
+    });
+
+    expect(await updateTVShowStatus("u1", 100, 1, 1, true)).toBe(
+      WatchStatus.COMPLETED,
+    );
+  });
+
+  // `updatedAt` is the completion day, which decides whether a show reopens.
+  it("leaves a completed show's status row alone while it is still complete", async () => {
+    (db as any).__setMockResults([
+      [{ status: WatchStatus.COMPLETED }],
+      TIMEZONE_ROW,
+      [{ seasonNumber: 1, episodeNumber: 1 }],
+    ]);
+    (tmdbClient.getTVShowDetails as any).mockResolvedValue({
+      last_episode_to_air: { season_number: 1, episode_number: 1 },
       next_episode_to_air: null,
     });
     (tmdbClient.getTVSeasonDetails as any).mockResolvedValue({
-      episodes: [
-        { episode_number: 1, air_date: "2024-01-01" },
-        { episode_number: 2, air_date: "2024-01-08" },
-      ],
+      episodes: [{ episode_number: 1, air_date: "2024-01-01" }],
     });
 
-    const result = await updateTVShowStatus("u1", 100, 1, 2, false);
-
-    expect(result).toBeNull();
-    expect((db as any).__getUpdateCalls()).toHaveLength(1);
-    expect((db as any).__getUpdateCalls()[0].payload).toEqual({
-      nextEpisodeDate: null,
-    });
-    expect(syncStatusToCollaborators as any).not.toHaveBeenCalled();
+    expect(await updateTVShowStatus("u1", 100, 1, 1, true)).toBeNull();
+    expect((db as any).__getUpdateCalls()).toHaveLength(0);
+    expect((db as any).__getInsertCalls()).toHaveLength(0);
   });
 
   // Pre-existing behaviour: actually watching something resumes a dropped show.
   it("resumes a dropped show when an episode is marked watched", async () => {
     (db as any).__setMockResults([
-      [{ status: WatchStatus.DROPPED, nextEpisodeDate: null }],
+      [{ status: WatchStatus.DROPPED }],
       TIMEZONE_ROW,
       [{ seasonNumber: 1, episodeNumber: 1 }],
       undefined,
@@ -639,7 +632,7 @@ describe("episodeUtils.updateTVShowStatus", () => {
 
     try {
       (db as any).__setMockResults([
-        [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+        [{ status: WatchStatus.WATCHING }],
         [{ timezone: "Pacific/Auckland" }],
         // only the first episode is watched
         [{ seasonNumber: 1, episodeNumber: 1 }],
@@ -681,7 +674,7 @@ describe("episodeUtils.updateTVShowStatus when TMDB fails", () => {
 
   it("leaves the show status alone when the season fetch fails", async () => {
     (db as any).__setMockResults([
-      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      [{ status: WatchStatus.WATCHING }],
       TIMEZONE_ROW,
       [{ seasonNumber: 1, episodeNumber: 1 }],
     ]);
@@ -722,7 +715,6 @@ describe("episodeUtils.updateTVShowStatus when TMDB fails", () => {
     expect(insertCalls).toHaveLength(1);
     expect(insertCalls[0].payload).toMatchObject({
       status: WatchStatus.WATCHING,
-      nextEpisodeDate: null,
     });
     expect((db as any).__getDeleteCalls()).toHaveLength(0);
   });
@@ -744,7 +736,7 @@ describe("episode writes when TMDB fails", () => {
       // collaborator sync: no sync-enabled lists
       [],
       // updateTVShowStatus: content status lookup
-      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      [{ status: WatchStatus.WATCHING }],
       TIMEZONE_ROW,
     ]);
 
@@ -774,7 +766,7 @@ describe("episode writes when TMDB fails", () => {
       // activity insert
       undefined,
       // updateTVShowStatus: content status lookup
-      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      [{ status: WatchStatus.WATCHING }],
       // progress state: watched episodes
       [
         { seasonNumber: 1, episodeNumber: 1 },
@@ -886,7 +878,7 @@ describe("episodeUtils.batchUpdateEpisodes", () => {
       // activity insert
       undefined,
       // updateTVShowStatus: content status lookup
-      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      [{ status: WatchStatus.WATCHING }],
       // progress state: watched episodes
       [
         { seasonNumber: 1, episodeNumber: 1 },
@@ -952,7 +944,7 @@ describe("episodeUtils.batchUpdateEpisodes", () => {
       [],
       undefined,
       // updateTVShowStatus: the show is currently completed
-      [{ status: WatchStatus.COMPLETED, nextEpisodeDate: null }],
+      [{ status: WatchStatus.COMPLETED }],
       // nothing is watched any more
       [],
       undefined,
@@ -995,7 +987,7 @@ describe("episodeUtils.batchUpdateEpisodes", () => {
       // a mixed batch emits one summary row per direction
       undefined,
       undefined,
-      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      [{ status: WatchStatus.WATCHING }],
       [
         { seasonNumber: 1, episodeNumber: 1 },
         { seasonNumber: 1, episodeNumber: 2 },
@@ -1038,7 +1030,7 @@ describe("episodeUtils.batchUpdateEpisodes", () => {
       [],
       undefined,
       undefined,
-      [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+      [{ status: WatchStatus.WATCHING }],
       [
         { seasonNumber: 1, episodeNumber: 1 },
         { seasonNumber: 1, episodeNumber: 2 },
@@ -1108,7 +1100,7 @@ describe("episodeUtils.batchUpdateEpisodes", () => {
         // activity insert
         undefined,
         // updateTVShowStatus: content status lookup
-        [{ status: WatchStatus.WATCHING, nextEpisodeDate: null }],
+        [{ status: WatchStatus.WATCHING }],
         // progress state: only one episode is actually watched, so nothing
         // else about the show changes
         [{ seasonNumber: 1, episodeNumber: 1 }],

@@ -41,7 +41,7 @@ erDiagram
   users ||--o{ series_finale : recaps
 ```
 
-`tmdb_cache`, `tmdb_episode_runtime` and `tmdb_season_fetch` are global caches with no foreign keys.
+`tmdb_cache`, `tmdb_episode_runtime`, `tmdb_season_fetch`, `title_releases` and `episode_releases` are global caches with no foreign keys.
 
 ## Table Reference
 
@@ -153,7 +153,7 @@ Per-user watch status for a piece of content.
   - `tmdb_id` (int, required)
   - `content_type` (varchar(10), required)
   - `status` (varchar(20), required, defaults to `planning`)
-  - `next_episode_date` (timestamptz, optional)
+  - `next_episode_date` (timestamptz, optional; unused, to be dropped)
   - `updated_at`, `created_at` (timestamptz, required)
 - Constraints:
   - Unique: (`user_id`, `tmdb_id`, `content_type`)
@@ -263,6 +263,32 @@ Records which (show, season) pairs have been fetched from TMDB. A season whose e
   - Unique: (`tmdb_id`, `season_number`)
 - Notes:
   - The runtime backfill re-asks about seasons fetched more than 30 days ago. Recap generation never refetches a recorded season. See [tools/README.md](../../tools/README.md#series-finale-runtime-backfill).
+
+### title_releases
+
+When a title comes out, shared by everyone who follows it. No row means TMDB has never answered. See [releases.md](../domain/releases.md).
+
+- Columns:
+  - `tmdb_id` (int, required), `content_type` (varchar(10), required)
+  - `tmdb_status` (varchar(50), optional): TMDB's status; null after a 404
+  - `primary_date` (date, optional): films only
+  - `country_dates` (jsonb, optional): films only, `{ "US": { "cinema": "2026-12-18", "home": null } }`
+  - `announced_season` (int, optional): the next season listed with no dates
+  - `fetched_at` (timestamptz, required)
+- Constraints:
+  - Unique: (`tmdb_id`, `content_type`)
+
+### episode_releases
+
+Air dates of a show's recent and coming episodes. Dates are calendar days, because TMDB gives no time or zone.
+
+- Columns:
+  - `tmdb_id`, `season_number`, `episode_number` (int, required)
+  - `name` (text, optional), `air_date` (date, optional), `is_finale` (boolean, default `false`)
+  - `updated_at` (timestamptz, required)
+- Constraints:
+  - Unique: (`tmdb_id`, `season_number`, `episode_number`)
+- Indexes: (`tmdb_id`, `air_date`)
 
 ### series_finale
 

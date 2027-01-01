@@ -180,7 +180,6 @@ describe("content-status service", () => {
         tmdbId: 10,
         contentType: "movie",
         status: "completed",
-        nextEpisodeDate: null,
         createdAt: now,
         updatedAt: now,
       },
@@ -246,7 +245,6 @@ describe("content-status service", () => {
         tmdbId: 20,
         contentType: "tv",
         status: "watching",
-        nextEpisodeDate: null,
         createdAt: now,
         updatedAt: now,
       },
@@ -268,14 +266,12 @@ describe("content-status service", () => {
         tmdbId: 21,
         contentType: "tv",
         status: "watching",
-        nextEpisodeDate: "2025-02-01T00:00:00.000Z",
         createdAt: "2025-01-01T00:00:00.000Z",
         updatedAt: "2025-01-02T00:00:00.000Z",
       },
     ];
     (db as any).__setMockResults([row]);
     const res = await getContentStatus(userId, 21, "tv");
-    expect(res.status?.nextEpisodeDate).toBe("2025-02-01T00:00:00.000Z");
     expect(res.status?.createdAt).toBe("2025-01-01T00:00:00.000Z");
     expect(res.status?.updatedAt).toBe("2025-01-02T00:00:00.000Z");
   });
@@ -288,14 +284,13 @@ describe("content-status service", () => {
         tmdbId: 22,
         contentType: "tv",
         status: "watching",
-        nextEpisodeDate: now,
         createdAt: now,
         updatedAt: now,
       },
     ];
     (db as any).__setMockResults([row]);
     const res = await getContentStatus(userId, 22, "tv");
-    expect(res.status?.nextEpisodeDate).toBe("2025-01-01T00:00:00.000Z");
+    expect(res.status?.updatedAt).toBe("2025-01-01T00:00:00.000Z");
   });
 
   it("updateContentStatus returns notFound when missing", async () => {
@@ -424,6 +419,41 @@ describe("content-status service", () => {
         status: "completed",
       } as any)
     ).rejects.toThrow(/delete failed/);
+  });
+
+  it("updateContentStatus writes nothing without a status, keeping the completion day", async () => {
+    const row = {
+      id: "cs7",
+      userId,
+      tmdbId: 43,
+      contentType: "tv",
+      status: "completed",
+      createdAt: now,
+      updatedAt: now,
+    };
+    (db as any).__setMockResults([[row]]);
+
+    const result = await updateContentStatus(userId, {
+      tmdbId: 43,
+      contentType: "tv",
+    });
+
+    expect(result).toEqual({
+      status: {
+        ...row,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      },
+    });
+    expect((db as any).__getOpLog()).toEqual([]);
+  });
+
+  it("updateContentStatus without a status still returns notFound", async () => {
+    (db as any).__setMockResults([[]]);
+
+    expect(
+      await updateContentStatus(userId, { tmdbId: 43, contentType: "tv" }),
+    ).toBe("notFound");
   });
 
   it("createOrUpdateContentStatus clears schedules inside the same transaction (DATA-07d)", async () => {

@@ -9,6 +9,7 @@ describe("navKeyFor", () => {
     ["/lists", "lists"],
     ["/lists/archived", "lists"],
     ["/lists/abc", "lists"],
+    ["/calendar", "calendar"],
     ["/search", "discover"],
     ["/profile", "profile"],
     ["/series-finale/2026", "profile"],

@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   decimal,
   index,
   integer,
@@ -177,6 +178,8 @@ export const userContentStatus = pgTable(
     tmdbId: integer("tmdb_id").notNull(),
     contentType: varchar("content_type", { length: 10 }).notNull(),
     status: varchar("status", { length: 20 }).default("planning").notNull(),
+    // Unused. Kept for one release because the previous build still selects it
+    // while a deploy rolls out; a follow-up migration drops it.
     nextEpisodeDate: timestamp("next_episode_date", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
@@ -391,6 +394,59 @@ export const tmdbSeasonFetch = pgTable(
   (table) => [unique().on(table.tmdbId, table.seasonNumber)],
 );
 
+/** A film's release days in one country, as "YYYY-MM-DD". */
+export interface CountryReleaseDates {
+  cinema: string | null;
+  home: string | null;
+}
+
+// When a title comes out. Global, like tmdb_cache: one fetch serves everyone
+// who follows it. No row means TMDB has never answered.
+export const titleReleases = pgTable(
+  "title_releases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tmdbId: integer("tmdb_id").notNull(),
+    contentType: varchar("content_type", { length: 10 }).notNull(),
+    // Null when TMDB answered 404.
+    tmdbStatus: varchar("tmdb_status", { length: 50 }),
+    // Films only.
+    primaryDate: date("primary_date"),
+    countryDates:
+      jsonb("country_dates").$type<Record<string, CountryReleaseDates>>(),
+    // Shows only: the next season TMDB lists without any dated episode.
+    announcedSeason: integer("announced_season"),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [unique().on(table.tmdbId, table.contentType)],
+);
+
+// Air dates are calendar days, not instants: TMDB gives no time or zone.
+export const episodeReleases = pgTable(
+  "episode_releases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tmdbId: integer("tmdb_id").notNull(),
+    seasonNumber: integer("season_number").notNull(),
+    episodeNumber: integer("episode_number").notNull(),
+    name: text("name"),
+    airDate: date("air_date"),
+    isFinale: boolean("is_finale").default(false).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique().on(table.tmdbId, table.seasonNumber, table.episodeNumber),
+    index("episode_releases_tmdb_id_air_date_idx").on(
+      table.tmdbId,
+      table.airDate,
+    ),
+  ],
+);
+
 // A frozen Series Finale recap. Written once per user per period and never
 // recomputed on read -- tmdb_cache.popularity drifts and users keep editing
 // status, so a live recompute would make an archived year disagree with the
@@ -478,6 +534,12 @@ export type NewTmdbEpisodeRuntime = typeof tmdbEpisodeRuntime.$inferInsert;
 
 export type TmdbSeasonFetch = typeof tmdbSeasonFetch.$inferSelect;
 export type NewTmdbSeasonFetch = typeof tmdbSeasonFetch.$inferInsert;
+
+export type TitleRelease = typeof titleReleases.$inferSelect;
+export type NewTitleRelease = typeof titleReleases.$inferInsert;
+
+export type EpisodeRelease = typeof episodeReleases.$inferSelect;
+export type NewEpisodeRelease = typeof episodeReleases.$inferInsert;
 
 export type SeriesFinale = typeof seriesFinale.$inferSelect;
 export type NewSeriesFinale = typeof seriesFinale.$inferInsert;

@@ -17,12 +17,16 @@ tags:
   - name: Activity
   - name: Status
   - name: Schedules
+  - name: Calendar
+    description: Release dates of followed titles. See docs/domain/releases.md.
   - name: Profile
   - name: TMDB
   - name: Watch
   - name: SeriesFinale
     description: The annual Series Finale recap. See docs/domain/series-finale.md.
   - name: Admin
+  - name: Cron
+    description: Called by Vercel on the schedule in vercel.json.
 components:
   securitySchemes:
     cookieAuth:
@@ -35,6 +39,10 @@ components:
       in: header
       name: x-admin-secret
       description: Shared secret for admin-only endpoints.
+    cronSecret:
+      type: http
+      scheme: bearer
+      description: The CRON_SECRET environment variable.
   schemas:
     ErrorResponse:
       type: object
@@ -337,6 +345,109 @@ components:
     TVWatchStatus:
       type: string
       enum: [planning, watching, paused, completed, dropped]
+    CalendarEpisodesEntry:
+      type: object
+      description: One season's episodes on one day.
+      required: [kind, tmdbId, date, season, first, last, count, name, wholeSeason, tag, watched]
+      properties:
+        kind:
+          const: episodes
+        tmdbId:
+          type: integer
+        date:
+          type: string
+          format: date
+        season:
+          type: integer
+        first:
+          type: integer
+          description: First episode number.
+        last:
+          type: integer
+          description: Last episode number.
+        count:
+          type: integer
+        name:
+          type: [string, "null"]
+          description: Set for a single episode with a real name.
+        wholeSeason:
+          type: boolean
+        tag:
+          enum: [newSeason, seasonFinale, null]
+        watched:
+          type: boolean
+    CalendarMovieEntry:
+      type: object
+      required: [kind, tmdbId, date, tags, watched]
+      properties:
+        kind:
+          const: movie
+        tmdbId:
+          type: integer
+        date:
+          type: string
+          format: date
+        tags:
+          type: array
+          description: Empty when the date is TMDB's main one rather than the user's country's.
+          items:
+            type: string
+            enum: [inCinemas, atHome]
+        watched:
+          type: boolean
+    CalendarResponse:
+      type: object
+      required: [today, from, country, pending, titles, entries, undated]
+      properties:
+        today:
+          type: string
+          format: date
+          description: In the user's time zone.
+        from:
+          type: string
+          format: date
+        country:
+          type: [string, "null"]
+        pending:
+          type: integer
+          description: Titles still to fetch. Ask again while it is above 0.
+        titles:
+          type: array
+          items:
+            $ref: "#/components/schemas/TMDBContent"
+        entries:
+          type: array
+          description: By date, then title.
+          items:
+            oneOf:
+              - $ref: "#/components/schemas/CalendarEpisodesEntry"
+              - $ref: "#/components/schemas/CalendarMovieEntry"
+        undated:
+          type: array
+          items:
+            type: object
+            required: [tmdbId, contentType, season]
+            properties:
+              tmdbId:
+                type: integer
+              contentType:
+                $ref: "#/components/schemas/ContentType"
+              season:
+                type: [integer, "null"]
+    ReleaseJobSummary:
+      type: object
+      required: [refreshed, failed, leftOver, reopened]
+      properties:
+        refreshed:
+          type: integer
+        failed:
+          type: integer
+        leftOver:
+          type: integer
+          description: Due titles the run had no time for.
+        reopened:
+          type: integer
+          description: Completed shows moved back to watching.
     TMDBContent:
       type: object
       required:
@@ -433,8 +544,6 @@ components:
           $ref: "#/components/schemas/ContentType"
         status:
           $ref: "#/components/schemas/WatchStatus"
-        nextEpisodeDate:
-          type: [string, "null"]
     GetContentStatusResponse:
       type: object
       required: [status]
@@ -2430,6 +2539,56 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: TV show not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/calendar:
+    get:
+      tags: [Calendar]
+      summary: Get release dates for every followed title
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: The calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/cron/releases:
+    get:
+      tags: [Cron]
+      summary: Refresh release dates and reopen returned shows
+      security:
+        - cronSecret: []
+      responses:
+        "200":
+          description: What the run did
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseJobSummary"
+        "401":
+          description: Missing or wrong secret, or none configured
           content:
             application/json:
               schema:
