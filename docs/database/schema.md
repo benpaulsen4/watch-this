@@ -193,7 +193,6 @@ Per-user watch status for a piece of content.
   - `tmdb_id` (int, required)
   - `content_type` (varchar(10), required)
   - `status` (varchar(20), required, defaults to `planning`)
-  - `next_episode_date` (timestamptz, optional; unused, to be dropped)
   - `updated_at`, `created_at` (timestamptz, required)
 - Constraints:
   - Unique: (`user_id`, `tmdb_id`, `content_type`)

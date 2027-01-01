@@ -1009,7 +1009,6 @@ describe("Profile Data Service", () => {
         tmdbId: 22,
         contentType: "tv",
         status: "watching",
-        nextEpisodeDate: new Date("2026-08-01T00:00:00.000Z"),
         createdAt: statusCreatedAt,
         updatedAt: statusUpdatedAt,
       },
@@ -1019,7 +1018,6 @@ describe("Profile Data Service", () => {
         tmdbId: 33,
         contentType: "movie",
         status: "completed",
-        nextEpisodeDate: null,
         createdAt: statusCreatedAt,
         updatedAt: statusUpdatedAt,
       },
@@ -1331,19 +1329,10 @@ describe("Profile Data Service", () => {
     // Documents current behaviour, not desired behaviour: these fields exist
     // in the database but are absent from the export model
     // (src/lib/profile/data/types.ts), so a round trip cannot restore them.
-    it("does not round-trip nextEpisodeDate or the tmdb_cache join fields", async () => {
+    it("does not round-trip the tmdb_cache join fields", async () => {
       const { exported, writes } = await roundTrip();
 
       const parsed = JSON.parse(exported.data);
-
-      // `user_content_status.nextEpisodeDate` is populated in the source row
-      // but never exported, so it cannot be re-imported. It is recomputed from
-      // TMDB on the next episode write.
-      expect(dbContentStatus[0]!.nextEpisodeDate).not.toBeNull();
-      expect(parsed.contentStatus[0]).not.toHaveProperty("nextEpisodeDate");
-      for (const payload of writes.byTable().contentStatus) {
-        expect(payload).not.toHaveProperty("nextEpisodeDate");
-      }
 
       // `title`/`releaseDate` are exported for human readability but are
       // joined from `tmdb_cache`, not owned by `list_items`, so the importer

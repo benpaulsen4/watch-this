@@ -243,9 +243,6 @@ export const userContentStatus = pgTable(
     tmdbId: integer("tmdb_id").notNull(),
     contentType: varchar("content_type", { length: 10 }).notNull(),
     status: varchar("status", { length: 20 }).default("planning").notNull(),
-    // Unused. Kept for one release because the previous build still selects it
-    // while a deploy rolls out; a follow-up migration drops it.
-    nextEpisodeDate: timestamp("next_episode_date", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
